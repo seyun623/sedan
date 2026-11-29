@@ -229,6 +229,7 @@ fun AccountDetailScreen(
       drafts = read.drafts,
       sources = read.sources,
       conditions = read.conditions,
+      verified = read.verified,
       hasProfile = state.cardProfile != null,
       onAdd = { drafts, setTarget, saveConditions -> showBenefitPaste = false; viewModel.addBenefits(drafts, setTarget, read.conditions?.takeIf { saveConditions }) },
       onDismiss = viewModel::closeBenefitRead

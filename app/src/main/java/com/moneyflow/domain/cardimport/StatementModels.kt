@@ -12,7 +12,9 @@ data class StatementItem(
   val isCancel: Boolean = false,
   val installmentMonths: Int? = null,
   /** A deposit (bank statement files); recorded as income. */
-  val isIncome: Boolean = false
+  val isIncome: Boolean = false,
+  /** The card product the row names ("카드의 정석 POINT 주거래"), when the screen shows several cards. */
+  val cardName: String? = null
 )
 
 /** A spending-goal ("실적") figure shown on the card company's screen. */

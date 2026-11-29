@@ -361,7 +361,7 @@ class CardBrowserViewModel @Inject constructor(
     if (site.shop) { readOrders(screenText, useAi); return@launch }
     _busy.value = true
     try {
-      val result: StatementExtraction = if (useAi) {
+      val result0: StatementExtraction = if (useAi) {
         try {
           aiReader.read(screenText, clock.today()).let { r ->
             (if (r.bill != null) r else r.copy(bill = com.moneyflow.domain.card.BillText.find(screenText, clock.today())))
@@ -376,6 +376,12 @@ class CardBrowserViewModel @Inject constructor(
         }
       } else {
         withContext(Dispatchers.Default) { StatementTextParser(clock.today()).parse(screenText) }
+      }
+      // BC카드결제금액 lists every card company's bill: keep only this card's (우리카드(4) 632,990원).
+      val result = if (site.settingsId != "bc") result0 else {
+        val own = com.moneyflow.domain.card.BillText.perCompany(screenText, clock.today())
+        val mine = own.entries.firstOrNull { (company, _) -> site.provider.contains(company) || company.contains(site.provider.removeSuffix("카드").takeLast(2)) }?.value
+        if (own.isEmpty()) result0 else result0.copy(bill = mine)
       }
       if (result.isEmpty) {
         _events.send(BrowserEvent.Error(
@@ -476,6 +482,23 @@ class CardImportPreviewViewModel @Inject constructor(
       rows = rows,
       selected = rows.indices.filter { rows[it].selectedByDefault }.toSet()
     )
+  }
+
+  /**
+   * 카드별로 고르기: only the rows of that card product are picked, and an account named like it
+   * ("카드의정석") is chosen when there is one.
+   */
+  fun selectCard(name: String) = viewModelScope.launch {
+    val st = _state.value
+    fun norm(x: String) = x.replace(" ", "").lowercase()
+    val key = norm(name).take(5)
+    val match = st.accounts.firstOrNull { a -> key.length >= 3 && (norm(a.name).contains(key) || key.contains(norm(a.name).take(5))) }
+    if (match != null && match.id != st.account?.id) {
+      val rows = repo.review(st.extraction?.items.orEmpty(), match.id)
+      _state.value = _state.value.copy(createNew = false, account = match, rows = rows)
+    }
+    val now = _state.value
+    _state.value = now.copy(selected = now.rows.indices.filter { now.rows[it].item.cardName == name && now.rows[it].selectedByDefault }.toSet())
   }
 
   fun toggle(index: Int) {

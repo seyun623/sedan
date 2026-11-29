@@ -45,12 +45,18 @@ class BenefitSearchWorker @AssistedInject constructor(
       return Result.failure()
     } ?: return Result.failure()
     // The automatic search registers only what a card company's own site says.
-    if (found.fromMemory) return if (runAttemptCount < MAX_TRIES) Result.retry() else { notify(name, "카드사 공식 홈페이지를 검색하지 못해 등록하지 않았어요."); Result.failure() }
+    if (found.noWebSearch) return if (runAttemptCount < MAX_TRIES) Result.retry() else { notify(name, "카드사 공식 홈페이지를 검색하지 못해 등록하지 않았어요."); Result.failure() }
+    // Only benefits found on the official page itself are registered by themselves.
+    val checked = found.drafts.filterIndexed { i, _ -> i in found.verified }
+    if (checked.isEmpty() && found.drafts.isNotEmpty()) {
+      notify(name, "혜택 ${found.drafts.size}개를 찾았지만 공식 페이지에서 확인되지 않아 등록하지 않았어요. 카드 화면에서 '혜택 찾기'로 직접 확인해 주세요.")
+      return Result.success()
+    }
     if (found.drafts.isEmpty()) {
       notify(name, "'$name'의 혜택을 찾지 못했어요. 카드 이름을 정확히 넣어 다시 찾아 주세요.")
       return Result.success()
     }
-    val added = cards.addBenefits(accountId, found.drafts, setTargetIfMissing = found.conditions == null)
+    val added = cards.addBenefits(accountId, checked, setTargetIfMissing = found.conditions == null)
     val conditions = found.conditions?.let { cards.applyConditions(accountId, it) }
     notify(name, "혜택 ${added.added}개를 등록했어요" + (conditions?.let { ", 실적 조건: $it" } ?: "") + ". 카드 화면에서 확인해 주세요.")
     return Result.success()

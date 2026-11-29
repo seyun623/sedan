@@ -48,7 +48,9 @@ sealed interface BenefitReadState {
     /** Web pages the search used (title, address); empty for pasted text. */
     val sources: List<Pair<String, String>> = emptyList(),
     /** 실적 조건 found with the benefits (web search). */
-    val conditions: com.moneyflow.domain.card.BenefitReader.Conditions? = null
+    val conditions: com.moneyflow.domain.card.BenefitReader.Conditions? = null,
+    /** Drafts whose figures appear in the source (official page or pasted text); null = not checked. */
+    val verified: Set<Int>? = null
   ) : BenefitReadState
   data class Failed(val message: String, val retryName: String? = null) : BenefitReadState
   /** "이 카드가 맞나요?": card products matching what the user typed. */
@@ -166,7 +168,7 @@ class AccountDetailViewModel @Inject constructor(
       _benefitRead.value = try {
         val drafts = benefitReader.read(text)
         if (drafts.isEmpty()) BenefitReadState.Failed("글에서 할인·적립 혜택을 찾지 못했어요. 혜택 안내 부분을 복사해 다시 시도해 주세요.")
-        else BenefitReadState.Done(drafts)
+        else BenefitReadState.Done(drafts, verified = drafts.indices.filter { com.moneyflow.domain.card.BenefitVerifier.isVerified(drafts[it], text) }.toSet())
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -205,9 +207,13 @@ class AccountDetailViewModel @Inject constructor(
         val found = benefitReader.search(cardName)
         when {
           found == null -> BenefitReadState.Failed("AI 설정을 먼저 해 주세요.")
+          found.noWebSearch -> BenefitReadState.Failed(
+            "지금은 웹 검색(Gemini)을 쓸 수 없어 카드사 공식 홈페이지를 확인할 수 없어요 (한도 초과 등). 확인되지 않은 정보는 넣지 않아요.",
+            retryName = cardName.trim()
+          )
           found.drafts.isEmpty() && found.officialMissing -> BenefitReadState.Failed("'${cardName.trim()}'의 혜택을 카드사 공식 홈페이지에서 찾지 못했어요. 카드 이름을 카드사 안내와 똑같이 (예: 신한카드 Deep Dream) 넣거나, 카드사 앱의 혜택 안내를 복사해 아래에 붙여 넣어 주세요.")
           found.drafts.isEmpty() -> BenefitReadState.Failed("'${cardName.trim()}'의 혜택을 찾지 못했어요. 카드 이름을 정확히 (예: 신한카드 Deep Dream) 입력해 주세요.")
-          else -> BenefitReadState.Done(found.drafts, if (found.fromMemory) listOf("⚠ 공식 사이트 확인 안 됨 · AI가 알고 있는 정보 (Gemini 한도 초과 등으로 웹 검색을 못 했어요)" to "") else found.sources, found.conditions)
+          else -> BenefitReadState.Done(found.drafts, found.sources, found.conditions, verified = if (found.pagesChecked) found.verified else emptySet())
         }
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e

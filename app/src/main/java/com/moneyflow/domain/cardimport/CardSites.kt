@@ -95,10 +95,8 @@ object CardSites {
     ),
     CardSite(
       "bc", "BC카드", "https://m.bccard.com/app/mobileweb/index.do", "BC카드", pcUrl = "https://www.bccard.com",
-      pages = listOf(
-        "카드 승인내역" to "https://m.bccard.com/app/mobileweb/CardUseInq.do",
-        "실적 충족 현황" to "https://m.bccard.com/app/mobileweb/CardAchvInq.do"
-      ),
+      // The old 승인내역 / 실적 addresses no longer open (2026-11): the user remembers the pages.
+      loginTip = "로그인 → 카드결제금액 → 카드(우리카드 등)를 누르면 이용대금명세서 '상세내역'이 나와요 → '이 화면 가져오기' → '카드별로 고르기'로 카드마다 나눠 가져오세요. 자주 쓰면 ⋮ → '이 화면 기억하기'",
       appNames = listOf("페이북", "BC카드")
     ),
     CardSite(
@@ -149,7 +147,7 @@ object CardSites {
         name = "${own.name} (BC카드로 가져오기)",
         provider = provider,
         settingsId = "bc",
-        loginTip = "카드 앞면에 BC 마크가 있는 ${provider}는 BC카드에서 이용내역을 볼 수 있어요. 페이북 코드나 BC카드 아이디로 로그인 → 카드 승인내역 → '이 화면 가져오기'. 읽은 내역은 '$provider' 계좌에 기록돼요"
+        loginTip = "BC카드 로그인 → 카드결제금액 → '$provider' 줄을 누르면 이용대금명세서 '상세내역'이 나와요 → '이 화면 가져오기'. 여러 카드가 섞여 있으면 미리보기의 '카드별로 고르기'로 나눠 가져오세요"
       )
     }
   }

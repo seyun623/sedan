@@ -16,7 +16,9 @@ class StatementTextParser(private val today: LocalDate) {
   fun parse(text: String): StatementExtraction {
     val lines = text.split('\n').map { it.replace('\u00A0', ' ').trim() }.filter { it.isNotEmpty() }
     val dated = lines.indices.mapNotNull { i -> findDate(lines[i])?.let { i to it } }
-    val items = if (merchantBeforeDate(lines, dated.map { it.first })) parseMerchantFirst(lines, dated) else parseDateFirst(lines, dated)
+    val usual = if (merchantBeforeDate(lines, dated.map { it.first })) parseMerchantFirst(lines, dated) else parseDateFirst(lines, dated)
+    val headed = parseDateHeadings(lines, dated)
+    val items = if (headed.size > usual.size) headed else usual
     return StatementExtraction(
       items.filterNot { SUMMARY.containsMatchIn(it.merchant) }, findPerformance(lines), READ_LOCAL,
       bill = com.moneyflow.domain.card.BillText.find(text, today),
@@ -30,6 +32,39 @@ class StatementTextParser(private val today: LocalDate) {
       val end = minOf(dated.getOrNull(n + 1)?.first ?: lines.size, i + WINDOW + 1)
       buildItem(date.first, lines.subList(i, end), date.second, merchantLine = null)
     }
+
+  /** "10.13(화)" then several "가게 4,700원" rows (BC카드 이용대금명세서): every row is a payment. */
+  private fun parseDateHeadings(lines: List<String>, dated: List<Pair<Int, Pair<LocalDate, String>>>): List<StatementItem> =
+    dated.flatMapIndexed { n, (i, date) ->
+      val next = dated.getOrNull(n + 1)?.first ?: lines.size
+      if (!isDateHeading(lines[i], date.second)) emptyList() else groupRows(date.first, lines.subList(i + 1, next))
+    }
+
+  /** A line that is only a date (and a weekday): a heading over the day's payments. */
+  private fun isDateHeading(line: String, dateText: String): Boolean =
+    line.replace(dateText, "").replace(Regex("[()\\s]|[월화수목금토일](요일)?"), "").isEmpty()
+
+  /** The rows under a date heading: "가게 금액" each, and the card name on the line below ("카드명 | 일시"). */
+  private fun groupRows(date: LocalDate, block: List<String>): List<StatementItem> {
+    val out = mutableListOf<StatementItem>()
+    for ((k, line) in block.withIndex()) {
+      if (CARD_ROW.containsMatchIn(line) || SUMMARY.containsMatchIn(line) || TOTAL_LINE.containsMatchIn(line)) continue
+      val amount = pickAmount(line) ?: continue
+      val merchant = cleanMerchant(line)
+      if (merchant.isEmpty() || amount <= 0) continue
+      val below = block.getOrNull(k + 1)?.takeIf { CARD_ROW.containsMatchIn(it) }
+      val card = below?.substringBefore('|')?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.length in 2..30 }
+      val joined = line + " " + below.orEmpty()
+      out += StatementItem(
+        date = date, time = TIME.find(line)?.let { runCatching { LocalTime.of(it.groupValues[1].toInt(), it.groupValues[2].toInt()) }.getOrNull() },
+        merchant = merchant, amount = amount,
+        isCancel = CANCEL.containsMatchIn(joined) || NEGATIVE.containsMatchIn(line),
+        installmentMonths = INSTALLMENT.find(joined)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 1 },
+        cardName = card
+      )
+    }
+    return out
+  }
 
   /**
    * "DB손해보험 / 2026.11.23 12:05 · 본인 · 일시불 · 자동납부 / 33,170원" (신한카드 등): the merchant is the
@@ -133,6 +168,8 @@ class StatementTextParser(private val today: LocalDate) {
     }.distinct()
 
   companion object {
+    /** "카드의 정석 POINT 주거래 | 일시" / "… | 할부 3개월": the card and how it was paid, under a row. */
+    private val CARD_ROW = Regex("^[^|]{2,30}\\|\\s*(일시불?|할부|체크|해외|국내)")
     const val READ_LOCAL = "기기에서 읽기"
     private const val WINDOW = 7
     /** Lines after the date line that can hold the amount in the merchant-first layout. */

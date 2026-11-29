@@ -433,10 +433,13 @@ internal fun BenefitDraftsDialog(
   onAdd: (List<CardBenefitEntity>, setTarget: Boolean, saveConditions: Boolean) -> Unit,
   onDismiss: () -> Unit,
   sources: List<Pair<String, String>> = emptyList(),
-  conditions: com.moneyflow.domain.card.BenefitReader.Conditions? = null
+  conditions: com.moneyflow.domain.card.BenefitReader.Conditions? = null,
+  /** Drafts confirmed in the source text; null = not checked (all preselected). */
+  verified: Set<Int>? = null
 ) {
   var saveConditions by rememberSaveable { mutableStateOf(true) }
-  var selected by rememberSaveable { mutableStateOf(drafts.indices.toSet()) }
+  // Only what the source confirms is picked in advance.
+  var selected by rememberSaveable { mutableStateOf(verified ?: drafts.indices.toSet()) }
   val minPerf = drafts.filterIndexed { i, _ -> i in selected }.map { it.minPerformance }.filter { it > 0 }.minOrNull()
   var setTarget by rememberSaveable { mutableStateOf(true) }
   AlertDialog(
@@ -457,6 +460,10 @@ internal fun BenefitDraftsDialog(
             Column(Modifier.weight(1f)) {
               Text(b.title, fontWeight = FontWeight.SemiBold, color = Gray900)
               Text(benefitSummary(b), style = MaterialTheme.typography.bodySmall, color = Gray600)
+              if (verified != null) Text(
+                if (i in verified) "✅ 원문에서 확인됨" else "⚠ 원문에서 확인 못 함 (직접 확인 후 고르세요)",
+                style = MaterialTheme.typography.labelSmall, color = if (i in verified) AccentGreen else AccentOrange
+              )
             }
           }
         }
@@ -481,7 +488,9 @@ internal fun BenefitDraftsDialog(
             Text("실적 기준도 ${Formatters.formatCurrency(minPerf)}(으)로 설정", color = Gray900)
           }
         }
-        Text("AI가 읽은 내용이라 틀릴 수 있어요. 할인율과 한도를 한 번 확인해 주세요.", style = MaterialTheme.typography.bodySmall, color = AccentOrange, modifier = Modifier.padding(top = 6.dp))
+        Text(
+          if (verified != null && verified.isEmpty()) "공식 페이지 내용을 직접 읽지 못해 하나도 확인되지 않았어요. 카드사 앱의 혜택 안내를 복사해 '혜택 안내 글 붙여 넣기'로 넣으면 원문과 맞춰 확인해요."
+          else "✅는 할인율·금액(과 가맹점)이 원문에 그대로 있는 혜택이에요. ⚠는 원문에서 찾지 못한 것이라 틀릴 수 있어요.", style = MaterialTheme.typography.bodySmall, color = AccentOrange, modifier = Modifier.padding(top = 6.dp))
       }
     },
     confirmButton = {

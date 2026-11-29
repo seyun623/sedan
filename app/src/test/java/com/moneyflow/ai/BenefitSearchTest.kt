@@ -37,7 +37,10 @@ class BenefitSearchTest {
       else 200 to answer("""{"benefits":[{"title":"스타벅스 5% 적립","category":"카페/간식","merchants":"스타벅스","kind":"PERCENT","value":5,"monthlyCap":5000,"perUseCap":0,"minPerformance":0}]}""")
     }
     val ai = AiService(settings, PlainSecretStore, GeminiClient().apply { transport = t }, OpenAiCompatClient())
-    val found = BenefitReader(ai).search("신한카드 Deep Dream")!!
+    val reader = BenefitReader(ai).apply { fetcher = HttpTransport { _, _, _, _ -> 200 to "<p>스타벅스 5% 추가 적립 (월 5천원)</p>" } }
+    val found = reader.search("신한카드 Deep Dream")!!
+    // The benefit's rate and shop are on the official page: confirmed.
+    assertEquals(setOf(0), found.verified)
     // The first request searches the web; the second turns the answer into benefits.
     assertTrue(JSONObject(bodies[0]).getJSONArray("tools").getJSONObject(0).has("google_search"))
     assertTrue(bodies[0].contains("신한카드 Deep Dream"))
@@ -46,7 +49,8 @@ class BenefitSearchTest {
     assertEquals("스타벅스 5% 적립", found.drafts.single().title)
   }
 
-  @Test fun otherProvidersAnswerFromMemory() = runBlocking {
+  /** 3.2.3: without web search nothing is made up from what the AI remembers. */
+  @Test fun otherProvidersDontMakeUpBenefits() = runBlocking {
     val settings = testSettingsRepository()
     settings.setAiProvider(AiProvider.OPENROUTER)
     settings.setAiApiKeyEncrypted(PlainSecretStore.encrypt("KEY"))
@@ -58,9 +62,7 @@ class BenefitSearchTest {
     val t = HttpTransport { _, _, _, _ -> 200 to reply }
     val ai = AiService(settings, PlainSecretStore, GeminiClient(), OpenAiCompatClient().apply { transport = t })
     val found = BenefitReader(ai).search("삼성카드 taptap O")!!
-    assertTrue(found.fromMemory)
-    assertTrue(found.sources.isEmpty())
-    assertEquals("대중교통 10% 할인", found.drafts.single().title)
+    assertTrue(found.noWebSearch && found.drafts.isEmpty())
   }
 
   @Test fun onlyOfficialSitesCount() {

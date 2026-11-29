@@ -836,6 +836,24 @@ fun CardImportPreviewScreen(
             }
           }
         }
+        val cards = s.rows.mapNotNull { it.item.cardName }.groupingBy { it }.eachCount()
+        if (cards.size > 1 || (cards.isNotEmpty() && s.site?.settingsId == "bc")) {
+          item(key = "cards") {
+            Column {
+              Text("카드별로 고르기 (누르면 그 카드 내역만 골라요)", style = MaterialTheme.typography.labelMedium, color = Gray600)
+              androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                cards.forEach { (name, n) ->
+                  androidx.compose.material3.FilterChip(
+                    selected = s.selected.isNotEmpty() && s.selected.all { s.rows[it].item.cardName == name },
+                    onClick = { viewModel.selectCard(name) },
+                    label = { Text("$name $n") },
+                    modifier = Modifier.testTag("preview_card_chip")
+                  )
+                }
+              }
+            }
+          }
+        }
         itemsIndexed(s.rows, key = { i, _ -> "row_$i" }) { i, row ->
           val item = row.item
           Surface(
@@ -849,6 +867,7 @@ fun CardImportPreviewScreen(
                 Text(item.merchant, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val tags = buildList {
                   add(row.category)
+                  item.cardName?.let { add(it) }
                   item.installmentMonths?.let { add("할부 ${it}개월") }
                   if (row.isDuplicate) add("이미 있음")
                   if (row.cancelledInStatement) add("같은 명세서에서 취소됨")

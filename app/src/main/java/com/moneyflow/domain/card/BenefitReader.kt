@@ -17,6 +17,8 @@ import kotlin.math.roundToLong
  */
 @Singleton
 class BenefitReader @Inject constructor(private val ai: AiService) {
+  /** For reading the official pages (tests replace it). */
+  internal var fetcher: com.moneyflow.ai.HttpTransport = com.moneyflow.ai.UrlConnectionTransport
 
   suspend fun read(text: String): List<CardBenefitEntity> {
     val clean = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n").take(MAX_CHARS)
@@ -43,8 +45,25 @@ class BenefitReader @Inject constructor(private val ai: AiService) {
     val fromMemory: Boolean = false,
     val conditions: Conditions? = null,
     /** The web search found nothing on a card company's own site (other sites are not used). */
-    val officialMissing: Boolean = false
+    val officialMissing: Boolean = false,
+    /** Web search was not possible (Gemini over its limit or not chosen). */
+    val noWebSearch: Boolean = false,
+    /** Drafts whose figures were found on the official pages ([BenefitVerifier]). */
+    val verified: Set<Int> = emptySet(),
+    /** The official pages could be read (otherwise nothing could be checked). */
+    val pagesChecked: Boolean = false
   )
+
+  /** Text of the official pages the search used (at most 3), for checking the benefits. */
+  private suspend fun pageTexts(sources: List<Pair<String, String>>): String =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+      sources.mapNotNull { it.second.takeIf { u -> u.startsWith("https://") } }.distinct().take(3).mapNotNull { url ->
+        runCatching {
+          val (code, body) = fetcher.execute("GET", url, mapOf("User-Agent" to "Mozilla/5.0 (Linux; Android 14) Mobile", "Accept-Language" to "ko"), null)
+          if (code in 200..299) BenefitVerifier.htmlToText(body.take(800_000)) else null
+        }.getOrNull()
+      }.joinToString("\n")
+    }
 
   /**
    * Card products the user may mean by [query] ("신한 에코" → "신한카드 Eco Pick" …), best first,
@@ -94,22 +113,18 @@ class BenefitReader @Inject constructor(private val ai: AiService) {
       찾지 못하면 "찾지 못함"이라고만 답하세요.
       """.trimIndent()
     )
-    if (web == null) {
-      // A provider without web search: what the model knows about the card (may be dated).
-      val prompt = buildString {
-        appendLine("한국 카드 상품 \"$name\"의 혜택을 알고 있는 대로 정리해 주세요. 확실하지 않은 혜택은 넣지 마세요. 모르는 카드면 빈 배열로 답하세요.")
-        appendLine(RULES)
-      }
-      val json = JSONObject(ai.completeJson(prompt + "\n" + CONDITION_RULES, schemaWithConditions(), FULL_SHAPE))
-      return Searched(parse(json.optJSONArray("benefits")), emptyList(), fromMemory = true, conditions = parseConditions(json))
-    }
+    // Without web search (another AI answered, or no Gemini) nothing is made up from memory.
+    if (web == null) return Searched(emptyList(), emptyList(), officialMissing = true, noWebSearch = true)
     val (answer, sources) = web
     // Only answers that cite a card company's own site are used.
     val official = sources.filter { isOfficial(it) }
     if (answer.contains("찾지 못함") && answer.length < 40) return Searched(emptyList(), official, officialMissing = true)
     if (official.isEmpty()) return Searched(emptyList(), sources, officialMissing = true)
     val (drafts, conditions) = readWithConditions(answer)
-    return Searched(drafts, official, conditions = conditions)
+    // Checked against the official pages themselves: a benefit counts only if its figures are there.
+    val pages = pageTexts(official)
+    val verified = if (pages.isBlank()) emptySet() else drafts.indices.filter { BenefitVerifier.isVerified(drafts[it], pages) }.toSet()
+    return Searched(drafts, official, conditions = conditions, verified = verified, pagesChecked = pages.isNotBlank())
   }
 
   companion object {
@@ -224,4 +239,36 @@ class BenefitReader @Inject constructor(private val ai: AiService) {
       }
     }
   }
+}
+
+/**
+ * Checks AI-read benefits against the source text: a benefit is verified only when its rate or
+ * amount ("10%", "2,500원") and, for a shop benefit, one of its shops appear in the text.
+ */
+object BenefitVerifier {
+  fun isVerified(b: CardBenefitEntity, text: String): Boolean {
+    val flat = text.replace(Regex("\\s+"), "")
+    val valueOk = when (b.kind) {
+      BenefitKind.PERCENT -> {
+        val v = b.value / 100.0
+        val num = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString().trimEnd('0')
+        Regex("(?<![0-9.])${Regex.escape(num)}%").containsMatchIn(flat)
+      }
+      BenefitKind.FIXED -> {
+        val plain = b.value.toString()
+        val comma = "%,d".format(b.value)
+        flat.contains("${comma}원") || flat.contains("${plain}원") || (b.value % 10_000 == 0L && flat.contains("${b.value / 10_000}만원"))
+      }
+    }
+    if (!valueOk) return false
+    val shops = b.merchantKeywords.split(',').map { it.replace(" ", "") }.filter { it.length >= 2 }
+    return shops.isEmpty() || shops.any { flat.contains(it, ignoreCase = true) }
+  }
+
+  /** Visible text of an HTML page (scripts and tags removed). */
+  fun htmlToText(html: String): String = html
+    .replace(Regex("(?is)<(script|style|noscript)[^>]*>.*?</\\1>"), " ")
+    .replace(Regex("(?s)<[^>]+>"), " ")
+    .replace("&nbsp;", " ").replace("&amp;", "&").replace("&#37;", "%")
+    .replace(Regex("\\s+"), " ")
 }

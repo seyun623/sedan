@@ -15,6 +15,27 @@ data class CardBill(val amount: Long, val dueEpochDay: Long?, val source: String
  * "결제 예정 금액 안내" message (pure, testable).
  */
 object BillText {
+  private val COMPANY_ROW = Regex("(우리|NH농협|농협|IBK|기업|BC바로|비씨|BC|신한|KB국민|국민|하나|롯데|삼성|현대)\\s*카드\\s*\\(\\d+\\)")
+  private val ROW_AMOUNT = Regex("(?<![0-9])([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,9})\\s*원")
+  private val ROW_DATE = Regex("(20\\d{2})[.\\-/]\\s*(\\d{1,2})[.\\-/]\\s*(\\d{1,2})")
+
+  /**
+   * BC카드 '카드결제금액': one bill per card company ("우리카드(4) 632,990원 결제일 2026.11.26").
+   * Key = the company word ("우리", "NH농협" …).
+   */
+  fun perCompany(text: String, today: java.time.LocalDate): Map<String, BillInfo> {
+    val lines = text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+    val out = linkedMapOf<String, BillInfo>()
+    for ((i, line) in lines.withIndex()) {
+      val m = COMPANY_ROW.find(line) ?: continue
+      val window = (listOf(line.substring(m.range.last + 1)) + lines.drop(i + 1).take(3)).takeWhile { COMPANY_ROW.find(it) == null }
+      val amount = window.firstNotNullOfOrNull { ROW_AMOUNT.find(it) }?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull() ?: continue
+      val due = window.firstNotNullOfOrNull { ROW_DATE.find(it) }?.destructured?.let { (y, mo, d) -> runCatching { java.time.LocalDate.of(y.toInt(), mo.toInt(), d.toInt()) }.getOrNull() }
+      out.putIfAbsent(m.groupValues[1], BillInfo(amount, due, "${m.groupValues[1]}카드 결제금액"))
+    }
+    return out
+  }
+
   /** Words that name the amount to be paid (strong: also enough in a message). */
   private val STRONG = Regex("결제\\s*(하실|예정|될|할)\\s*금액|청구\\s*(금액|예정\\s*금액)|납부\\s*(하실|예정|할)\\s*금액|결제\\s*예정\\s*액|이번\\s*달\\s*결제\\s*금액|이용\\s*대금\\s*(청구|명세)")
   /** Weaker words, used on card company screens only. */
