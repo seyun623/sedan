@@ -209,6 +209,15 @@ class CardBrowserViewModel @Inject constructor(
   fun dismissFound() { _found.value = null }
 
   /** "화면 가림막 걷기": for pages whose leftover dimmed layer blocks every touch. */
+  /** ⋮ → 아래 창 끌어올리기: a sheet that opened below the screen (KB "다른 로그인 방법 선택"). */
+  fun liftSheets() = viewModelScope.launch {
+    val n = web.evaluate(com.moneyflow.domain.cardimport.CardBrowsing.LIFT_BOTTOM_SHEETS_JS).trim('"').toIntOrNull() ?: 0
+    _events.send(BrowserEvent.Info(
+      if (n > 0) "아래 창을 끌어올렸어요. 이제 골라 보세요."
+      else "끌어올릴 창을 찾지 못했어요. 창을 연 상태(제목이 보이는 상태)에서 다시 눌러 주세요."
+    ))
+  }
+
   fun removeOverlays() = viewModelScope.launch {
     val n = web.evaluate(com.moneyflow.domain.cardimport.CardBrowsing.REMOVE_OVERLAYS_JS).toIntOrNull() ?: 0
     _events.send(BrowserEvent.Info(
@@ -499,8 +508,11 @@ class CardImportPreviewViewModel @Inject constructor(
         repo.createCardAccount(name).also { made -> _state.value = _state.value.copy(account = made, createNew = false, accounts = _state.value.accounts + made) }
       }
     } catch (e: Exception) {
+      com.moneyflow.util.ProblemLog.record("카드 계좌 만들기", e)
+      messages.show(com.moneyflow.util.UserErrors.message(e, "새 카드 계좌를 만들지 못했어요."))
       null
     } ?: run {
+      if (s.account == null && !s.createNew) messages.show("넣을 계좌(카드)를 먼저 골라 주세요.")
       _state.value = _state.value.copy(busy = false); return@launch
     }
     val result = try {

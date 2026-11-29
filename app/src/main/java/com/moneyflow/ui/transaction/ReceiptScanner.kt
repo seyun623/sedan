@@ -35,7 +35,9 @@ object ReceiptScanner {
   fun loadScaled(context: Context, uri: Uri, maxSide: Int = 2_000): Pair<android.graphics.Bitmap, Int>? {
     val resolver = context.contentResolver
     val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+    // Only the size is read here: decodeStream returns null by design, so only a missing stream fails.
+    val stream = resolver.openInputStream(uri) ?: return null
+    stream.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2

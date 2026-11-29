@@ -241,6 +241,8 @@ fun MoneyFlowNavHost(
                   com.moneyflow.ui.settings.CheckTarget.YEARLY -> Routes.YEARLY
                   com.moneyflow.ui.settings.CheckTarget.DRIVE -> Routes.DRIVE
                   com.moneyflow.ui.settings.CheckTarget.CARD_IMPORT -> Routes.CARD_IMPORT
+                  com.moneyflow.ui.settings.CheckTarget.FAMILY -> Routes.FAMILY
+                  com.moneyflow.ui.settings.CheckTarget.AI -> Routes.AI
                   else -> Routes.RULES
                 }
               )

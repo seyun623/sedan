@@ -45,7 +45,7 @@ object CardSites {
         "결제예정금액" to "https://m.kbcard.com/MKB/DVIEW/MMBMCXHIAMKC0016",
         "이용실적·혜택" to "https://m.kbcard.com/MKB/DVIEW/MMBMCXHIABNSD0006"
       ),
-      loginTip = "휴대폰 화면에서 아이디, KB Pay 번호, 카드(문자) 인증 중 편한 걸로 로그인하세요. PC 화면은 보안프로그램 설치를 요구해서 안 돼요",
+      loginTip = "휴대폰 화면에서 아이디, KB Pay 번호, 카드(문자) 인증 중 편한 걸로 로그인하세요. '다른 로그인 방법 선택' 창이 제목만 보이면 ⋮ → '아래 창이 안 올라올 때: 끌어올리기'를 눌러 주세요",
       appNames = listOf("KB Pay", "KB국민카드"),
       pcBlocked = true
     ),

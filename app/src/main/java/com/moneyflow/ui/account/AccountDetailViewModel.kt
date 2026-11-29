@@ -51,6 +51,8 @@ sealed interface BenefitReadState {
     val conditions: com.moneyflow.domain.card.BenefitReader.Conditions? = null
   ) : BenefitReadState
   data class Failed(val message: String, val retryName: String? = null) : BenefitReadState
+  /** "이 카드가 맞나요?": card products matching what the user typed. */
+  data class Candidates(val query: String, val names: List<String>) : BenefitReadState
 }
 
 sealed interface AccountEvent {
@@ -169,6 +171,26 @@ class AccountDetailViewModel @Inject constructor(
         throw e
       } catch (e: Exception) {
         BenefitReadState.Failed(e.message ?: "AI가 혜택을 읽지 못했어요.")
+      }
+    }
+  }
+
+  /** Step 1 of 혜택 찾기: which exact card is meant (the user picks, then [searchBenefits]). */
+  fun findCardCandidates(query: String) {
+    if (query.isBlank() || _benefitRead.value == BenefitReadState.Loading) return
+    benefitJob?.cancel()
+    _benefitRead.value = BenefitReadState.Loading
+    benefitJob = viewModelScope.launch {
+      _benefitRead.value = try {
+        val names = benefitReader.candidates(query)
+        BenefitReadState.Candidates(query.trim(), names)
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+      } catch (e: com.moneyflow.ai.AiBusyException) {
+        BenefitReadState.Failed(e.message ?: "AI 사용 한도를 넘었어요.", retryName = query.trim())
+      } catch (e: Exception) {
+        // Can't list cards: search with the name as typed.
+        BenefitReadState.Candidates(query.trim(), emptyList())
       }
     }
   }

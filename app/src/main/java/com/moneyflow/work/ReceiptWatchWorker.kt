@@ -52,7 +52,13 @@ class ReceiptWatchWorker @AssistedInject constructor(
     try {
       val photos = newCameraPhotos(s.receiptLastScan)
       photos.maxOfOrNull { it.added }?.let { settings.setReceiptLastScan(it) }
-      for (photo in photos.take(MAX_PER_RUN)) handle(photo)
+      for (photo in photos.take(MAX_PER_RUN)) {
+        handle(photo)
+        // The sample receipt put in by 새 기능 확인하기 is removed again.
+        if (photo.name.startsWith(TEST_PREFIX)) runCatching {
+          applicationContext.contentResolver.delete(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, photo.id), null, null)
+        }
+      }
     } catch (e: Exception) {
       com.moneyflow.util.ProblemLog.record("영수증 자동 인식", e)
     } finally {
@@ -62,7 +68,7 @@ class ReceiptWatchWorker @AssistedInject constructor(
     return Result.success()
   }
 
-  private data class Photo(val id: Long, val added: Long, val taken: Long)
+  private data class Photo(val id: Long, val added: Long, val taken: Long, val name: String = "")
 
   private suspend fun handle(photo: Photo) {
     val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, photo.id)
@@ -102,14 +108,14 @@ class ReceiptWatchWorker @AssistedInject constructor(
 
   private fun newCameraPhotos(sinceSeconds: Long): List<Photo> {
     val pathColumn = if (Build.VERSION.SDK_INT >= 29) MediaStore.Images.Media.RELATIVE_PATH else MediaStore.Images.Media.DATA
-    val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_ADDED, MediaStore.Images.Media.DATE_TAKEN)
+    val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_ADDED, MediaStore.Images.Media.DATE_TAKEN, MediaStore.Images.Media.DISPLAY_NAME)
     val selection = "${MediaStore.Images.Media.DATE_ADDED} > ? AND $pathColumn LIKE ?"
     val args = arrayOf(sinceSeconds.toString(), if (Build.VERSION.SDK_INT >= 29) "DCIM/%" else "%/DCIM/%")
     val out = mutableListOf<Photo>()
     applicationContext.contentResolver.query(
       MediaStore.Images.Media.EXTERNAL_CONTENT_URI, projection, selection, args, "${MediaStore.Images.Media.DATE_ADDED} DESC"
     )?.use { c ->
-      while (c.moveToNext() && out.size < 20) out += Photo(c.getLong(0), c.getLong(1), c.getLong(2))
+      while (c.moveToNext() && out.size < 20) out += Photo(c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3).orEmpty())
     }
     return out
   }
@@ -117,6 +123,20 @@ class ReceiptWatchWorker @AssistedInject constructor(
   companion object {
     private const val NAME = "receipt_watch"
     private const val MAX_PER_RUN = 5
+    const val TEST_PREFIX = "moneyflow_test_receipt"
+
+    /** Puts the sample receipt in the camera folder, as if it was just taken (Android 10+). */
+    fun addTestPhoto(context: Context): Boolean {
+      if (Build.VERSION.SDK_INT < 29) return false
+      val values = android.content.ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "${TEST_PREFIX}_${System.currentTimeMillis()}.jpg")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+        put(MediaStore.Images.Media.RELATIVE_PATH, "DCIM/Camera")
+      }
+      val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+      context.contentResolver.openOutputStream(uri)?.use { it.write(com.moneyflow.domain.receipt.SampleReceipt.jpeg()) } ?: return false
+      return true
+    }
 
     val PERMISSION: String = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
 

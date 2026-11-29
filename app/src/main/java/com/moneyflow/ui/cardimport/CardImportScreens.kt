@@ -128,15 +128,6 @@ fun CardImportScreen(onBack: () -> Unit, onOpenSite: (CardSite) -> Unit, onOpenF
         )
       }
     }
-    SettingsSection("카드 혜택 찾기 (로그인 없이)") {
-      SettingsItem(
-        title = CardSites.cardGorilla.name,
-        subtitle = "카드 이름으로 혜택을 자세히 찾아 'AI로 읽기'로 등록해요",
-        icon = Icons.Filled.CreditCard,
-        onClick = { onOpenSite(CardSites.cardGorilla) },
-        modifier = Modifier.testTag("card_site_cardgorilla")
-      )
-    }
     SettingsSection("카드사 선택") {
       CardSites.all.filter { it.webLimit == null }.forEach { site ->
         SettingsItem(
@@ -349,6 +340,11 @@ fun CardBrowserScreen(
                 text = { Text(if (desktop == true) "휴대폰 화면으로 보기" else "PC 화면으로 보기") },
                 onClick = { menuOpen = false; viewModel.setDesktop(desktop != true) },
                 modifier = Modifier.testTag("card_toggle_desktop")
+              )
+              DropdownMenuItem(
+                text = { Text("아래 창이 안 올라올 때: 끌어올리기") },
+                onClick = { menuOpen = false; viewModel.liftSheets() },
+                modifier = Modifier.testTag("card_lift_sheets")
               )
               DropdownMenuItem(
                 text = { Text("화면이 눌리지 않을 때: 가림막 걷기") },

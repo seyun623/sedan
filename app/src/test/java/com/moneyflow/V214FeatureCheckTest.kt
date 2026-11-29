@@ -7,28 +7,35 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class V214FeatureCheckTest {
+  private fun key(id: String) = FeatureChecks.all.first { it.id == id }.key
+
   @Test fun reportAndStorage() {
-    val results = mapOf("shop_orders" to CheckResult(true), "kb_login" to CheckResult(false, "여전히\t가려짐\n"))
+    val results = mapOf(key("receipt") to CheckResult(true), key("kb_login") to CheckResult(false, "여전히\t가려짐\n"))
     val back = FeatureChecks.decode(FeatureChecks.encode(results))
-    assertEquals(true, back["shop_orders"]?.ok)
-    assertEquals("여전히 가려짐 ", back["kb_login"]?.note)
-    val report = FeatureChecks.report(FeatureChecks.visible(true), back, "2.17.1")
-    assertTrue(report.startsWith("머니플로우 2.17.1 확인 결과"))
-    assertTrue(report.contains("✅ 쇼핑몰 주문 → 상품명 붙이기"))
+    assertEquals(true, back[key("receipt")]?.ok)
+    assertEquals("여전히 가려짐 ", back[key("kb_login")]?.note)
+    val report = FeatureChecks.report(FeatureChecks.visible(true), back, "3.2.1")
+    assertTrue(report.startsWith("머니플로우 3.2.1 확인 결과"))
+    assertTrue(report.contains("✅ 영수증 사진으로 입력"))
     assertTrue(report.contains("⚠ KB국민카드 로그인 — 여전히 가려짐"))
-    assertTrue(report.contains("⬜ 다음 결제 금액 (청구 안내)"))
+    assertTrue(report.contains("⬜ 포인트 모아보기"))
   }
 
-  /** 2.17.1: only checks still waiting for a test are listed (finished ones were removed). */
+  /** 3.2.1: an answer belongs to the item's version; an updated item starts unanswered. */
+  @Test fun oldAnswersDontCarryOver() {
+    val old = mapOf("kb_login@3.0.1" to CheckResult(false, "안 올라와요"), "kb_login" to CheckResult(false, "옛날"))
+    assertTrue(FeatureChecks.report(FeatureChecks.visible(true), old, "3.2.1").contains("⬜ KB국민카드 로그인"))
+  }
+
+  /** Only checks still waiting for a test are listed (finished ones were removed). */
   @Test fun onlyPendingChecksAreListed() {
     val ids = FeatureChecks.all.map { it.id }
-    listOf("bill", "swipe_delete", "card_import", "capture").forEach { assertTrue(it !in ids) }
-    assertTrue("next_bill" in ids && "benefit_search" in ids && "capture_no_account" !in ids)
+    listOf("bill", "swipe_delete", "capture", "capture_no_account", "weekly_report", "shop_orders", "security_pin").forEach { assertTrue(it, it !in ids) }
+    assertTrue("receipt" in ids && "benefit_search" in ids)
   }
 
-  @Test fun basicEditionHidesAutoCapture() {
-    assertTrue(FeatureChecks.visible(false).none { it.id == "next_bill" })
-    assertTrue(FeatureChecks.visible(false).size < FeatureChecks.visible(true).size)
+  @Test fun basicEditionHidesAutoCaptureOnlyChecks() {
+    assertEquals(FeatureChecks.all.filter { !it.fullOnly }, FeatureChecks.visible(false))
     assertEquals(FeatureChecks.all.size, FeatureChecks.visible(true).size)
   }
 }

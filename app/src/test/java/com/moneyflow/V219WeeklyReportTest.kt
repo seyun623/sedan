@@ -47,6 +47,10 @@ class V220PointsTest {
 
   @Test fun notExpiringOrRates() {
     assertNull(com.moneyflow.domain.card.PointText.find("소멸 예정 포인트 500P\n포인트 적립률 1%"))
+    // 3.2.1: several kinds (삼성카드 보유포인트 화면) are added up.
+    val both = com.moneyflow.domain.card.PointText.find("보유포인트\n보너스포인트\n1,200 P\n세이브포인트\n0 P\n소멸예정 포인트")!!
+    assertEquals(1_200L, both.amount)
+    assertEquals("보너스포인트 외 1", both.label)
     assertNull(com.moneyflow.domain.card.PointText.find("스타벅스 5,600원"))
   }
 

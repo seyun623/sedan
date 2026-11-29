@@ -1,5 +1,6 @@
 package com.moneyflow.ui.account
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -486,6 +487,48 @@ internal fun BenefitDraftsDialog(
     confirmButton = {
       TextButton(enabled = selected.isNotEmpty(), onClick = { onAdd(drafts.filterIndexed { i, _ -> i in selected }, setTarget && !hasProfile, saveConditions && conditions != null) }) {
         Text("${selected.size}개 등록", fontWeight = FontWeight.Bold)
+      }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } }
+  )
+}
+
+/** 혜택 찾기 step 1: "이 카드가 맞나요?" — the exact card product before searching its benefits. */
+@Composable
+internal fun CardCandidatesDialog(query: String, names: List<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+  var picked by rememberSaveable { mutableStateOf(names.firstOrNull() ?: query) }
+  var typed by rememberSaveable { mutableStateOf("") }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("어떤 카드인가요?", fontWeight = FontWeight.Bold) },
+    text = {
+      Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text(
+          if (names.isEmpty()) "'$query'와 맞는 카드를 찾지 못했어요. 입력한 이름으로 찾거나, 카드 앞면의 정확한 이름을 적어 주세요."
+          else "'$query'(으)로 찾은 카드예요. 정확한 카드를 고르면 그 카드의 혜택과 실적 조건을 찾아요.",
+          style = MaterialTheme.typography.bodySmall, color = Gray600
+        )
+        (names + query).distinct().forEach { n ->
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().then(Modifier.clickable { picked = n; typed = "" }).padding(vertical = 2.dp).testTag("card_candidate")
+          ) {
+            androidx.compose.material3.RadioButton(selected = picked == n && typed.isBlank(), onClick = { picked = n; typed = "" })
+            Text(if (n == query && n !in names) "입력한 이름 그대로: $n" else n, color = Gray900)
+          }
+        }
+        OutlinedTextField(
+          value = typed,
+          onValueChange = { typed = it.take(60) },
+          label = { Text("목록에 없으면 정확한 카드 이름") },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+        )
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = { onPick(typed.trim().ifEmpty { picked }) }, modifier = Modifier.testTag("card_candidate_search")) {
+        Text("이 카드로 혜택 찾기", fontWeight = FontWeight.Bold)
       }
     },
     dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } }

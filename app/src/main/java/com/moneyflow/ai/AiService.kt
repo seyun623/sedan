@@ -122,6 +122,23 @@ class AiService @Inject constructor(
     }
   }
 
+  /** 새 기능 확인하기: asks every backup AI a tiny question directly (label, ok or the error). */
+  suspend fun testBackups(): List<Pair<String, String>> {
+    val s = settings.current()
+    val providers = listOf(AiProvider.GEMINI, AiProvider.GROQ, AiProvider.OPENROUTER).filter { it != s.aiProvider && !s.aiKeysEncrypted[it].isNullOrBlank() }
+    return providers.map { p ->
+      val key = s.aiKeysEncrypted[p]?.let { runCatching { secrets.decrypt(it) }.getOrNull() }
+      p.label to runCatching {
+        val prompt = "다음 가게의 지출 카테고리를 하나 고르세요: 스타벅스. 후보: 식비, 카페/간식, 쇼핑"
+        val answer = when (p) {
+          AiProvider.GEMINI -> gemini.generateJson(key!!, s.aiModelFor(p), prompt, JSONObject().put("type", "OBJECT").put("properties", JSONObject().put("category", JSONObject().put("type", "STRING"))))
+          else -> compat.completeJson(p.defaultBaseUrl!!, key!!, s.aiModelFor(p), "$prompt\n\n반드시 다음 형식의 JSON 객체 하나로만 답하세요:\n{\"category\":\"카테고리\"}")
+        }
+        "✅ 응답 성공 (${s.aiModelFor(p)}): ${answer.take(60)}"
+      }.getOrElse { "⚠ ${it.message ?: "실패"}" }
+    }
+  }
+
   /** Whether [searchWeb] can be used with the chosen provider. */
   suspend fun canSearchWeb(): Boolean = settings.current().let { it.isAiReady && it.aiProvider == AiProvider.GEMINI }
 

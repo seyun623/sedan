@@ -63,9 +63,9 @@ class BenefitSearchWorker @AssistedInject constructor(
     private const val KEY_NAME = "name"
     private const val MAX_TRIES = 8
 
-    fun schedule(context: Context, accountId: Long, cardName: String) {
+    fun schedule(context: Context, accountId: Long, cardName: String, delayMinutes: Long = 60) {
       val request = OneTimeWorkRequestBuilder<BenefitSearchWorker>()
-        .setInitialDelay(1, TimeUnit.HOURS)
+        .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
         .setBackoffCriteria(BackoffPolicy.LINEAR, 3, TimeUnit.HOURS)
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .setInputData(workDataOf(KEY_ACCOUNT to accountId, KEY_NAME to cardName.trim()))

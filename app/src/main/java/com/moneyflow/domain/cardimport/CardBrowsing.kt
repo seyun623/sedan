@@ -110,24 +110,47 @@ object CardBrowsing {
    */
   const val LIFT_BOTTOM_SHEETS_JS = """
 (function(){
-  if(window.__mfLift) return; window.__mfLift=1;
-  function lift(){ try{
+  function vhFix(){ try{
+    // Pages that measured the screen before the view had its size (0 high) recompute now.
+    document.documentElement.style.setProperty('--vh',(window.innerHeight*0.01)+'px');
+    window.dispatchEvent(new Event('resize'));
+  }catch(x){} }
+  function open(e,vh){
+    e.style.setProperty('max-height',Math.round(vh*0.85)+'px','important');
+    e.style.setProperty('overflow-y','auto','important');
+  }
+  function lift(){ var n=0; try{
     var vh=window.innerHeight, els=document.querySelectorAll('body *');
     for(var i=0;i<els.length;i++){ var e=els[i];
       var cs=getComputedStyle(e); if(cs.position!='fixed') continue;
       if(cs.display=='none'||cs.visibility=='hidden') continue;
       var r=e.getBoundingClientRect();
-      if(r.height<120 || r.top<0 || r.top>=vh-8) continue;
-      var shown=vh-r.top; if(shown>=r.height*0.6) continue;
+      if(r.height<30 || r.top<0 || r.top>=vh-8) continue;
+      var below=r.bottom>vh+8;
+      // A sheet stuck low (only its title shows) or one whose contents stayed folded.
+      var folded=r.bottom>=vh-4 && r.top>vh*0.55 && e.scrollHeight>e.clientHeight+40;
+      if(!below && !folded) continue;
       e.style.setProperty('top','auto','important');
       e.style.setProperty('bottom','0','important');
       e.style.setProperty('transform','none','important');
-      e.style.setProperty('max-height',Math.round(vh*0.85)+'px','important');
-      e.style.setProperty('overflow-y','auto','important');
+      e.style.setProperty('height','auto','important');
+      open(e,vh);
+      var kids=e.querySelectorAll('*');
+      for(var k=0;k<kids.length;k++){ var c=kids[k], kc=getComputedStyle(c);
+        if((kc.overflow=='hidden'||kc.maxHeight=='0px'||kc.height=='0px') && c.scrollHeight>c.clientHeight+30){
+          c.style.setProperty('height','auto','important'); c.style.setProperty('max-height','none','important');
+          c.style.setProperty('overflow','visible','important');
+        }
+      }
+      n++;
     }
-  }catch(x){} }
-  document.addEventListener('click',function(){ setTimeout(lift,400); setTimeout(lift,1200); },true);
+  }catch(x){} return n; }
+  window.__mfLiftNow=function(){ vhFix(); return ''+lift(); };
+  if(window.__mfLift) return window.__mfLiftNow(); window.__mfLift=1;
+  vhFix();
+  document.addEventListener('click',function(){ setTimeout(lift,450); setTimeout(lift,1300); },true);
   setTimeout(lift,800);
+  return '0';
 })()
 """
 
@@ -200,7 +223,7 @@ object CardBrowsing {
    */
   const val FIND_LINKS_JS = """
 (function(){
-  var re=/(이용|승인|사용|결제|주문|구매)\s*(내역|목록|배송)|명세서|청구|이용\s*대금|결제\s*(예정|금액)|결제하실|실적/;
+  var re=/(이용|승인|사용|결제|주문|구매)\s*(내역|목록|배송)|명세서|청구|이용\s*대금|결제\s*(예정|금액)|결제하실|실적|포인트|마일리지|하나머니|캐시백/;
   var out=[], n=0;
   function scan(d){ try{
     var els=d.querySelectorAll('a,button,[onclick],[role=button],[role=menuitem],[role=tab]');

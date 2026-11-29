@@ -217,7 +217,14 @@ fun AccountDetailScreen(
   }
 
   val read = benefitRead
-  if (read is BenefitReadState.Done) {
+  if (read is BenefitReadState.Candidates) {
+    CardCandidatesDialog(
+      query = read.query,
+      names = read.names,
+      onPick = { viewModel.searchBenefits(it) },
+      onDismiss = viewModel::closeBenefitRead
+    )
+  } else if (read is BenefitReadState.Done) {
     BenefitDraftsDialog(
       drafts = read.drafts,
       sources = read.sources,
@@ -236,7 +243,7 @@ fun AccountDetailScreen(
       onDismiss = { showBenefitPaste = false; viewModel.closeBenefitRead() },
       cardName = state.account?.name.orEmpty(),
       canSearch = canSearchBenefits,
-      onSearch = viewModel::searchBenefits,
+      onSearch = viewModel::findCardCandidates,
       retryLaterName = (read as? BenefitReadState.Failed)?.retryName,
       onSearchLater = { showBenefitPaste = false; viewModel.searchBenefitsLater(it) },
       onOpenCardGorilla = { showBenefitPaste = false; viewModel.closeBenefitRead(); onOpenCardGorilla() }

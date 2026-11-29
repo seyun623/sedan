@@ -44,6 +44,21 @@ class BenefitReader @Inject constructor(private val ai: AiService) {
     val conditions: Conditions? = null
   )
 
+  /**
+   * Card products the user may mean by [query] ("신한 에코" → "신한카드 Eco Pick" …), best first,
+   * so the search runs on the exact card. Empty when the AI knows none.
+   */
+  suspend fun candidates(query: String): List<String> {
+    val prompt = "한국에서 발급되는 신용·체크카드 중 사용자가 '${query.trim().take(60)}'(이)라고 부를 만한 카드 상품의 정확한 이름을 가장 그럴듯한 순서로 최대 6개 적어 주세요. " +
+      "카드사 이름을 앞에 붙여 주세요 (예: 신한카드 Deep Dream, 삼성카드 taptap O). 실제로 없는 카드는 만들지 마세요."
+    val schema = JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+      .put("cards", JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "STRING"))))
+      .put("required", JSONArray(listOf("cards")))
+    val json = JSONObject(ai.completeJson(prompt, schema, """{"cards":["신한카드 Deep Dream"]}"""))
+    val arr = json.optJSONArray("cards") ?: return emptyList()
+    return (0 until arr.length()).map { arr.optString(it).trim() }.filter { it.length in 3..40 }.distinct().take(6)
+  }
+
   /** [read] plus the card's 실적 조건 (search answers describe them). */
   suspend fun readWithConditions(text: String): Pair<List<CardBenefitEntity>, Conditions?> {
     val clean = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n").take(MAX_CHARS)

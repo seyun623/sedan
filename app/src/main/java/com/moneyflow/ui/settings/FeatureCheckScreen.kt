@@ -55,7 +55,7 @@ import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /** Where a check's "열기" button goes. */
-enum class CheckTarget { AUTO_CAPTURE, ANALYTICS, YEARLY, DRIVE, CARD_IMPORT, RULES, SETTINGS }
+enum class CheckTarget { AUTO_CAPTURE, ANALYTICS, YEARLY, DRIVE, CARD_IMPORT, RULES, SETTINGS, FAMILY, AI }
 
 /** A feature waiting to be tried on a real phone (docs/verification-checklist.md). */
 data class FeatureCheck(
@@ -67,66 +67,60 @@ data class FeatureCheck(
   val openLabel: String = "열기",
   /** Only in the 자동 등록판. */
   val fullOnly: Boolean = false
-)
+) {
+  /** Answers are kept per version: an item changed in a new version starts unanswered again. */
+  val key: String get() = "$id@$version"
+}
 
 /** The user's answer to one check. */
 data class CheckResult(val ok: Boolean, val note: String = "")
 
 object FeatureChecks {
-  /** Only what still needs a check on a real phone (confirmed items are removed). Version 3.2.0. */
+  /** Only what still needs a check on a real phone (confirmed items are removed). Version 3.2.1. */
   val all = listOf(
     FeatureCheck(
-      "receipt_auto", "영수증 자동 인식", "3.2",
+      "receipt_auto", "영수증 자동 인식", "3.2.1",
       listOf(
         "설정 → 기록 도구 → '영수증 자동 인식'을 켜고 사진 권한을 '모두 허용'으로 주세요.",
-        "카드로 결제한 영수증을 카메라로 찍고 1분쯤 기다리면, '영수증 품목을 붙였어요' 또는 '🧾 가게 금액' 알림이 오는지 봐 주세요. 알림을 누르면 내역 추가 화면이 채워져 열려요."
+        "'시험 영수증 사진 넣기'를 누르면 카메라로 찍은 것처럼 시험 영수증이 들어가요. 1분 안에 '🧾 머니플로우 시험마트 9,460원' 알림이 오는지 봐 주세요 (시험 사진은 읽은 뒤 지워요)."
       ),
       CheckTarget.SETTINGS, openLabel = "설정 열기"
     ),
     FeatureCheck(
-      "receipt_vision", "구글 Vision으로 영수증 읽기", "3.2",
-      listOf("설정 → AI 카테고리 추천 → '영수증 읽기 · 구글 Vision'의 안내대로 키를 받아 '복사한 키 넣기' → ✅가 뜨는지, 휴대폰이 못 읽던 영수증을 '구글 Vision으로 읽었어요'로 읽는지 봐 주세요."),
-      CheckTarget.SETTINGS, openLabel = "설정 열기"
-    ),
-    FeatureCheck(
-      "backup_ai", "예비 AI (Gemini → Groq)", "3.1",
+      "receipt_vision", "구글 Vision으로 영수증 읽기", "3.2.1",
       listOf(
-        "설정 → AI 카테고리 추천 → '예비 AI'에서 Groq '키 받으러 가기' → 키 복사 → '복사한 키 넣기' → '✅ 키 등록됨'이 뜨는지 봐 주세요.",
-        "Gemini 한도가 찼을 때(혜택 찾기 등) '한도가 차서 Groq로 처리했어요'가 뜨고 결과가 나오는지 봐 주세요."
+        "AI 설정 → '영수증 읽기 · 구글 Vision'에 키를 넣은 뒤, '구글 Vision으로 시험'을 눌러 '✅ 구글 Vision으로 읽었어요'가 나오는지 봐 주세요."
       ),
-      CheckTarget.SETTINGS, openLabel = "설정 열기"
+      CheckTarget.AI, openLabel = "AI 설정 열기"
     ),
     FeatureCheck(
-      "start_guide", "홈 '시작하기'·설정 정리", "3.0.1",
+      "backup_ai", "예비 AI (Gemini → Groq)", "3.2.1",
       listOf(
-        "할 일을 이미 다 해 두셔서 '시작하기'가 안 보였던 거예요. 아래 '시작하기 다시 보이기'를 누르고 홈에서 ✅ 표시와 '닫기'를 봐 주세요.",
-        "설정에서 '기록 도구'가 맨 위에 있고, '알림 설정'을 누르면 알림 6가지가 펼쳐지는지 봐 주세요."
+        "'예비 AI 바로 시험'을 누르면 등록한 Groq에 바로 물어봐요. '✅ 응답 성공'이 나오면 Gemini 한도가 찼을 때 자동으로 넘어갈 수 있어요."
       ),
-      CheckTarget.SETTINGS, openLabel = "설정 열기"
+      CheckTarget.AI, openLabel = "AI 설정 열기"
     ),
     FeatureCheck(
       "family_more", "가족 정산 기록·가족 예산 알림", "2.21",
       listOf(
-        "설정 → 가족 합산 → 가족 정산의 '보냈어요'를 눌러 ✅가 붙는지 봐 주세요.",
+        "'가족 합산 열기' → '가족 정산'에서 보낼 돈 줄마다 오른쪽 '보냈어요' 체크를 눌러 ✅가 붙는지 봐 주세요. (가족이 연결돼 있고 #공동 지출이 있어야 보여요)",
         "가족 합산 화면에서 가족 예산을 정하고 예산 알림을 켜 두면, 가족 전체 지출이 80%를 넘을 때 알림이 오는지 봐 주세요."
       ),
-      CheckTarget.SETTINGS, openLabel = "설정 열기"
+      CheckTarget.FAMILY, openLabel = "가족 합산 열기"
     ),
     FeatureCheck(
-      "card_points", "포인트 모아보기", "3.0.1",
-      listOf("카드사 로그인 → ⋮ → '이용내역 메뉴 찾기'에 이제 포인트 메뉴도 나와요. 포인트 화면에서 '이 화면 가져오기' → 미리보기 맨 아래 포인트를 저장 → 자산 탭 '포인트 모아보기'에 나오는지 봐 주세요."),
+      "card_points", "포인트 모아보기", "3.2.1",
+      listOf(
+        "카드사 로그인 → ⋮ → '이용내역 메뉴 찾기'에 이제 포인트 메뉴가 나와요 (3.2.0까지 빠져 있었어요).",
+        "포인트 화면(예: 삼성 보유포인트)에서 '이 화면 가져오기' → 미리보기의 포인트(보너스포인트 외 1 등)를 저장 → 자산 탭 '포인트 모아보기'에 나오는지 봐 주세요."
+      ),
       CheckTarget.CARD_IMPORT
     ),
     FeatureCheck(
-      "weekly_report", "주간 소비 리포트", "2.19",
-      listOf("설정 → 알림 → '매주 월요일 주간 소비 리포트'를 켜 두면, 월요일(늦어도 수요일)에 '지난주 ○○원 썼어요, 평소보다 …' 알림이 오는지 봐 주세요."),
-      CheckTarget.SETTINGS, openLabel = "설정 열기"
-    ),
-    FeatureCheck(
-      "receipt", "영수증 사진으로 입력", "3.0.1",
+      "receipt", "영수증 사진으로 입력", "3.2.1",
       listOf(
-        "+ 버튼(내역 추가) → '📷 영수증 찍기'로 영수증을 찍거나 '앨범에서 고르기'로 사진을 고르세요.",
-        "금액·날짜·메모(가게 · 품목)가 채워지는지 봐 주세요. 큰 사진도 줄여서 읽고, 휴대폰에서 못 읽으면 Gemini로 사진을 읽어요. 틀리면 어떤 영수증이었는지와 화면에 뜬 문구를 적어 주세요."
+        "'시험 영수증 읽기'로 앱이 그린 영수증을 먼저 읽어 보세요 (정답 9,460원).",
+        "내역 추가 → '앨범에서 고르기'·'영수증 찍기'로 실제 영수증을 읽어 보세요. (3.2.0까지 앨범 사진을 열지 못하던 버그를 고쳤어요)"
       )
     ),
     FeatureCheck(
@@ -135,8 +129,8 @@ object FeatureChecks {
     ),
     FeatureCheck(
       "family_settle", "가족 정산", "2.18",
-      listOf("같이 쓴 지출의 메모에 #공동 을 붙이고 (가족도 각자), 설정 → 가족 합산 → '가족 정산'에 누가 누구에게 얼마 보내면 되는지 나오는지 봐 주세요. '정산 내용 복사'로 카톡에 붙여 넣을 수 있어요."),
-      CheckTarget.SETTINGS, openLabel = "설정 열기"
+      listOf("같이 쓴 지출의 메모에 #공동 을 붙이고 (가족도 각자), '가족 합산 열기' → '가족 정산'에 누가 누구에게 얼마 보내면 되는지 나오는지 봐 주세요. 가족 기록이 아직 없으면 '예시로 보기'로 미리 볼 수 있어요."),
+      CheckTarget.FAMILY, openLabel = "가족 합산 열기"
     ),
     FeatureCheck(
       "bc_members", "우리·농협·IBK → BC카드로 가져오기", "3.0.1",
@@ -144,49 +138,18 @@ object FeatureChecks {
       CheckTarget.CARD_IMPORT
     ),
     FeatureCheck(
-      "next_bill", "다음 결제 금액 (청구 안내)", "2.15",
+      "kb_login", "KB국민카드 로그인", "3.2.1",
       listOf(
-        "카드사에서 '결제 예정 금액 안내' 카톡·문자가 오면 (보통 결제일 1~2주 전) 결제 알림 자동 등록 화면의 목록에 '청구 안내 · … 저장'이 뜨는지 봐 주세요.",
-        "자산 탭 → 그 카드를 열면 맨 위 '다음 결제'에 금액과 결제일이 보이는지 봐 주세요."
+        "KB국민카드 → '다른 로그인 방법 선택'을 눌렀는데 제목만 보이면, ⋮ → '아래 창이 안 올라올 때: 끌어올리기'를 눌러 주세요. 창이 올라오는지 봐 주세요."
       ),
-      CheckTarget.AUTO_CAPTURE, fullOnly = true
-    ),
-    FeatureCheck(
-      "card_needed_only", "필요한 것만 가져오기", "3.0.1",
-      listOf("카드사 로그인 → '필요한 것만 가져오기' → 미리보기에 이번 달 결제 예정 금액과 최근 1달 이용내역만 나오는지 봐 주세요."),
       CheckTarget.CARD_IMPORT
     ),
     FeatureCheck(
-      "kb_login", "KB국민카드 로그인", "3.0.1",
-      listOf("카드사 가져오기 → KB국민카드 → '다른 로그인 방법 선택'을 누르면, 화면 밖에 걸리던 아래 창이 위로 올라와 고를 수 있는지 봐 주세요. (키보드를 열 때 화면이 검게 변하던 것도 고쳤어요)"),
-      CheckTarget.CARD_IMPORT
-    ),
-    FeatureCheck(
-      "shop_orders", "쇼핑몰 주문 → 상품명 붙이기", "2.16",
-      listOf("카드사 가져오기 → 쇼핑몰 주문내역(쿠팡 등) 로그인 → 주문목록에서 '이 화면 가져오기' → 결제에 상품 이름이 붙는지 봐 주세요."),
-      CheckTarget.CARD_IMPORT
-    ),
-    FeatureCheck(
-      "benefit_search", "카드 혜택 자동 찾기", "3.0.1",
+      "benefit_search", "카드 혜택 자동 찾기", "3.2.1",
       listOf(
-        "자산 탭 → 카드 → '혜택 찾기' → 카드 이름을 넣고 '찾기' → 혜택과 함께 '실적 조건도 저장'(전월 실적·실적 제외)이 나오는지 봐 주세요.",
-        "한도 초과가 뜨면 다른 Gemini 모델로 자동으로 다시 시도해요. 그래도 안 되면 '한도가 풀리면 자동으로 찾아 등록하기'를 눌러 두고, 나중에 알림이 오는지 봐 주세요."
+        "카드 → '혜택 찾기' → 카드 이름(예: 신한 에코) → '찾기' → '어떤 카드인가요?'에서 정확한 카드를 고르고 → 혜택과 '실적 조건도 저장'이 나오는지 봐 주세요.",
+        "'한도 초과 자동 등록 시험'을 누르면 1분 뒤 첫 카드의 혜택 찾기를 자동으로 하고 알림을 보내요."
       ),
-      CheckTarget.SETTINGS, openLabel = "설정 열기"
-    ),
-    FeatureCheck(
-      "vouchers", "지역화폐·온누리상품권", "2.17",
-      listOf("지역화폐·온누리로 결제한 뒤 결제수단이 '지역화폐'/'온누리상품권'으로 기록되는지 봐 주세요. 안 되면 결제 알림 자동 등록 → '추가로 읽을 앱'에서 그 앱을 골라 주세요."),
-      CheckTarget.AUTO_CAPTURE, fullOnly = true
-    ),
-    FeatureCheck(
-      "tax_preview", "연말정산 카드 소득공제 미리보기", "2.17",
-      listOf("소비분석 탭 맨 아래 → '연말정산 카드 소득공제 미리보기' → 총급여를 넣으면 문턱·예상 공제액·안내가 나오는지 봐 주세요."),
-      CheckTarget.ANALYTICS
-    ),
-    FeatureCheck(
-      "security_pin", "보안: PIN 확인·지문으로 열기", "3.0.1",
-      listOf("앱 PIN을 쓰는 중이면: 설정 → 보안 → 생체 인증 켜기 / 복구 코드 새로 만들기를 누를 때 '현재 PIN 확인'이 먼저 뜨는지 봐 주세요.", "휴대폰 잠금으로 열기를 쓰면: 설정 → 앱 잠금 및 보안 → '지문으로 열기'를 켜고, 앱을 다시 열 때 지문을 먼저 묻는지 봐 주세요."),
       CheckTarget.SETTINGS, openLabel = "설정 열기"
     )
   )
@@ -198,7 +161,7 @@ object FeatureChecks {
     buildString {
       append("머니플로우 $version 확인 결과\n")
       checks.forEach { c ->
-        val r = results[c.id]
+        val r = results[c.key]
         val mark = when (r?.ok) { true -> "✅"; false -> "⚠"; null -> "⬜" }
         append("$mark ${c.title}")
         if (r != null && r.note.isNotBlank()) append(" — ${r.note.trim()}")
@@ -223,7 +186,11 @@ class FeatureCheckViewModel @Inject constructor(
   private val messages: UserMessageBus,
   private val settings: com.moneyflow.data.repository.SettingsRepository,
   private val budgets: com.moneyflow.data.repository.BudgetRepository,
-  private val processor: com.moneyflow.domain.capture.AutoCaptureProcessor
+  private val processor: com.moneyflow.domain.capture.AutoCaptureProcessor,
+  private val receipts: com.moneyflow.domain.receipt.ReceiptReading,
+  private val vision: com.moneyflow.ai.GoogleVisionClient,
+  private val secrets: com.moneyflow.security.SecretStore,
+  private val ai: com.moneyflow.ai.AiService
 ) : ViewModel() {
   /** Result of a "바로 시험" shown in a dialog (title, text). */
   private val _demo = MutableStateFlow<Pair<String, String>?>(null)
@@ -241,6 +208,11 @@ class FeatureCheckViewModel @Inject constructor(
     "next_bill" -> "시험 청구 안내 넣기"
     "vouchers" -> "시험 문자 읽어 보기"
     "start_guide" -> "시작하기 다시 보이기"
+    "receipt" -> "시험 영수증 읽기"
+    "receipt_vision" -> "구글 Vision으로 시험"
+    "receipt_auto" -> "시험 영수증 사진 넣기"
+    "backup_ai" -> "예비 AI 바로 시험"
+    "benefit_search" -> "한도 초과 자동 등록 시험"
     else -> null
   }
 
@@ -253,6 +225,11 @@ class FeatureCheckViewModel @Inject constructor(
         "family_more" -> familyAlertTest()
         "next_bill" -> billTest()
         "vouchers" -> voucherTest()
+        "receipt" -> receiptTest()
+        "receipt_vision" -> visionTest()
+        "receipt_auto" -> receiptAutoTest()
+        "backup_ai" -> { _demo.value = "예비 AI 시험" to ai.testBackups().ifEmpty { listOf("예비 AI" to "등록된 예비 AI 키가 없어요. AI 설정 → 예비 AI에서 Groq 키를 넣어 주세요.") }.joinToString("\n\n") { "${it.first}\n${it.second}" } }
+        "benefit_search" -> benefitLaterTest()
         "start_guide" -> { settings.resetStartGuide(); messages.show("홈에 '시작하기'를 다시 보여 드려요. 할 일을 모두 해 둔 상태면 '모두 완료'로 보여요.") }
       }
     }.onFailure { messages.show("시험하지 못했어요: ${it.message ?: "오류"}") }
@@ -260,6 +237,49 @@ class FeatureCheckViewModel @Inject constructor(
 
   private fun canNotify(): Boolean = Notifications.canNotify(context).also {
     if (!it) messages.show("알림이 꺼져 있어요. 휴대폰 설정 → 애플리케이션 → 머니플로우 → 알림을 켜 주세요.")
+  }
+
+  private suspend fun sampleUri(): android.net.Uri {
+    val file = java.io.File(context.cacheDir, "receipts").apply { mkdirs() }.let { java.io.File(it, "sample_receipt.jpg") }
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { file.writeBytes(com.moneyflow.domain.receipt.SampleReceipt.jpeg()) }
+    return android.net.Uri.fromFile(file)
+  }
+
+  /** The sample receipt read on the phone only (no network). */
+  private suspend fun receiptTest() {
+    val o = receipts.read(sampleUri(), clock.today(), allowNetwork = false)
+    _demo.value = "시험 영수증 읽기 (휴대폰 안에서)" to when (o) {
+      is com.moneyflow.domain.receipt.ReceiptReading.Outcome.Read ->
+        "✅ 읽었어요\n합계 ${com.moneyflow.util.Formatters.formatCurrency(o.result.info.total)} (정답 9,460원)\n가게 ${o.result.info.merchant}\n날짜 ${o.result.info.date ?: "-"}\n메모 ${o.result.info.memo}"
+      is com.moneyflow.domain.receipt.ReceiptReading.Outcome.NotFound -> "⚠ 합계를 찾지 못했어요.\n휴대폰이 읽은 글자:\n${o.phoneText.take(400).ifEmpty { "(없음)" }}"
+      else -> "⚠ 사진을 열지 못했어요."
+    } + "\n\n(앱이 그린 시험 영수증이에요: ${com.moneyflow.domain.receipt.SampleReceipt.LINES.first()})"
+  }
+
+  private suspend fun visionTest() {
+    val key = settings.current().visionKeyEncrypted?.let { runCatching { secrets.decrypt(it) }.getOrNull() }
+    if (key == null) { _demo.value = "구글 Vision 시험" to "구글 Vision 키가 없어요. 설정 → AI 카테고리 추천 → '영수증 읽기 · 구글 Vision'에서 키를 넣어 주세요."; return }
+    val b64 = android.util.Base64.encodeToString(com.moneyflow.domain.receipt.SampleReceipt.jpeg(), android.util.Base64.NO_WRAP)
+    _demo.value = "구글 Vision 시험" to runCatching {
+      val text = vision.readText(key, b64)
+      val info = com.moneyflow.domain.receipt.ReceiptParser(clock.today()).parse(text)
+      (if (info != null) "✅ 구글 Vision으로 읽었어요: 합계 ${com.moneyflow.util.Formatters.formatCurrency(info.total)} (정답 9,460원), ${info.memo}" else "⚠ 글자는 읽었지만 합계를 못 찾았어요.") +
+        "\n\n읽은 글자:\n${text.take(400)}"
+    }.getOrElse { "⚠ ${it.message}" }
+  }
+
+  private suspend fun receiptAutoTest() {
+    val s = settings.current()
+    if (!s.receiptAutoEnabled) { messages.show("먼저 설정 → 기록 도구 → '영수증 자동 인식'을 켜 주세요."); return }
+    if (!com.moneyflow.work.ReceiptWatchWorker.addTestPhoto(context)) { messages.show("이 휴대폰(안드로이드 9 이하)에서는 시험 사진을 넣을 수 없어요. 실제 영수증을 찍어 주세요."); return }
+    messages.show("시험 영수증 사진을 넣었어요. 1분 안에 '🧾 머니플로우 시험마트 9,460원' 알림이 와요 (시험 사진은 읽은 뒤 지워요).")
+  }
+
+  private suspend fun benefitLaterTest() {
+    val card = db.accountDao().getAll().firstOrNull { it.accountType == com.moneyflow.data.model.AccountType.CREDIT_CARD }
+      ?: run { messages.show("카드 계좌가 없어요."); return }
+    com.moneyflow.work.BenefitSearchWorker.schedule(context, card.id, card.name, delayMinutes = 1)
+    messages.show("한도가 찼던 것처럼 '${card.name}' 혜택 찾기를 1분 뒤 자동으로 해요. 끝나면 알림이 오고, 혜택과 실적 조건이 그 카드에 등록돼요.")
   }
 
   /** Last week's report right now (any day of the week). */
@@ -418,7 +438,7 @@ fun FeatureCheckScreen(
       modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
     )
     checks.forEach { c ->
-      val r = results[c.id]
+      val r = results[c.key]
       SettingsSection(
         (when (r?.ok) { true -> "✅ "; false -> "⚠ "; null -> "" }) + c.title + " (${c.version})"
       ) {
@@ -448,18 +468,18 @@ fun FeatureCheckScreen(
           }
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
-              onClick = { viewModel.answer(c.id, if (r?.ok == true) null else CheckResult(true, r?.note.orEmpty())) },
+              onClick = { viewModel.answer(c.key, if (r?.ok == true) null else CheckResult(true, r?.note.orEmpty())) },
               modifier = Modifier.weight(1f).testTag("check_ok_${c.id}")
             ) { Text(if (r?.ok == true) "✅ 잘 돼요 (취소)" else "✅ 잘 돼요", color = AccentGreenText, fontWeight = FontWeight.Bold) }
             OutlinedButton(
-              onClick = { viewModel.answer(c.id, if (r?.ok == false) null else CheckResult(false, r?.note.orEmpty())) },
+              onClick = { viewModel.answer(c.key, if (r?.ok == false) null else CheckResult(false, r?.note.orEmpty())) },
               modifier = Modifier.weight(1f).testTag("check_bad_${c.id}")
             ) { Text(if (r?.ok == false) "⚠ 안 돼요 (취소)" else "⚠ 안 돼요", color = AccentRedText, fontWeight = FontWeight.Bold) }
           }
           if (r?.ok == false) {
             OutlinedTextField(
               value = r.note,
-              onValueChange = { viewModel.answer(c.id, r.copy(note = it.take(200))) },
+              onValueChange = { viewModel.answer(c.key, r.copy(note = it.take(200))) },
               label = { Text("어떻게 안 되나요? (짧게)") },
               modifier = Modifier.fillMaxWidth().testTag("check_note_${c.id}")
             )
