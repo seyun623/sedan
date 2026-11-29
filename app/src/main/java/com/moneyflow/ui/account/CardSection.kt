@@ -447,7 +447,7 @@ internal fun BenefitDraftsDialog(
         Text("등록할 혜택을 고르세요. 등록한 뒤에도 하나씩 수정할 수 있어요.", style = MaterialTheme.typography.bodySmall, color = Gray600)
         if (sources.isNotEmpty()) {
           Text(
-            "검색 출처: " + sources.take(4).joinToString(", ") { it.first } + " · 검색 결과라 실제와 다를 수 있어요. 카드사 상품 안내와 한 번 비교해 주세요.",
+            (if (sources.any { it.first.startsWith("⚠") }) sources.first().first else "카드사 공식 홈페이지: " + sources.take(4).joinToString(", ") { it.first }) + " · AI가 정리한 내용이라 실제와 다를 수 있어요.",
             style = MaterialTheme.typography.bodySmall, color = AccentOrange, modifier = Modifier.padding(top = 4.dp)
           )
         }

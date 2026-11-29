@@ -33,3 +33,14 @@
 # Never let R8 rename them, or existing data would stop matching.
 -keep enum com.moneyflow.data.model.** { *; }
 -keep enum com.moneyflow.data.repository.ThemeMode { *; }
+
+# ML Kit text recognition (영수증): its native code calls these classes by name; R8 must not
+# remove or rename them, or reading returns nothing in release builds.
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_bundled_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_common.** { *; }
+-keep class com.google.android.libraries.vision.** { *; }
+-keep class com.google.android.odml.** { *; }
+-dontwarn com.google.mlkit.**

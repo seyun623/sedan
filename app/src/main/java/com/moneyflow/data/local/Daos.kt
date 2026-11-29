@@ -176,6 +176,9 @@ interface BudgetDao {
   @Query("SELECT * FROM category_budgets WHERE monthKey = :monthKey")
   suspend fun getCategoryBudgets(monthKey: String): List<CategoryBudgetEntity>
 
+  @Query("DELETE FROM budgets WHERE monthKey = :monthKey")
+  suspend fun deleteBudget(monthKey: String)
+
   @Query("INSERT INTO budgets(monthKey, totalBudget) VALUES(:monthKey, :total) ON CONFLICT(monthKey) DO UPDATE SET totalBudget = excluded.totalBudget")
   suspend fun upsertBudget(monthKey: String, total: Long)
 

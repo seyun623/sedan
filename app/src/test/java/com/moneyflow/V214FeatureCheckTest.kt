@@ -10,27 +10,27 @@ class V214FeatureCheckTest {
   private fun key(id: String) = FeatureChecks.all.first { it.id == id }.key
 
   @Test fun reportAndStorage() {
-    val results = mapOf(key("receipt") to CheckResult(true), key("kb_login") to CheckResult(false, "여전히\t가려짐\n"))
+    val results = mapOf(key("receipt") to CheckResult(true), key("bc_members") to CheckResult(false, "여전히\t가려짐\n"))
     val back = FeatureChecks.decode(FeatureChecks.encode(results))
     assertEquals(true, back[key("receipt")]?.ok)
-    assertEquals("여전히 가려짐 ", back[key("kb_login")]?.note)
-    val report = FeatureChecks.report(FeatureChecks.visible(true), back, "3.2.1")
-    assertTrue(report.startsWith("머니플로우 3.2.1 확인 결과"))
+    assertEquals("여전히 가려짐 ", back[key("bc_members")]?.note)
+    val report = FeatureChecks.report(FeatureChecks.visible(true), back, "3.2.2")
+    assertTrue(report.startsWith("머니플로우 3.2.2 확인 결과"))
     assertTrue(report.contains("✅ 영수증 사진으로 입력"))
-    assertTrue(report.contains("⚠ KB국민카드 로그인 — 여전히 가려짐"))
-    assertTrue(report.contains("⬜ 포인트 모아보기"))
+    assertTrue(report.contains("⚠ 우리·농협·IBK → BC카드로 가져오기 — 여전히 가려짐"))
+    assertTrue(report.contains("⬜ 예산 이월"))
   }
 
   /** 3.2.1: an answer belongs to the item's version; an updated item starts unanswered. */
   @Test fun oldAnswersDontCarryOver() {
-    val old = mapOf("kb_login@3.0.1" to CheckResult(false, "안 올라와요"), "kb_login" to CheckResult(false, "옛날"))
-    assertTrue(FeatureChecks.report(FeatureChecks.visible(true), old, "3.2.1").contains("⬜ KB국민카드 로그인"))
+    val old = mapOf("bc_members@3.0.1" to CheckResult(false, "안 올라와요"), "bc_members" to CheckResult(false, "옛날"))
+    assertTrue(FeatureChecks.report(FeatureChecks.visible(true), old, "3.2.2").contains("⬜ 우리·농협·IBK → BC카드로 가져오기"))
   }
 
   /** Only checks still waiting for a test are listed (finished ones were removed). */
   @Test fun onlyPendingChecksAreListed() {
     val ids = FeatureChecks.all.map { it.id }
-    listOf("bill", "swipe_delete", "capture", "capture_no_account", "weekly_report", "shop_orders", "security_pin").forEach { assertTrue(it, it !in ids) }
+    listOf("bill", "swipe_delete", "capture", "capture_no_account", "weekly_report", "shop_orders", "security_pin", "kb_login", "backup_ai").forEach { assertTrue(it, it !in ids) }
     assertTrue("receipt" in ids && "benefit_search" in ids)
   }
 

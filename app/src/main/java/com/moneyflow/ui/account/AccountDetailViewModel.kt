@@ -205,8 +205,9 @@ class AccountDetailViewModel @Inject constructor(
         val found = benefitReader.search(cardName)
         when {
           found == null -> BenefitReadState.Failed("AI 설정을 먼저 해 주세요.")
+          found.drafts.isEmpty() && found.officialMissing -> BenefitReadState.Failed("'${cardName.trim()}'의 혜택을 카드사 공식 홈페이지에서 찾지 못했어요. 카드 이름을 카드사 안내와 똑같이 (예: 신한카드 Deep Dream) 넣거나, 카드사 앱의 혜택 안내를 복사해 아래에 붙여 넣어 주세요.")
           found.drafts.isEmpty() -> BenefitReadState.Failed("'${cardName.trim()}'의 혜택을 찾지 못했어요. 카드 이름을 정확히 (예: 신한카드 Deep Dream) 입력해 주세요.")
-          else -> BenefitReadState.Done(found.drafts, if (found.fromMemory) listOf("AI가 알고 있는 정보 (최신이 아닐 수 있음)" to "") else found.sources, found.conditions)
+          else -> BenefitReadState.Done(found.drafts, if (found.fromMemory) listOf("⚠ 공식 사이트 확인 안 됨 · AI가 알고 있는 정보 (Gemini 한도 초과 등으로 웹 검색을 못 했어요)" to "") else found.sources, found.conditions)
         }
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e

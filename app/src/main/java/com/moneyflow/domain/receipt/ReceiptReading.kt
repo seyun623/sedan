@@ -47,15 +47,17 @@ class ReceiptReading @Inject constructor(
     val (bitmap, rotation) = withContext(Dispatchers.IO) { runCatching { ReceiptScanner.loadScaled(context, uri) }.getOrNull() }
       ?: return Outcome.CannotOpen
     val parser = ReceiptParser(today)
+    var phoneError: String? = null
     val text = runCatching { ReceiptScanner.read(bitmap, rotation) }
-      .onFailure { com.moneyflow.util.ProblemLog.record("영수증 글자 인식", it) }.getOrDefault("")
+      .onFailure { com.moneyflow.util.ProblemLog.record("영수증 글자 인식", it); phoneError = "휴대폰 글자 인식 오류: ${it.javaClass.simpleName} ${it.message.orEmpty().take(80)}" }
+      .getOrDefault("")
     parser.parse(text)?.let { return Outcome.Read(ReceiptRead(it, "휴대폰")) }
     // Faded thermal paper: black-and-white with more contrast often reads better.
     val sharp = withContext(Dispatchers.Default) { enhance(bitmap) }
     val text2 = runCatching { ReceiptScanner.read(sharp, rotation) }.getOrDefault("")
     parser.parse(text2)?.let { return Outcome.Read(ReceiptRead(it, "휴대폰")) }
     val phoneText = if (text2.length > text.length) text2 else text
-    if (!allowNetwork) return Outcome.NotFound(phoneText.isNotBlank(), phoneText)
+    if (!allowNetwork) return Outcome.NotFound(phoneText.isNotBlank(), phoneText, phoneError)
 
     var error: String? = null
     val jpeg by lazy { ReceiptScanner.jpegForAi(bitmap, rotation) }
@@ -78,11 +80,12 @@ class ReceiptReading @Inject constructor(
         error = error ?: e.message
       }
     }
-    return Outcome.NotFound(phoneText.isNotBlank(), phoneText, error)
+    return Outcome.NotFound(phoneText.isNotBlank(), phoneText, listOfNotNull(phoneError, error).joinToString(" / ").ifEmpty { null })
   }
 
   /** Quick check (phone only) whether a photo's text looks like a receipt. */
   suspend fun looksLikeReceipt(uri: Uri): Boolean {
+    if (uri.lastPathSegment.orEmpty().isEmpty()) return false
     val (bitmap, rotation) = withContext(Dispatchers.IO) { runCatching { ReceiptScanner.loadScaled(context, uri, 1_400) }.getOrNull() } ?: return false
     val text = runCatching { ReceiptScanner.read(bitmap, rotation) }.getOrDefault("")
     return ReceiptParser.looksLikeReceipt(text)

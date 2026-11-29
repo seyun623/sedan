@@ -44,6 +44,8 @@ class BenefitSearchWorker @AssistedInject constructor(
       notify(name, "혜택을 찾지 못했어요: ${e.message ?: "오류"}")
       return Result.failure()
     } ?: return Result.failure()
+    // The automatic search registers only what a card company's own site says.
+    if (found.fromMemory) return if (runAttemptCount < MAX_TRIES) Result.retry() else { notify(name, "카드사 공식 홈페이지를 검색하지 못해 등록하지 않았어요."); Result.failure() }
     if (found.drafts.isEmpty()) {
       notify(name, "'$name'의 혜택을 찾지 못했어요. 카드 이름을 정확히 넣어 다시 찾아 주세요.")
       return Result.success()

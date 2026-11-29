@@ -72,7 +72,8 @@ class ReceiptWatchWorker @AssistedInject constructor(
 
   private suspend fun handle(photo: Photo) {
     val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, photo.id)
-    if (!reading.looksLikeReceipt(uri)) return
+    // The sample receipt from 새 기능 확인하기 is always read; other photos only when they look like one.
+    if (!photo.name.startsWith(TEST_PREFIX) && !reading.looksLikeReceipt(uri)) return
     val takenDate = MonthKeys.toLocalDate(if (photo.taken > 0) photo.taken else photo.added * 1000, clock.zone)
     val outcome = reading.read(uri, clock.today())
     val key = "receipt|${photo.id}"
@@ -149,6 +150,11 @@ class ReceiptWatchWorker @AssistedInject constructor(
         .setTriggerContentMaxDelay(60, TimeUnit.SECONDS)
         .build()
       WorkManager.getInstance(context).enqueueUniqueWork(NAME, policy, OneTimeWorkRequestBuilder<ReceiptWatchWorker>().setConstraints(constraints).build())
+    }
+
+    /** Checks new photos now (새 기능 확인하기), besides waiting for the next one. */
+    fun runNow(context: Context) {
+      WorkManager.getInstance(context).enqueueUniqueWork("${NAME}_now", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ReceiptWatchWorker>().build())
     }
 
     fun cancel(context: Context) = WorkManager.getInstance(context).cancelUniqueWork(NAME)

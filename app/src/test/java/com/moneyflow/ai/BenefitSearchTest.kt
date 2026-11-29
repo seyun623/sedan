@@ -41,7 +41,8 @@ class BenefitSearchTest {
     // The first request searches the web; the second turns the answer into benefits.
     assertTrue(JSONObject(bodies[0]).getJSONArray("tools").getJSONObject(0).has("google_search"))
     assertTrue(bodies[0].contains("신한카드 Deep Dream"))
-    assertEquals(listOf("신한카드", "카드고릴라"), found.sources.map { it.first })
+    // 3.2.2: only the card company's own site counts as a source.
+    assertEquals(listOf("신한카드"), found.sources.map { it.first })
     assertEquals("스타벅스 5% 적립", found.drafts.single().title)
   }
 
@@ -60,5 +61,22 @@ class BenefitSearchTest {
     assertTrue(found.fromMemory)
     assertTrue(found.sources.isEmpty())
     assertEquals("대중교통 10% 할인", found.drafts.single().title)
+  }
+
+  @Test fun onlyOfficialSitesCount() {
+    assertTrue(BenefitReader.isOfficial("shinhancard.com" to "https://vertexaisearch.cloud.google.com/x"))
+    assertTrue(BenefitReader.isOfficial("삼성카드" to ""))
+    assertTrue(!BenefitReader.isOfficial("카드고릴라" to "https://www.card-gorilla.com"))
+    assertTrue(!BenefitReader.isOfficial("신한카드 혜택 총정리 - 네이버 블로그" to "blog.naver.com"))
+  }
+
+  @Test fun answerWithoutOfficialSourceIsNotUsed() = runBlocking {
+    val settings = testSettingsRepository()
+    settings.setAiApiKeyEncrypted(PlainSecretStore.encrypt("KEY"))
+    settings.setAiModel("gemini-2.5-flash")
+    settings.setAiEnabled(true)
+    val t = HttpTransport { _, _, _, _ -> 200 to answer("신한카드 X\n- 카페 10%", listOf("티스토리 블로그" to "https://x.tistory.com")) }
+    val found = BenefitReader(AiService(settings, PlainSecretStore, GeminiClient().apply { transport = t }, OpenAiCompatClient())).search("신한카드 X")!!
+    assertTrue(found.drafts.isEmpty() && found.officialMissing)
   }
 }

@@ -41,7 +41,9 @@ class BenefitReader @Inject constructor(private val ai: AiService) {
     val drafts: List<CardBenefitEntity>,
     val sources: List<Pair<String, String>>,
     val fromMemory: Boolean = false,
-    val conditions: Conditions? = null
+    val conditions: Conditions? = null,
+    /** The web search found nothing on a card company's own site (other sites are not used). */
+    val officialMissing: Boolean = false
   )
 
   /**
@@ -82,7 +84,9 @@ class BenefitReader @Inject constructor(private val ai: AiService) {
     val name = cardName.trim().take(60)
     val web = ai.searchWeb(
       """
-      한국 카드 상품 "$name"의 혜택을 웹에서 찾아 자세히 정리해 주세요. 카드사 공식 상품 안내를 우선하고, 카드고릴라 같은 비교 사이트로 보완하세요.
+      한국 카드 상품 "$name"의 혜택을 웹에서 찾아 자세히 정리해 주세요.
+      반드시 카드사 공식 홈페이지의 상품 안내만 근거로 쓰세요 (${OFFICIAL_SITES.joinToString(", ")}).
+      카드 비교 사이트, 블로그, 카페, 뉴스, 쇼핑몰의 내용은 쓰지 마세요. 공식 홈페이지에서 찾지 못하면 "찾지 못함"이라고만 답하세요.
       혜택마다: 대상(업종·가맹점), 할인·적립·캐시백 비율이나 금액, 건당·일·월 한도, 필요한 전월 실적 구간(구간별로 다르면 모두), 제외 조건.
       그리고 "전월 실적에서 제외되는 이용" 목록(예: 관리비, 세금, 상품권, 무이자 할부 등)도 빠짐없이 적어 주세요.
       연회비, 포인트 전환, 라운지 같은 결제 할인·적립이 아닌 서비스는 빼 주세요.
@@ -100,13 +104,33 @@ class BenefitReader @Inject constructor(private val ai: AiService) {
       return Searched(parse(json.optJSONArray("benefits")), emptyList(), fromMemory = true, conditions = parseConditions(json))
     }
     val (answer, sources) = web
-    if (answer.contains("찾지 못함") && answer.length < 40) return Searched(emptyList(), sources)
+    // Only answers that cite a card company's own site are used.
+    val official = sources.filter { isOfficial(it) }
+    if (answer.contains("찾지 못함") && answer.length < 40) return Searched(emptyList(), official, officialMissing = true)
+    if (official.isEmpty()) return Searched(emptyList(), sources, officialMissing = true)
     val (drafts, conditions) = readWithConditions(answer)
-    return Searched(drafts, sources, conditions = conditions)
+    return Searched(drafts, official, conditions = conditions)
   }
 
   companion object {
     private const val MAX_CHARS = 15_000
+
+    /** Card companies' own sites: the only sources benefit searches may use. */
+    val OFFICIAL_SITES = listOf(
+      "shinhancard.com", "kbcard.com", "samsungcard.com", "hyundaicard.com", "lottecard.co.kr", "hanacard.co.kr",
+      "wooricard.com", "card.nonghyup.com", "bccard.com", "ibk.co.kr", "citibank.co.kr", "kbanknow.com",
+      "kakaobank.com", "tossbank.com", "suhyup-bank.com", "dgb.co.kr", "busanbank.co.kr", "knbank.co.kr", "kjbank.com", "jbbank.co.kr", "jejubank.co.kr", "epostbank.go.kr", "mgcard.co.kr", "shinhan.com"
+    )
+    private val OFFICIAL_NAMES = Regex("신한카드|KB국민카드|국민카드|삼성카드|현대카드|롯데카드|하나카드|우리카드|NH농협카드|농협카드|BC카드|비씨카드|IBK기업은행|씨티카드|카카오뱅크|토스뱅크")
+
+    /** A search source is the card company's own page (the title is usually the site's name). */
+    fun isOfficial(source: Pair<String, String>): Boolean {
+      val (title, url) = source
+      val text = "$title $url".lowercase()
+      if (OFFICIAL_SITES.any { text.contains(it) }) return true
+      // Grounding links are redirects named after the site: accept a card company name, not blogs etc.
+      return OFFICIAL_NAMES.containsMatchIn(title) && !Regex("blog|tistory|naver|daum|cafe|고릴라|gorilla|news|뉴스", RegexOption.IGNORE_CASE).containsMatchIn(text)
+    }
 
     private val CATEGORIES = FinanceCategories.categoriesFor(TransactionType.EXPENSE)
 

@@ -76,79 +76,51 @@ data class FeatureCheck(
 data class CheckResult(val ok: Boolean, val note: String = "")
 
 object FeatureChecks {
-  /** Only what still needs a check on a real phone (confirmed items are removed). Version 3.2.1. */
+  /** Only what still needs a check on a real phone (confirmed items are removed). Version 3.2.2. */
   val all = listOf(
     FeatureCheck(
-      "receipt_auto", "영수증 자동 인식", "3.2.1",
+      "receipt_auto", "영수증 자동 인식", "3.2.2",
       listOf(
         "설정 → 기록 도구 → '영수증 자동 인식'을 켜고 사진 권한을 '모두 허용'으로 주세요.",
-        "'시험 영수증 사진 넣기'를 누르면 카메라로 찍은 것처럼 시험 영수증이 들어가요. 1분 안에 '🧾 머니플로우 시험마트 9,460원' 알림이 오는지 봐 주세요 (시험 사진은 읽은 뒤 지워요)."
+        "'시험 영수증 사진 넣기'를 누르면 바로 읽어서 1분 안에 '🧾 머니플로우 시험마트 9,460원' 알림이 와요. 알림을 누르면 내역 추가가 채워져 열려요."
       ),
       CheckTarget.SETTINGS, openLabel = "설정 열기"
     ),
     FeatureCheck(
-      "receipt_vision", "구글 Vision으로 영수증 읽기", "3.2.1",
+      "receipt", "영수증 사진으로 입력", "3.2.2",
       listOf(
-        "AI 설정 → '영수증 읽기 · 구글 Vision'에 키를 넣은 뒤, '구글 Vision으로 시험'을 눌러 '✅ 구글 Vision으로 읽었어요'가 나오는지 봐 주세요."
-      ),
-      CheckTarget.AI, openLabel = "AI 설정 열기"
-    ),
-    FeatureCheck(
-      "backup_ai", "예비 AI (Gemini → Groq)", "3.2.1",
-      listOf(
-        "'예비 AI 바로 시험'을 누르면 등록한 Groq에 바로 물어봐요. '✅ 응답 성공'이 나오면 Gemini 한도가 찼을 때 자동으로 넘어갈 수 있어요."
-      ),
-      CheckTarget.AI, openLabel = "AI 설정 열기"
-    ),
-    FeatureCheck(
-      "family_more", "가족 정산 기록·가족 예산 알림", "2.21",
-      listOf(
-        "'가족 합산 열기' → '가족 정산'에서 보낼 돈 줄마다 오른쪽 '보냈어요' 체크를 눌러 ✅가 붙는지 봐 주세요. (가족이 연결돼 있고 #공동 지출이 있어야 보여요)",
-        "가족 합산 화면에서 가족 예산을 정하고 예산 알림을 켜 두면, 가족 전체 지출이 80%를 넘을 때 알림이 오는지 봐 주세요."
-      ),
-      CheckTarget.FAMILY, openLabel = "가족 합산 열기"
-    ),
-    FeatureCheck(
-      "card_points", "포인트 모아보기", "3.2.1",
-      listOf(
-        "카드사 로그인 → ⋮ → '이용내역 메뉴 찾기'에 이제 포인트 메뉴가 나와요 (3.2.0까지 빠져 있었어요).",
-        "포인트 화면(예: 삼성 보유포인트)에서 '이 화면 가져오기' → 미리보기의 포인트(보너스포인트 외 1 등)를 저장 → 자산 탭 '포인트 모아보기'에 나오는지 봐 주세요."
-      ),
-      CheckTarget.CARD_IMPORT
-    ),
-    FeatureCheck(
-      "receipt", "영수증 사진으로 입력", "3.2.1",
-      listOf(
-        "'시험 영수증 읽기'로 앱이 그린 영수증을 먼저 읽어 보세요 (정답 9,460원).",
-        "내역 추가 → '앨범에서 고르기'·'영수증 찍기'로 실제 영수증을 읽어 보세요. (3.2.0까지 앨범 사진을 열지 못하던 버그를 고쳤어요)"
+        "'시험 영수증 읽기'를 눌러 '✅ 읽었어요 · 합계 9,460원'이 나오는지 봐 주세요. (3.2.1까지는 배포용 앱에서 휴대폰 글자 인식이 통째로 빠져 있었어요)",
+        "그다음 내역 추가 → '앨범에서 고르기'로 실제 영수증을 읽어 보세요. 안 되면 뜨는 문구를 캡처해 주세요."
       )
     ),
     FeatureCheck(
-      "budget_carry", "예산 이월", "2.18",
-      listOf("예산 탭 → 남은 예산 카드의 '남은 예산 다음 달로 넘기기'를 켜면, 지난달 남은(초과한) 금액이 이번 달 예산에 더해지고(빠지고) 아래에 '+ 지난달 남은 …'이 보이는지 봐 주세요. 지난달·이번 달 모두 예산이 있어야 해요.")
+      "budget_carry", "예산 이월", "3.2.2",
+      listOf(
+        "'시험 데이터로 해 보기'를 누르면 지난달 시험 예산을 넣고 '남은 예산 다음 달로 넘기기'를 켜요.",
+        "예산 탭 남은 예산 카드에 '+ 지난달 남은 …'(또는 '− 지난달 초과 …')이 보이는지 봐 주세요. 끝나면 맨 아래 '시험 데이터 지우기'."
+      )
     ),
     FeatureCheck(
-      "family_settle", "가족 정산", "2.18",
-      listOf("같이 쓴 지출의 메모에 #공동 을 붙이고 (가족도 각자), '가족 합산 열기' → '가족 정산'에 누가 누구에게 얼마 보내면 되는지 나오는지 봐 주세요. 가족 기록이 아직 없으면 '예시로 보기'로 미리 볼 수 있어요."),
+      "family_settle", "가족 정산", "3.2.2",
+      listOf(
+        "'시험 가족 넣기'를 누르면 시험-엄마(장보기 90,000원 #공동)·시험-아빠(외식 30,000원 #공동)가 들어가요.",
+        "'가족 합산 열기' → '가족 정산'에 보낼 돈(예: 나 → 시험-엄마 40,000원)과 '보냈어요' 체크가 나오는지 봐 주세요. 끝나면 맨 아래 '시험 데이터 지우기'."
+      ),
       CheckTarget.FAMILY, openLabel = "가족 합산 열기"
     ),
     FeatureCheck(
-      "bc_members", "우리·농협·IBK → BC카드로 가져오기", "3.0.1",
-      listOf("BC 마크가 있는 우리·농협·IBK 카드가 있으면: 카드사 가져오기 → '우리·농협·IBK 카드 (BC카드로)'에서 그 카드 → BC카드 로그인 → 카드 승인내역 → '이 화면 가져오기' → 미리보기에서 그 카드 내역만 골라 가져온 뒤, 남은 내역을 다른 카드로 이어서 가져올 수 있는지 봐 주세요."),
-      CheckTarget.CARD_IMPORT
-    ),
-    FeatureCheck(
-      "kb_login", "KB국민카드 로그인", "3.2.1",
+      "bc_members", "우리·농협·IBK → BC카드로 가져오기", "3.2.2",
       listOf(
-        "KB국민카드 → '다른 로그인 방법 선택'을 눌렀는데 제목만 보이면, ⋮ → '아래 창이 안 올라올 때: 끌어올리기'를 눌러 주세요. 창이 올라오는지 봐 주세요."
+        "BC카드 로그인 → '카드결제금액' 화면에서 우리카드·NH농협 줄을 하나씩 눌러 그 카드의 상세(이용내역) 화면을 연 뒤 '이 화면 가져오기' → 그 카드 계좌를 골라 가져와 주세요.",
+        "카드별 상세 화면에서도 안 되면 그 화면을 캡처해 보내 주세요 (줄마다 카드 이름이 있으면 자동으로 나누게 만들 수 있어요)."
       ),
       CheckTarget.CARD_IMPORT
     ),
     FeatureCheck(
-      "benefit_search", "카드 혜택 자동 찾기", "3.2.1",
+      "benefit_search", "카드 혜택 자동 찾기", "3.2.2",
       listOf(
-        "카드 → '혜택 찾기' → 카드 이름(예: 신한 에코) → '찾기' → '어떤 카드인가요?'에서 정확한 카드를 고르고 → 혜택과 '실적 조건도 저장'이 나오는지 봐 주세요.",
-        "'한도 초과 자동 등록 시험'을 누르면 1분 뒤 첫 카드의 혜택 찾기를 자동으로 하고 알림을 보내요."
+        "카드 → '혜택 찾기' → 카드 이름 → '어떤 카드인가요?'에서 고르기 → 결과 위에 '카드사 공식 홈페이지: 신한카드'처럼 공식 사이트만 나오는지 봐 주세요.",
+        "'⚠ 공식 사이트 확인 안 됨'이 나오면 Gemini 한도가 차서 Groq로 처리한 거예요 (그때는 등록 전에 꼭 확인)."
       ),
       CheckTarget.SETTINGS, openLabel = "설정 열기"
     )
@@ -202,8 +174,8 @@ class FeatureCheckViewModel @Inject constructor(
   /** "바로 시험" button of a check, or null. */
   fun trial(id: String): String? = when (id) {
     "weekly_report" -> "지금 보내 보기"
-    "budget_carry" -> "이월 미리 보기"
-    "family_settle" -> "예시로 보기"
+    "budget_carry" -> "시험 데이터로 해 보기"
+    "family_settle" -> "시험 가족 넣기"
     "family_more" -> "가족 예산 알림 시험"
     "next_bill" -> "시험 청구 안내 넣기"
     "vouchers" -> "시험 문자 읽어 보기"
@@ -220,8 +192,8 @@ class FeatureCheckViewModel @Inject constructor(
     runCatching {
       when (id) {
         "weekly_report" -> weeklyNow()
-        "budget_carry" -> carryPreview()
-        "family_settle" -> settleDemo()
+        "budget_carry" -> carryTestData()
+        "family_settle" -> familyTestData()
         "family_more" -> familyAlertTest()
         "next_bill" -> billTest()
         "vouchers" -> voucherTest()
@@ -251,7 +223,8 @@ class FeatureCheckViewModel @Inject constructor(
     _demo.value = "시험 영수증 읽기 (휴대폰 안에서)" to when (o) {
       is com.moneyflow.domain.receipt.ReceiptReading.Outcome.Read ->
         "✅ 읽었어요\n합계 ${com.moneyflow.util.Formatters.formatCurrency(o.result.info.total)} (정답 9,460원)\n가게 ${o.result.info.merchant}\n날짜 ${o.result.info.date ?: "-"}\n메모 ${o.result.info.memo}"
-      is com.moneyflow.domain.receipt.ReceiptReading.Outcome.NotFound -> "⚠ 합계를 찾지 못했어요.\n휴대폰이 읽은 글자:\n${o.phoneText.take(400).ifEmpty { "(없음)" }}"
+      is com.moneyflow.domain.receipt.ReceiptReading.Outcome.NotFound -> "⚠ 합계를 찾지 못했어요.\n휴대폰이 읽은 글자:\n${o.phoneText.take(400).ifEmpty { "(없음)" }}" +
+        (o.error?.let { "\n\n$it\n(이 문구를 캡처해 보내 주세요)" } ?: "")
       else -> "⚠ 사진을 열지 못했어요."
     } + "\n\n(앱이 그린 시험 영수증이에요: ${com.moneyflow.domain.receipt.SampleReceipt.LINES.first()})"
   }
@@ -271,7 +244,9 @@ class FeatureCheckViewModel @Inject constructor(
   private suspend fun receiptAutoTest() {
     val s = settings.current()
     if (!s.receiptAutoEnabled) { messages.show("먼저 설정 → 기록 도구 → '영수증 자동 인식'을 켜 주세요."); return }
+    if (!com.moneyflow.work.ReceiptWatchWorker.hasPhotoAccess(context)) { messages.show("사진 권한이 없어요. 설정 → 기록 도구 → '영수증 자동 인식'을 껐다 켜고 사진 권한을 '모두 허용'으로 주세요."); return }
     if (!com.moneyflow.work.ReceiptWatchWorker.addTestPhoto(context)) { messages.show("이 휴대폰(안드로이드 9 이하)에서는 시험 사진을 넣을 수 없어요. 실제 영수증을 찍어 주세요."); return }
+    com.moneyflow.work.ReceiptWatchWorker.runNow(context)
     messages.show("시험 영수증 사진을 넣었어요. 1분 안에 '🧾 머니플로우 시험마트 9,460원' 알림이 와요 (시험 사진은 읽은 뒤 지워요).")
   }
 
@@ -280,6 +255,68 @@ class FeatureCheckViewModel @Inject constructor(
       ?: run { messages.show("카드 계좌가 없어요."); return }
     com.moneyflow.work.BenefitSearchWorker.schedule(context, card.id, card.name, delayMinutes = 1)
     messages.show("한도가 찼던 것처럼 '${card.name}' 혜택 찾기를 1분 뒤 자동으로 해요. 끝나면 알림이 오고, 혜택과 실적 조건이 그 카드에 등록돼요.")
+  }
+
+  // ---- 시험 데이터 (새 기능 확인하기 → 시험 데이터 지우기로 되돌려요) ----
+  private val testPrefs = context.getSharedPreferences("feature_check_test_data", Context.MODE_PRIVATE)
+
+  /** Test data put in by a trial and not yet removed. */
+  private val _hasTestData = MutableStateFlow(testPrefs.all.isNotEmpty())
+  val hasTestData: StateFlow<Boolean> = _hasTestData.asStateFlow()
+
+  /** 예산 이월: a test budget for last month (and this month when none) and carry-over switched on. */
+  private suspend fun carryTestData() {
+    val month = clock.currentMonth()
+    val dao = db.budgetDao()
+    val thisKey = com.moneyflow.domain.MonthKeys.of(month)
+    val lastKey = com.moneyflow.domain.MonthKeys.of(month.minusMonths(1))
+    val current = budgets.observeBudget(month).first()
+    val total = current.total.takeIf { it > 0 } ?: 1_000_000L
+    val edit = testPrefs.edit()
+    if (dao.getBudget(lastKey) == null) { dao.upsertBudget(lastKey, total); edit.putString("budget_last", lastKey) }
+    if (dao.getBudget(thisKey) == null) { dao.upsertBudget(thisKey, total); edit.putString("budget_this", thisKey) }
+    if (!settings.current().budgetCarryOver) { settings.setBudgetCarryOver(true); edit.putBoolean("carry_was_off", true) }
+    edit.apply(); _hasTestData.value = testPrefs.all.isNotEmpty()
+    val carried = budgets.withCarry(budgets.observeBudget(month).first(), true, clock.zone)
+    _demo.value = "예산 이월 시험 데이터" to buildString {
+      appendLine("지난달 예산 ${com.moneyflow.util.Formatters.formatCurrency(total)}을(를) 넣고 '남은 예산 다음 달로 넘기기'를 켰어요.")
+      appendLine()
+      appendLine("이번 달 예산: ${com.moneyflow.util.Formatters.formatCurrency(carried.total)} (이월 ${if (carried.carry >= 0) "+" else "−"}${com.moneyflow.util.Formatters.formatCurrency(kotlin.math.abs(carried.carry))})")
+      appendLine()
+      append("예산 탭에서 확인해 보세요. 끝나면 이 화면 맨 아래 '시험 데이터 지우기'로 되돌릴 수 있어요.")
+    }
+  }
+
+  /** 가족 정산: two test family members with #공동 spending this month. */
+  private suspend fun familyTestData() {
+    val dao = db.familyDao()
+    if (dao.byDevice(TEST_FAMILY_MOM) == null) {
+      val now = clock.nowMillis()
+      val mom = dao.insertMember(com.moneyflow.data.model.FamilyMemberEntity(name = "시험-엄마", deviceId = TEST_FAMILY_MOM, backupCreatedAt = now, importedAt = now))
+      val dad = dao.insertMember(com.moneyflow.data.model.FamilyMemberEntity(name = "시험-아빠", deviceId = TEST_FAMILY_DAD, backupCreatedAt = now, importedAt = now))
+      dao.insertTransactions(listOf(
+        com.moneyflow.data.model.FamilyTransactionEntity(memberId = mom, type = TransactionType.EXPENSE, amount = 90_000, category = "생활/마트", timestamp = now - 3_600_000, memo = "장보기 #공동"),
+        com.moneyflow.data.model.FamilyTransactionEntity(memberId = dad, type = TransactionType.EXPENSE, amount = 30_000, category = "식비", timestamp = now - 7_200_000, memo = "외식 #공동"),
+        com.moneyflow.data.model.FamilyTransactionEntity(memberId = dad, type = TransactionType.EXPENSE, amount = 12_000, category = "교통", timestamp = now - 7_200_000, memo = "주유")
+      ))
+      testPrefs.edit().putBoolean("family", true).apply(); _hasTestData.value = true
+    }
+    _demo.value = "가족 정산 시험 데이터" to "시험 가족 2명(시험-엄마 장보기 90,000원 #공동, 시험-아빠 외식 30,000원 #공동)을 넣었어요.\n\n" +
+      "'가족 합산 열기' → '가족 정산'에서 보낼 돈과 '보냈어요' 체크를 확인해 보세요. 끝나면 맨 아래 '시험 데이터 지우기'로 지울 수 있어요."
+  }
+
+  /** Removes everything the trials put in. */
+  fun clearTestData() = viewModelScope.launch {
+    val dao = db.budgetDao()
+    testPrefs.getString("budget_last", null)?.let { dao.deleteBudget(it) }
+    testPrefs.getString("budget_this", null)?.let { dao.deleteBudget(it) }
+    if (testPrefs.getBoolean("carry_was_off", false)) settings.setBudgetCarryOver(false)
+    if (testPrefs.getBoolean("family", false)) {
+      listOf(TEST_FAMILY_MOM, TEST_FAMILY_DAD).forEach { d -> db.familyDao().byDevice(d)?.let { db.familyDao().deleteMember(it.id) } }
+    }
+    testPrefs.edit().clear().apply()
+    _hasTestData.value = false
+    messages.show("시험 데이터를 지웠어요.")
   }
 
   /** Last week's report right now (any day of the week). */
@@ -407,7 +444,11 @@ class FeatureCheckViewModel @Inject constructor(
     messages.show("결제일 시험 알림을 ${cards.size.coerceAtMost(3)}개 보냈어요. 알림창을 내려 확인해 주세요.")
   }
 
-  companion object { private const val KEY = "results" }
+  companion object {
+    private const val KEY = "results"
+    private const val TEST_FAMILY_MOM = "moneyflow-test-family-mom"
+    private const val TEST_FAMILY_DAD = "moneyflow-test-family-dad"
+  }
 }
 
 /** Settings → 앱 정보 → 새 기능 확인하기: try what is waiting for a check, record ✅/⚠, copy the results. */
@@ -486,6 +527,16 @@ fun FeatureCheckScreen(
           }
         }
       }
+    }
+    val hasTestData by viewModel.hasTestData.collectAsStateWithLifecycle()
+    if (hasTestData) SettingsSection(null) {
+      SettingsItem(
+        title = "시험 데이터 지우기",
+        subtitle = "시험으로 넣은 가족·예산을 지우고 설정을 되돌려요",
+        showChevron = false,
+        onClick = viewModel::clearTestData,
+        modifier = Modifier.testTag("check_clear_test_data")
+      )
     }
     SettingsSection(null) {
       SettingsItem(

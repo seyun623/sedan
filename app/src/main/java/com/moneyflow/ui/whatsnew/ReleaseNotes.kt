@@ -6,6 +6,14 @@ data class ReleaseNote(val version: String, val date: String, val items: List<St
 object ReleaseNotes {
   val all = listOf(
     ReleaseNote(
+      "3.2.2", "2026.11",
+      listOf(
+        "영수증: 배포용 앱에서 휴대폰 글자 인식이 아무것도 읽지 못하던 문제를 고쳤어요 (영수증 사진 입력·자동 인식 모두)",
+        "카드 혜택·실적·실적 제외는 카드사 공식 홈페이지만 근거로 찾아요. 비교 사이트·블로그는 쓰지 않아요",
+        "새 기능 확인하기: 예산 이월·가족 정산을 시험 데이터로 해 보고 '시험 데이터 지우기'로 되돌릴 수 있어요. 자동 인식 시험은 바로 읽어요"
+      )
+    ),
+    ReleaseNote(
       "3.2.1", "2026.11",
       listOf(
         "영수증: 앨범·카메라 사진을 '열지 못했어요'로 처리하던 버그를 고쳤어요",
