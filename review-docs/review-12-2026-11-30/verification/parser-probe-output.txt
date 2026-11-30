@@ -1,0 +1,7 @@
+FAIL: bank deposit/withdrawal direction with single amount and status: expected salary isIncome=true, actual false
+FAIL: TSV with large comma-separated monetary values: expected 3 rows, actual 0; header cells=1
+PASS: control: separate deposit and withdrawal amount columns
+Result: 1 passed, 2 failed; 3 probes executed
+Exception in thread "main" java.lang.AssertionError: 2 regression probes failed
+	at com.moneyflow.domain.cardimport.ParserProbeKt.main(ParserProbe.kt:37)
+	at com.moneyflow.domain.cardimport.ParserProbeKt.main(ParserProbe.kt)

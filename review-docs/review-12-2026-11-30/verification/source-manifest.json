@@ -1,0 +1,1304 @@
+{
+  "repository": "seyun623/sedan",
+  "branch": "ccr-32b87d0a-or9e17",
+  "commit": "3efef2f1281b76c63013e743b278b67e956758ba",
+  "snapshot_file_count": 317,
+  "application_changes_since_previous_review": 0,
+  "changed_paths_since_previous_review": [
+    "design/mockup-v3/README.md",
+    "design/mockup-v3/project/Add.dc.html",
+    "design/mockup-v3/project/Analysis.dc.html",
+    "design/mockup-v3/project/CardImport.dc.html",
+    "design/mockup-v3/project/CharLab.dc.html",
+    "design/mockup-v3/project/Empty.dc.html",
+    "design/mockup-v3/project/Family.dc.html",
+    "design/mockup-v3/project/IconLab.dc.html",
+    "design/mockup-v3/project/Icons.dc.html",
+    "design/mockup-v3/project/Ledger.dc.html",
+    "design/mockup-v3/project/Main.dc.html",
+    "design/mockup-v3/project/MainDark.dc.html",
+    "design/mockup-v3/project/More.dc.html",
+    "design/mockup-v3/project/Onboarding.dc.html",
+    "design/mockup-v3/project/Recap.dc.html",
+    "design/mockup-v3/project/ScoreSheet.dc.html",
+    "design/mockup-v3/project/Sheet.dc.html",
+    "design/mockup-v3/project/Success.dc.html",
+    "design/mockup-v3/project/canvas.json",
+    "design/mockup-v3/source/build.py",
+    "design/mockup-v3/source/charlab.py",
+    "design/mockup-v3/source/iconlab.py",
+    "design/mockup-v3/source/screens.py",
+    "docs/ui-design-brief.md",
+    "docs/ui-review-2026-11.md"
+  ],
+  "source_files": [
+    {
+      "path": ".github/workflows/android.yml",
+      "sha256": "01e4ceef5cfffb347848ed8136d5d64a76078ab487cf2b6451ddb905c3e3dcbf"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "sha256": "dea34d4bf9d6fbb5800ea61e5bc134b0835c0ef49a21d2fe48048da9638110fd"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "92397b256a9029b48d85ef05f932fdc4bac807bd145e7260e87fd434e38753ae"
+    },
+    {
+      "path": "README.md",
+      "sha256": "627a186f651a03557c2225ad420608069594310eb7844f29c579e72ee9ea1925"
+    },
+    {
+      "path": "app/.gitignore",
+      "sha256": "5b46eb48d96e8571e8c93e4ef4f6ffbe6807b6d7350664a36a064e1167a32718"
+    },
+    {
+      "path": "app/build.gradle.kts",
+      "sha256": "af2bf99f8c9f1efd620c870c412d844c17ddb8fdb905650e1f34086d64e0aaf9"
+    },
+    {
+      "path": "app/proguard-rules.pro",
+      "sha256": "a0a10b9fdf85f67ced5db3ef9a36238f3f6e1943c7eb70d844138e6a1790ea56"
+    },
+    {
+      "path": "app/schemas/com.moneyflow.data.local.AppDatabase/2.json",
+      "sha256": "ed32f524a7f3c2cfc009ce31ac8b19dcf941c86baaa872bf33a587f1556c51cb"
+    },
+    {
+      "path": "app/schemas/com.moneyflow.data.local.AppDatabase/3.json",
+      "sha256": "eb11d5dac0cfc63f6d7a885177608d3c385181ed82048d3e0902c28b1b8a2b34"
+    },
+    {
+      "path": "app/schemas/com.moneyflow.data.local.AppDatabase/4.json",
+      "sha256": "15fef4b76c2750f7b16be61b4d469523f82d0eb4aa3eef749d0479ca8133d1b2"
+    },
+    {
+      "path": "app/schemas/com.moneyflow.data.local.AppDatabase/5.json",
+      "sha256": "1576423aad3bf7dc291b48cf0729f1d90aad992d3fad508c82963128c76b4c46"
+    },
+    {
+      "path": "app/schemas/com.moneyflow.data.local.AppDatabase/6.json",
+      "sha256": "fb80038e6939466f2d7d911737aa6d8290e757c7ea24d6231f7fa725317dc413"
+    },
+    {
+      "path": "app/schemas/com.moneyflow.data.local.AppDatabase/7.json",
+      "sha256": "f532b5dca1f7b77be37b58e41d3e29b3b7445ff7dd7c2a3f2df1140d126e8ff4"
+    },
+    {
+      "path": "app/schemas/com.moneyflow.data.local.AppDatabase/8.json",
+      "sha256": "0e0850789263c443bb483899eaa5f452d4bdbda9f07382cb13ecfbdb8bf14241"
+    },
+    {
+      "path": "app/src/androidTest/java/com/moneyflow/EncryptedStorageTest.kt",
+      "sha256": "4812e8e9c1fc11ea2bd714feb1a2d08cc42e47cd22a5fc3d7e8eaae607cf31e5"
+    },
+    {
+      "path": "app/src/androidTest/java/com/moneyflow/LockScreenTest.kt",
+      "sha256": "811fe49c7d4614cf8cd785d475ce549418fa257b638a03bef9fe88425ddd7e06"
+    },
+    {
+      "path": "app/src/full/AndroidManifest.xml",
+      "sha256": "dcdd7e11c3fc79f953e6588a47dac8cce437f33ef451b1e7b2ee5dad5445cc05"
+    },
+    {
+      "path": "app/src/main/AndroidManifest.xml",
+      "sha256": "1a20beaf780d9d79aa44e219a266bcc2243a101f37e0524c1d1cebcd2b0bb085"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/MainActivity.kt",
+      "sha256": "f60e4d88e213a778dbcdffab0c90cbf9dfb4d9ffd1c5ec492371f7aa933611e4"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/MoneyFlowApplication.kt",
+      "sha256": "f9b673b7e5c5d9f615931a5ee68cb154f1d31fe7b37474a529edaa5a0c8e589a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ai/AiModelPicker.kt",
+      "sha256": "fe808e96b80cec1e4f7fcbcbfcf4570319ed8291d2cd0eb0f9f0296ccd83fcc6"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ai/AiProvider.kt",
+      "sha256": "3721c25e7a8850eadff924972a32206b8ff0193fb1bcfe3f925879834b1343cf"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ai/AiService.kt",
+      "sha256": "9b8db9f90d6dbbf87c75592b9865b1369c7efd36a2a304c2b463e45569dc0b58"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ai/CategorySuggester.kt",
+      "sha256": "4deae6713816a6cabc91befa997516f35df35501cc39686ab933ee12e32c870c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ai/GeminiClient.kt",
+      "sha256": "ed4a0d7f40e5828e0bbf181fc27fd1e24327f157454ca85bd9ffe5af3afec350"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ai/GoogleVisionClient.kt",
+      "sha256": "debe6bd7fd4508accda4f1c5bafcbd8524d15b5d3843697f09ff6171dfe3fcff"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ai/OpenAiCompatClient.kt",
+      "sha256": "58a307900f96c7e05264a373d8e669a2ace0d61eec3f9d4b4f272e598b92cc52"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/AppDatabase.kt",
+      "sha256": "5ad2f589b0f1ad106fdcc95e7657245c6c66d3ebece40cbce126264a5f1792da"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/BackupDao.kt",
+      "sha256": "eccfa49aa3f20add200824912e64a020692525a9c535af74a98413fd305e50b2"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/CardDao.kt",
+      "sha256": "21d432eb62f11a5ab293314eef4b2a751da72181270a61bd2216f3f6929d1233"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/Converters.kt",
+      "sha256": "5b5a886456de186c473109279b5db02a425a893f2ad9730c8dece692c6c6742a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/Daos.kt",
+      "sha256": "36290eb279edc3567af8c06c003601eb746836b2f478d73fb93974a142b0805c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/DatabaseFactory.kt",
+      "sha256": "f2e6fe5d26259b44f24825f23ac5e189e720607935d2ef639d017c8788dc6c15"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/FamilyDao.kt",
+      "sha256": "020b9d27c8f2ec022a10112d6ca3910dacd49f5d719d9e2c1394fc0478d7104c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/Migrations.kt",
+      "sha256": "db521f306bfd0e3b87a43d1262bbd8ab90e779071fe71ffc44706d515fa54752"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/local/RuleDao.kt",
+      "sha256": "1b3c4028a1810a8023087a21289d826e4de96ff0db6482760a7bf115f27d4c1e"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/model/Account.kt",
+      "sha256": "23f809eed617b26b30f047cefbd635b52d2d3f697c7f5795c0d75c82ed877878"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/model/Budget.kt",
+      "sha256": "36a2e53392b22ffdc64e199b0adf396dde95ba41249d74966575d7f1dac8ad5c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/model/Card.kt",
+      "sha256": "8b2212ca6bd950823dbc2412ce1c63cc70bf85f48810faa3b3662e5f58b63584"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/model/CategoryRule.kt",
+      "sha256": "2fddf911619f768f2eb07cd39294cfdc48cdc0707cfcbbb2d948a5c9553c5ff6"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/model/Family.kt",
+      "sha256": "b7353656d964e1c5029af7e2e681a4b2a83b48d63b0be16999d2ecff8aec2447"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/model/Transaction.kt",
+      "sha256": "b0168fbedfc1cfb200d5844a9fe0c2ebb79204898ac330c68152694c1b6580fb"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/AutoBackupRepository.kt",
+      "sha256": "4aee6f7870af124a9525ca842c156a5e71e1332f0b6d1ceaf380ed88d8c0077e"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/BackupRepository.kt",
+      "sha256": "b1e821b16eecbe1f9921efc1738c41e7347a7a6cca9cf3937c359a190a1689ea"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/BudgetRepository.kt",
+      "sha256": "14a079952df6a5fa89ac7003e6932fb3b97c0be496d8b902f432001bec7fcc6a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/CardBills.kt",
+      "sha256": "539a4c03a48f94444bb7c1f521736396c78ccedf511499e834c3df5de3e8907a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/CardImportRepository.kt",
+      "sha256": "f9e827ef2f35b52be44e63d41c0306d307fac88565fa0d6375e339161a4c86cb"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/CardRepository.kt",
+      "sha256": "9ac78f28badedc8c18f6ae472dd7287520f256061be696bfee2319f1f85e16d6"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/DriveRepository.kt",
+      "sha256": "70b93cd3f5ebc2e89701fbbb886391c97ecd02f9d3032e03374bda162086a95f"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/FamilyRepository.kt",
+      "sha256": "de5bce76f91273550d051496ba87821c83493ff9631e496625a02e324dbb4769"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/FamilySyncRepository.kt",
+      "sha256": "f84ab8ce1a152372c2dd3f01d02c5d995f8e00825689c736ab305598a5285f0b"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/LedgerRepository.kt",
+      "sha256": "89c945d1a1cb9cbe649269ecc263ff1ffa1124eca3fca1303f91531ae2d61977"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/RecurringRepository.kt",
+      "sha256": "ed87e27aa6460bcfa830a5edd820bd4c82c8cf061c9fab79f5bc16b200ca63d8"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/RuleRepository.kt",
+      "sha256": "4f4520ed872197bbb2dc0dccc31bd0675f47a38ad704e8340d06b9c44ef37f4c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/SampleDataSeeder.kt",
+      "sha256": "1c529d431c56905991689380f75ac8fde727897a9edc82ac0282fe54d03b3ef3"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/data/repository/SettingsRepository.kt",
+      "sha256": "8237ed537dc11dfd83b77b7850f1823a41a95f014c30eeb790a1f6fbe9854de2"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/di/AppModule.kt",
+      "sha256": "6197dee1d2a0cd530ac56f21f7c555d1593edad5080ce9668bba2631154fa537"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/AppClock.kt",
+      "sha256": "75b8e5f817aab7a57bba486298bc71bab9aa6619812fd23ed6deeb698f087642"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/InstallmentSplitter.kt",
+      "sha256": "690d6132273bd28151573d0f27ae3e0a38dc69be8495301541c57b6b6d285a2d"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/MonthlyStatsCalculator.kt",
+      "sha256": "fb8fdd554007e0e784f05bf5ad052554c49838b43aa873f0c2ad9f4d1734de29"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/RecurringDetector.kt",
+      "sha256": "85e3823f8f48f1b9881b706958ae75bd03dc3c181199fbdad4e2bf5f2142af06"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/StartGuide.kt",
+      "sha256": "a515101d9c6d25b1b190917af5113ead61e9ea5b17de6a8aa7c6b79a3f5d2faa"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/StatsModels.kt",
+      "sha256": "169bb1269372355c7a7e9c595fe7d3a44b46f19fd343f4a2ed902fc7d9f6ff2b"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/alerts/Reminders.kt",
+      "sha256": "da025bc13bacf93b9e5108f9c1d66d18b68e175547787ab6f3eb898a01af332c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/backup/BackupCrypto.kt",
+      "sha256": "baedf9b817fbe3310795e2a37033536b5e5e2763819a50be6404fa9d0200148a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/capture/AutoCaptureProcessor.kt",
+      "sha256": "70cef4d76715be32e237d935a6c6475f4f288aeb612bd4ac946cffc437746dac"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/capture/CaptureExtraApps.kt",
+      "sha256": "b0d465519c5043adf67e8f6b1637e1d3aa80e98e55c511711b2804ecc9d3a5e7"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/capture/CaptureLog.kt",
+      "sha256": "ce2e5d2497b84355c9cb559278a2e06ab78ace603da94f349ac365526255d7e3"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/capture/CaptureNotifier.kt",
+      "sha256": "86ec6f42404551b0e97f5ca8a4d981fb33ba96c2c2994a6f36644092955c3546"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/capture/NotificationText.kt",
+      "sha256": "2bb863d172beaf687084dca182c2196226c48b35310721a1b7cc400b4907af93"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/capture/PaymentMessageParser.kt",
+      "sha256": "caf8c6ba381d1b1628f6d801dbb9ed2708dafed9f4389a9b8925d366724782d4"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/capture/Vouchers.kt",
+      "sha256": "7f689916dd9635a786f9e53ab9bc9bde38cd681f6a3b358556f5ba30673c2633"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/card/BenefitReader.kt",
+      "sha256": "36c2fed23099fc2cc4c7da9002ee5f4507b083c979bc81b53a65e06a4aa7e2b0"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/card/CardBills.kt",
+      "sha256": "cad73f12cef1f9445caad9c5e3e5dc39003b39378eb9ed4c1ddd9dd06c636963"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/card/CardPerformanceCalculator.kt",
+      "sha256": "a6bf72e629f8e9fe140e0ebe48a26a508eab3c76d557ebf1f699511f56dc2786"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/card/CardPoints.kt",
+      "sha256": "c4e09998cfdd7fac640d82c6ff88d89b50e01a1dddda0e8f57fe914bb73bb397"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/card/CardRecommender.kt",
+      "sha256": "a6438b4b530b934cd003d83ab9a012f5a66ba9acb5dea0754b39d88495ac8fbf"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/AiStatementReader.kt",
+      "sha256": "2de431766b8e277bed7381e5f09056bfe2cc0526383d77b87953dfda10c6ef2f"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/CardBrowsing.kt",
+      "sha256": "3f1644a49d6cd4005e7ccecf62ccbc26b861e8041af8c4f6e1c159a8bb950809"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/CardImportSession.kt",
+      "sha256": "0d8615e40eceb71b9c50ccd658ebc42531f61f375f44adeb36472de8a05dfc68"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/CardSites.kt",
+      "sha256": "446f2bfbef83b0af61d4c6d1524b2bb7e5c261c4de200a6ccc388fd85edbdde8"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/SavedPages.kt",
+      "sha256": "6eda1bc2d143a02a1ac8547cbe39287bfe6e367e1d781010b37b4e91aac367b4"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/StatementModels.kt",
+      "sha256": "200b9b58d616f7bb9f75cd22cfeddc59ec5a63f516895fe83e7ede09a9e0b505"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/StatementTextParser.kt",
+      "sha256": "42e729f77779403519a0c9da7d18c5a9774ae80be25b73430d98121e6245119c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/TableFileReader.kt",
+      "sha256": "98ab06493b8d72b2d4aaae5f1a7ca9d394dccb77a5b622a16921a74d3ba92ac3"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cardimport/TableStatementReader.kt",
+      "sha256": "c0b4e1db83f962cfa64dcc22c9e11a46f2eb9bf4447032c17cbad62ccaa1033a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/cleanup/TransactionCleanup.kt",
+      "sha256": "dffe1f9a079375b3fcf6906e151ef6b212885921b6076431b0baee3f1c836ad4"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/family/FamilySettlement.kt",
+      "sha256": "e3614c9ccda88bc7322d19ecdc896e428fea2f0038a8e6d560e057d9cc8d6d46"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/receipt/ReceiptParser.kt",
+      "sha256": "443e0c544b7b0ca10e51a872c77a3a95753cac7de409a697b2cf42e575bc0d5f"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/receipt/ReceiptReading.kt",
+      "sha256": "d257fbfa921f04cc9ed4fd706afc652af2489336a018fe15c16a4dee8162d807"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/receipt/SampleReceipt.kt",
+      "sha256": "bbf349648397494205c75eaa9fff9bf97931f59c53aff303957407ae6dc7d99a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/report/CardDeduction.kt",
+      "sha256": "25152102b504628a50c7649d951053e9bbbe832db33a75ee36fe6d6614973774"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/report/Reports.kt",
+      "sha256": "8302c168b41fc2c3c0d51cd85f2d354f43c5399ab50bbfb7a4426b0dcc5ef196"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/rules/RuleKeywords.kt",
+      "sha256": "89c65a9a98964b042d01e7483cdd017881ab5b67c97edd2baddf183182db43fa"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/shop/AiOrderReader.kt",
+      "sha256": "0bfffe96884761343eef2cba42445c094c29072bc53c346e778b9869db69a472"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/domain/shop/ShopOrders.kt",
+      "sha256": "2ba24f9de9b7b9f8f9cb3b12da355ad0d4bc4a286d57fee5e2596482d680bedb"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/drive/DriveClient.kt",
+      "sha256": "cf1cd4991323530080d281fad2f35deafa3bcbce3db9fbdb35d802232036cbc6"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/drive/ServiceAccount.kt",
+      "sha256": "0b115c63e7e5e7b3aacf7d596f0c88f301b61d22a7bd3613bc0e90cfcb532510"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/receiver/SmsTransactionReceiver.kt",
+      "sha256": "b22e34f6c1285f4adbdebddcfbef22da059129ee31edeb9ce0c76fd0aa296a25"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/security/AppLockManager.kt",
+      "sha256": "34b2a9570b92941028a49ccaa942509fd7cef1ec96f09a3b8e556e3b29f2039a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/security/DatabaseKeyManager.kt",
+      "sha256": "742746e4206741f2f0ada828fd30fbafa2ae549be8274d3c5b32c20ae5c30084"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/security/PinHasher.kt",
+      "sha256": "c14ef79fa8dafffc6e641d2b2f096a5b4f929994df68d8dbddc3278bec240423"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/security/SecretStore.kt",
+      "sha256": "0e4c6f45903fed7230f67bda3b4d9a58e90ba244ac82c06be325877c7fb3df2c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/service/FinanceNotificationListenerService.kt",
+      "sha256": "6443b2864f52ed383ff4c636896dde6240b6fb00833e72060c533319a0e94ff6"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/account/AccountDetailScreen.kt",
+      "sha256": "03198d9c572accc766f20963920cf47e562a1b75acf2b80bf636a313ae1235b2"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/account/AccountDetailViewModel.kt",
+      "sha256": "a8dde66d363d840dfbd69ae435a5c397251d3ed8de955371cd9c710e1de05a2f"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/account/AccountFormDialog.kt",
+      "sha256": "80451c8568c74025d9e5fbc1ba5e7d867ffed45c7d948ea305b58a35b399775d"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/account/CardSection.kt",
+      "sha256": "b2080ac46a137e0dfd60c427347a00ab3a521c720032de12cc8c9a57814d67e2"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/account/TransferDialog.kt",
+      "sha256": "80c466809ae3ea37fc878c7ab4ed4623cab50cc97f0512699e764ac9b7493cf3"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/analytics/AnalyticsCharts.kt",
+      "sha256": "bbedaf5100b88d583457ffe1862d1f218503ac1ba7ebc5cc1d3de92f043e7785"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/analytics/AnalyticsScreen.kt",
+      "sha256": "b01c0d51006204783ab57c9dc70ea918e5596005975ee67a5284199eee189a52"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/analytics/AnalyticsViewModel.kt",
+      "sha256": "6b5b0e5e0a2c35ec944d6a3ec0cf302c393888de8d623c6248cc5eb072ff77f8"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/analytics/TaxPreviewScreen.kt",
+      "sha256": "48f67db3618dfebe01906cfeed895917c323fa9f27edcefbb289746083a0f53a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/analytics/YearlyReportScreen.kt",
+      "sha256": "5b125f7c60952531f6972aabc4a20fac2f1243e443eebb43616ddda3a6da1b77"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/budget/BudgetDialogs.kt",
+      "sha256": "9332aad49bc69ee1f6a6d8f14dc828f1e39746cede196163786a0ac3df49a5bf"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/budget/BudgetScreen.kt",
+      "sha256": "100a6756ba7ad82f0bdfbc94dba2f953923a80569d5e29ee16ad29fab6ea0d90"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/budget/BudgetViewModel.kt",
+      "sha256": "ef39c9c50dc75ce40e263830d87e4b199e7e380b03bf5b349b0bcf1364c72f89"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/cardimport/CardImportScreens.kt",
+      "sha256": "6c8791767d17c776ea47299a1a193e3a5d372feb60b88cf5c53ca8f90d0918e0"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/cardimport/CardImportViewModels.kt",
+      "sha256": "c52a5e21f9d731f039f3f5cb330961e6bae33367d2ad223e58fe53b24eb47d28"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/cardimport/CardWebSession.kt",
+      "sha256": "641706e38b73f06ff316da7b979fe376005028b75cce9b133be5e894b58f247b"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/cardimport/FileImportScreen.kt",
+      "sha256": "7ff4dadc0eecdc563bae76f524beb856077b17634890cc506f460d7c94196b2e"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/cardimport/OrderLinkScreen.kt",
+      "sha256": "82250e8e50b341fa39ed53fc291984745b28b4a46a2790365845be53e4a3fded"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/common/CategoryIconHelper.kt",
+      "sha256": "180a4b721f0b0cada735b71c1053fb351f4ccee877750520f9f36f635034b43a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/common/Components.kt",
+      "sha256": "59c62ece7156f7528ce30f3a5989f6310b3fbd2cef22e7de82ed0ed4476dd726"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/common/PrefillStore.kt",
+      "sha256": "6ee1fb6edb9651cdf40c9c8814dd1e0f5b42a01e9696dc4e6aad8a13e0f245ec"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/common/SelectedMonthStore.kt",
+      "sha256": "08057f2811020b213ce8ff15d0a367d29edc3aa7c710b5b7a677e65d60551323"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/common/TransactionRow.kt",
+      "sha256": "0a4ffa6e3f3a18eae7edc813bffdef98be4fc0fc7588fd851fa0be7f007f389a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/common/UserMessageBus.kt",
+      "sha256": "9d66f658a3156a48b8a8e8b2ef368f53f04d071b6eb49481a0677e7b6e6e4eb3"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/family/FamilyScreen.kt",
+      "sha256": "43e04792107242a360dc4b7cb206db1fe37a79a4eb0b7497b403556b1e306bb1"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/home/HomeCards.kt",
+      "sha256": "013152fe57fe0d33c91e52bc28968f723aa4ace1c80a5887d2ddcbb0ab089cfd"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/home/HomeScreen.kt",
+      "sha256": "6936fca576ddf4f9c32c95795a5c975868d8ec9482d80581a13870ec8cd7f156"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/home/HomeViewModel.kt",
+      "sha256": "01a55759f4503b9ec8369eb79a815fc472063643a1dcc092e651b0d40192a5d9"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/home/SimpleHomeScreen.kt",
+      "sha256": "5955dac42d759846d62e81ffa7ac9b208a7814655994226c9e3efa0f82adefc2"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/ledger/DetailFilterDialog.kt",
+      "sha256": "787a70ba67e7089ae4da4a1397c5ba86494bdf85816be64e28b370e75e787b9d"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/ledger/LedgerCalendar.kt",
+      "sha256": "020263f749ef4d2efb3a4eb6436025f67f296607ea6b97b28ded33d31728e3a3"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/ledger/LedgerFilterBar.kt",
+      "sha256": "d29bdb40cee375053ab1cee19a51ddc18da2be26624ad321001658d01be027e5"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/ledger/LedgerScreen.kt",
+      "sha256": "057a5bcba5d39bdd7f45a53a0dbe50fc6d48dd5c331c6c5befd33c0d5002b2d0"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/ledger/LedgerViewModel.kt",
+      "sha256": "f17cacb908fd06c83f2f271c2875ceabd82ca4895e7fed5855977411dadd4914"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/ledger/SavedFilters.kt",
+      "sha256": "f415e74feab3499a3a150319c0d6e0cd7e343eb1c452ff3d17745d95ca7641c7"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/lock/AppViewModel.kt",
+      "sha256": "3a36ecd8913167a41410f5e251273d1fdf6dca5dcd713796e895db8dc350d43a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/lock/DeviceLockScreen.kt",
+      "sha256": "edc3a5b057ecce0c1efb057f2ed73c3c4ae5109f54f88ab21d094ac104dfdd3a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/lock/LockScreen.kt",
+      "sha256": "b54122b878bc65adca1fd5242e41abbd412e9261d01b4c134305316cbee4e590"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/navigation/MoneyFlowNavHost.kt",
+      "sha256": "d71bcd6bfd4887f7c64960fc1c5dae269c0ecc4001a428531cda755e0da22aac"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/navigation/Routes.kt",
+      "sha256": "3a2dcf782bb7dd306c77de4ee3d3661ef385b4bb186b054404e49d53392bff8d"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/AiSettingsScreen.kt",
+      "sha256": "90ef07d2cd01d7a0fa620ec7a296fd7ca4135528ed12ea6c59bee4b7c7a683ee"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/AiSettingsViewModel.kt",
+      "sha256": "f3865b556ee97f7dd160b7dcef0fcbe476b800c169d722549d33d4dac6e3ef8b"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/AutoCaptureSettingsScreen.kt",
+      "sha256": "19164ab82b0660ce6cd0a03adb7b805008d8acd0eff02574e4ea07ba52759337"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/BackupScreen.kt",
+      "sha256": "bd7fe44cdde3a683a427a09ca95b3d46beeefe141ed491cd98f413b587d58872"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/BackupViewModel.kt",
+      "sha256": "d3b29c28de29781774a7ac70e290c5e172bef5abcd08031fdf2e248a32c3af55"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/CaptureDiagnostics.kt",
+      "sha256": "8a01b10bf67680aa4e0716585811bb32d05f723582a602e0630fa6b9e18c2a32"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/CleanupScreen.kt",
+      "sha256": "9597183a10bf31a41df00d11f8191c93b16d87d3d61f6493280b0d78d77a600e"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/DriveSettingsScreen.kt",
+      "sha256": "027efdf7c12d12df8bad83bc2bb03d9cfe93d0452e900587d058639518d44af9"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/FeatureCheckScreen.kt",
+      "sha256": "9832c45f7dbe5aec9fb2fa2da88a544c2cec3e0bcfba9dd548281d69d95dc70f"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/GooglePasswordUi.kt",
+      "sha256": "e114a3d6882848a9724c6966f289c7ab6c4b5d51997e8b73aeba80e4525dcb27"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/ProblemReportScreen.kt",
+      "sha256": "dff7e6bb34cbd2d5856442aa3313866ea9fed333ee440973dee9489bb2584d26"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/RulesScreen.kt",
+      "sha256": "745f07ad71da8435b3dcda0e34674f7328d0b39ceefb5fc2dee74334895354ec"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/SavedPasswordDialog.kt",
+      "sha256": "313a434a53ce1122b5e1cb4937f58b5c355107a64b02ade030a3e940d50f8089"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/SecuritySettingsScreen.kt",
+      "sha256": "399fe8354bb31c498d85a15d526d43ea7441b9525b09d82f33a150b8f0328f4a"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/SettingsComponents.kt",
+      "sha256": "3ba4c1bf50ef2b2e55633466704184253a929cf780fc6585b7705757bf077c2c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/SettingsScreen.kt",
+      "sha256": "76a4bc248993d57d1e2039d684e76c1520aa94ba719cc8a349746e71b2c3ea81"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/settings/SettingsViewModel.kt",
+      "sha256": "d33310709b68d82ba960becca9642c96ac9efcefbbdc2b818c877a6ea79d158f"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/theme/Color.kt",
+      "sha256": "bfd0e3b00b3191e97e0b4f145b2f9399743e9ec691dab80b90ea28166f6613d0"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/theme/Theme.kt",
+      "sha256": "68c47f0f1f408939bafc2020f42a4196659929b43361df1d46cc8f635ed93749"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/theme/Type.kt",
+      "sha256": "217b2698733d8d7ba58708e005b68c9376a1c3b4b589355fe5aeaa01596faa96"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/transaction/ReceiptScanner.kt",
+      "sha256": "ffca094764e97fdfb83953c7acebcf15d66559c0082ea46d143e906af41cca60"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/transaction/TransactionFormScreen.kt",
+      "sha256": "6f8e02d5ec6b3a27602d2fa26f6840beb44537b4ff1d89ef4f80ba5e0656a13e"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/transaction/TransactionFormSections.kt",
+      "sha256": "42a28d97813dc5956a6cf04623e8546e8eea281632b3e9aab367a729df2d42de"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/transaction/TransactionFormViewModel.kt",
+      "sha256": "aefe131f70ecfbc0a6445bc7494b6ac0648df20c9ce8e403e8aae9e0b8bd4d28"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/whatsnew/ReleaseNotes.kt",
+      "sha256": "bf08e6930b8b019f4b067798f40ed3fedd2cb5ef639e4734803f5374a7993d4b"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/ui/whatsnew/WhatsNewUi.kt",
+      "sha256": "e58782b58e73e1ec8188952fa75eb39edccf20640956ab1e85a3c31540748107"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/util/BiometricAuthHelper.kt",
+      "sha256": "ed76ef694954148b20c49d7a6914885c6d4ce0384d2a7ed1f1b112a7d4df8784"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/util/CsvExportHelper.kt",
+      "sha256": "bbb589ce0785338fa7f62cf4e2dc822022341ec9ad1167e7a992845948f681b6"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/util/Formatters.kt",
+      "sha256": "2c5ff3ce32ea2d8c21585ad4417e6a5a62f3d81635fe41075760717776429483"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/util/GooglePasswords.kt",
+      "sha256": "6838ff0891cb25a23767b2754680fc95fc222ca766fa2ce7c741a8d2d84c463b"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/util/ProblemLog.kt",
+      "sha256": "54ebb49cd75221d2e587e73f34d793251a40cc4d6e57461339aa573c63f9f30c"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/util/Tags.kt",
+      "sha256": "7ae883d90afbc0762808119c63c20fd3a1661ce55b6d0746536e7b32978d4660"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/util/UserErrors.kt",
+      "sha256": "8f3d70df800657d6df0cabd6e8198b535b102fd0d93a397b21a88dec8f68bb3d"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/widget/SpendingWidget.kt",
+      "sha256": "a977dcb308d77021f4aab3fc940ad1b4858bc54bc25434bd90f3eaadfb0055d0"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/AndroidCaptureNotifier.kt",
+      "sha256": "2e1d1446207e8469dc2c8d3c548223dde532ae9189d3ddfd32a81f635ebf06eb"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/AutoBackupWorker.kt",
+      "sha256": "b73a1217806776e34fcb239a01efbc4195ffa52aeb052eaf10f6f7971a989296"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/BenefitSearchWorker.kt",
+      "sha256": "90e0d8a0067cdbea8762a3639bfe977c13314516f46b32b51ef2af1e3e6b5bad"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/CardAlertWorker.kt",
+      "sha256": "ec124242df36b5accda01130d3ad0da602ac679f70d4ff818ac02e2f22544a62"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/FamilySyncWorker.kt",
+      "sha256": "271f11caae05d3c6478fb5c5500398d63841a2280082916883f5b442a64fef59"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/Notifications.kt",
+      "sha256": "b2faa5365d52ff050caa17d3f06f7f7c5b9d9a25df1fd025e70d1fb7ebe7fa99"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/ReceiptWatchWorker.kt",
+      "sha256": "69d71f652ad85d1b15a0b38901a0aa8193d1a506310dff1aa6813d99a68167a0"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/RecurringWorker.kt",
+      "sha256": "b4f85a98fa87d24438ef8ff8f077c346e9ac2425d41c2a33f80e230c7f759198"
+    },
+    {
+      "path": "app/src/main/java/com/moneyflow/work/ReminderWorker.kt",
+      "sha256": "ec41e1adf8cd7e9a388c9554bcbaa83ede1bb31eddd6b1e6497775006176d316"
+    },
+    {
+      "path": "app/src/main/res/drawable/app_launcher_icon_1793095230573.jpg",
+      "sha256": "3c6390ee88aad986db36645f923f00c90aed2ac4e319edb47012de65f3256f03"
+    },
+    {
+      "path": "app/src/main/res/drawable/fintech_wealth_banner_1793095387430.jpg",
+      "sha256": "077a067c247d30f0d21e3a91bb24cc86cfacb8b4c420c2831263ae546ab2fd8c"
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_launcher_background.xml",
+      "sha256": "b73708b3404bb4322b1778e417f6d9db8b5f1908ac6f6aae083d64437c67f033"
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_launcher_foreground.xml",
+      "sha256": "d5866e9aee720b69a4b65b28cbcf34b725b8d9a154ae9006541a8422c34d4558"
+    },
+    {
+      "path": "app/src/main/res/drawable/widget_background.xml",
+      "sha256": "a4abeb005d5b7e36e28664843f4c5a733e648f6174d2ef70561eac3db8230872"
+    },
+    {
+      "path": "app/src/main/res/drawable/widget_button.xml",
+      "sha256": "a5ef390f801f6649adb1d7f816794c5c68577e9b74e90d358f9320def7ed2bdf"
+    },
+    {
+      "path": "app/src/main/res/layout/widget_spending.xml",
+      "sha256": "bbb82623925630a3ab1039d24226edb56fdcd97c3fc7149fafec2d7930f45df6"
+    },
+    {
+      "path": "app/src/main/res/layout/widget_spending_small.xml",
+      "sha256": "276c538256baa50da6359b8c2ae734fd4a5980b7b0d36b1a51bf03aa5c7b486c"
+    },
+    {
+      "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "sha256": "6d0988175971f41bdc83eadb144af3d84c40052fa125e90edbe7d89227be4b25"
+    },
+    {
+      "path": "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
+      "sha256": "6d0988175971f41bdc83eadb144af3d84c40052fa125e90edbe7d89227be4b25"
+    },
+    {
+      "path": "app/src/main/res/mipmap-hdpi/ic_launcher.png",
+      "sha256": "86298af31ac5910efcb66d8466f3e1fc4d7af97f260478d060b0c208240d2391"
+    },
+    {
+      "path": "app/src/main/res/mipmap-hdpi/ic_launcher_round.png",
+      "sha256": "aedda87200e442f0c4dafc4353d3961e99cd837aa0fe31d4dd4a7c6e195dedb4"
+    },
+    {
+      "path": "app/src/main/res/mipmap-mdpi/ic_launcher.png",
+      "sha256": "ca9d565a00dd0ab78eb2747b2f29c161d882bf172c05b42fb62bb2a10ce4db67"
+    },
+    {
+      "path": "app/src/main/res/mipmap-mdpi/ic_launcher_round.png",
+      "sha256": "428527fc51ea2a7a7b65b3025fa3f1ebd1c12a2a46fab5172576a7b876d3a996"
+    },
+    {
+      "path": "app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+      "sha256": "d8f75fb5304098d2097e5535f0616941243d75fc0f682b1a5224de2ccf136715"
+    },
+    {
+      "path": "app/src/main/res/mipmap-xhdpi/ic_launcher_round.png",
+      "sha256": "3cb671250e02be311d48386e21e0ae061010df356009f26dce9ee7be69f69008"
+    },
+    {
+      "path": "app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+      "sha256": "75779d27c8c53d66e3afde4728d38dd7577be0d7a36f18fcffe65d42d3e949d7"
+    },
+    {
+      "path": "app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png",
+      "sha256": "f116ca38b7b82f2b3ee1420ebf566d26420b40af60e4bbae02bcaa38743c79ed"
+    },
+    {
+      "path": "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "sha256": "c6b9a568b57f2faeb313a61a3d34b1ba9d579c9e18cdcc32ca7e80d8d079a065"
+    },
+    {
+      "path": "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+      "sha256": "740faaacd1e9f2a886a11bc89afe38228139e2e15e9c6ddfc50865c4bd78b963"
+    },
+    {
+      "path": "app/src/main/res/values-night/colors.xml",
+      "sha256": "22d72778ae6676292a596e5db7a27a8e9e5a1fc0713fa4e40e8724070d0bf93c"
+    },
+    {
+      "path": "app/src/main/res/values-night/themes.xml",
+      "sha256": "33f5bd8cde385766064336df076850286b32a354a4aa72e21212c2bc2ee26dc5"
+    },
+    {
+      "path": "app/src/main/res/values/colors.xml",
+      "sha256": "cefd886e81ffdb478d2d9e15f3617986a9d95be58a3e2dd287dedf402765ba73"
+    },
+    {
+      "path": "app/src/main/res/values/strings.xml",
+      "sha256": "a374426645c4849eda412b299191d691f8567137f1a409cacd77caefd003eb20"
+    },
+    {
+      "path": "app/src/main/res/values/themes.xml",
+      "sha256": "e6220cbda8ea41a2b3fed777135d787a4d983110740786d2874b6ee0afc9387a"
+    },
+    {
+      "path": "app/src/main/res/xml/backup_rules.xml",
+      "sha256": "17e7d2f629a95dcacd36f0d3e548644bd7553fa2abaf53aaf3b67ad541794cd9"
+    },
+    {
+      "path": "app/src/main/res/xml/data_extraction_rules.xml",
+      "sha256": "46136014e325bb938eadfefe257e33fd833d4940d74be850fd7d184673ad512c"
+    },
+    {
+      "path": "app/src/main/res/xml/file_paths.xml",
+      "sha256": "173cb683dce6cbfe260161878017bb3fb9d961125b93bab9b74a0ef8508cab86"
+    },
+    {
+      "path": "app/src/main/res/xml/widget_spending_info.xml",
+      "sha256": "58b64f31aaf06a53b6e181e9411e9499728108cc0c33bc2a5e1149ee102ad638"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/ExampleUnitTest.kt",
+      "sha256": "2db14c5eecd68024a67a29c977e3daccb65fd112d01a5a8179b3bbcc2d525d7c"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V214CardBrowsingTest.kt",
+      "sha256": "88e9be7cca7d09b80e5d0f5c322799c9045a9d89daecf86a92a973dc1113a7a6"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V214FeatureCheckTest.kt",
+      "sha256": "6e58a9eed294e6575cca8fe62068de942909d934c483e54c782c300088106722"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V214RulesTest.kt",
+      "sha256": "6a7a75a318eada83113a657d88eef5304e9d44bbae0b233d53b61da77f2e2645"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V2152Test.kt",
+      "sha256": "b42f7acbbf7de280f266b55c97e47da217afb520eaada786e6ca8b233d0770d8"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V2154ReviewTest.kt",
+      "sha256": "78e1b2d4996e672d6e21bff5da9f47f451abdc5626c290c826af66da626a5039"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V2155DataTest.kt",
+      "sha256": "3c9e798992e463ab32baee6d91091dadb4bc1ea11a7a74634bc4667cff7d08b2"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V2156SecurityTest.kt",
+      "sha256": "dd6cd795b484dc0970ae165f2b4ba5817f62d428fc1bbc6c9188971199c0ca16"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V215BillsTest.kt",
+      "sha256": "63c0dafaa88ba63e548603ae9977d15030d1507c589bffb8824a544b96f45501"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V216ShopOrdersTest.kt",
+      "sha256": "00abe29bc34f2efd40a915a9cf9472f54e0d2361c178773ace51c5622e96db7d"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V217TransitTaxTest.kt",
+      "sha256": "caa1546c0107bd3c11d6459d6cb0d012c80802c594121a24aa06bead7f8725dd"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V218Test.kt",
+      "sha256": "466bb34f8ed3e7926c629c773bfee10562bdbeda097506ecb0ed8c0a0fdb4616"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V219WeeklyReportTest.kt",
+      "sha256": "fcd2eb024bdf1af3581f7fbe9db6faaa8c28af0674a70bcc60d1e4c14ddce287"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V221FamilyTest.kt",
+      "sha256": "a44185300314205adbd3ba94a7e3b99bb5d34ec7b554ce683a749717e088379b"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V301Test.kt",
+      "sha256": "86ebc79fc23e14464189bfea3557dba28a22af339fc6fc817c94635e1fc51049"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V30Test.kt",
+      "sha256": "ef0391f051df0df3ebd575a09233a0297128213cfd54b96d10347f919f89d985"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V310BackupAiTest.kt",
+      "sha256": "7c43f5ae2791c21bd2cf465f37362ecafe01f513ffe24ecfd11199a3aa8c0484"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V320ReceiptTest.kt",
+      "sha256": "49d3a530b3e67bde928b5f352d616e004c8c11e3ec6acc8c413a4725fd244bdf"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/V323BcTest.kt",
+      "sha256": "f895dd1435eb2f30cefd79d76ab587315fdc6084a1f212046957ade44d45473e"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/ai/AiModelPickerTest.kt",
+      "sha256": "d4e3273f1914f9a49d4bc3b1f12f5fbd61f3147e71279a5dda007b2ec266555d"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/ai/BenefitSearchTest.kt",
+      "sha256": "e74d3caee185d6685566da5c066d0cf049ea67dd95869a5e99388da095dbb0ba"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/ai/GeminiTest.kt",
+      "sha256": "35242deb9c4be9aa1b5c8a3bf1c27757d27993ec4485e2a274f1c691f70b5339"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/alerts/RemindersTest.kt",
+      "sha256": "ae409be748376c3cc25741e2ccf6d2ceed96d0af9f69860a8939bea9b7946d59"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/card/BenefitReaderTest.kt",
+      "sha256": "202e9c5864a7bfbd5b01f57503555acb02cede57870f622f49757d9b5706f696"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/card/CardPerformanceTest.kt",
+      "sha256": "314db1632bb3ed0f848846b2452a712a566a846163ee68644d56f24b30794424"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/card/CardRecommenderTest.kt",
+      "sha256": "5c1f3c14f571f776e5bac8dd432bcbbc77eaf0fbcfcaaff956da090b520b9765"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/card/CardRepositoryTest.kt",
+      "sha256": "54aeaef658500c51deb06506c4810c2abb51fed915b47b0b38b3561d6f8ec53c"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/cardimport/CardImportRepositoryTest.kt",
+      "sha256": "34f9f2a11e42d56c2d8c7b7a23e1d14d8a96a899c93f494e91e4ee0965bde306"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/cardimport/SavedPagesTest.kt",
+      "sha256": "34a36287da621c3501f2699c8b3ba868a230ffbe4bf1f66fedf5c77c57531ee0"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/cardimport/StatementTextParserTest.kt",
+      "sha256": "812d65d3fa20e2aecdd04b611b947adfb0de9dfc3a1c5338977548a69e0071c5"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/cardimport/TableImportTest.kt",
+      "sha256": "f1103a75f8e91d06719160a9f592b8ecae8dcbf9b5613d98839b3c9f651fe639"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/data/AutoBackupRepositoryTest.kt",
+      "sha256": "88b114edf2e15ca2d357677e46821c6b861241302c3e50089f69f91715754407"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/data/BackupRepositoryTest.kt",
+      "sha256": "f3b3f95b4b7f2480d20e187f888c224196fa9c7fb61b1ffbd92f1f4af300826b"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/data/BudgetRepositoryTest.kt",
+      "sha256": "02e4689158f7590c544acd262d03b49fc36df39991ef7db7e2f39660965a3e35"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/data/LedgerRepositoryTest.kt",
+      "sha256": "409a160d6f75e253b1539c84436eafb638c4fa42fc939ec26f83cf627cb24f20"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/data/MigrationTest.kt",
+      "sha256": "7275b8334e14037b34df5e341d08502759721b876796c294a147f02bed3859a8"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/data/RecurringRepositoryTest.kt",
+      "sha256": "d509deb51cc320095c60d509697c3012f2b25e199e69b588685bab470d7ba176"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/data/V29DataTest.kt",
+      "sha256": "40b1f127f0d0b0bd9ea0997e7fddf23cb8b9a1e5151572c00e222c785a99c1bc"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/AutoCaptureProcessorTest.kt",
+      "sha256": "319d7e0f8d3b9845d7da12eda06320afe3ad2d76f66d94883285fd2e66d2545f"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/InstallmentAndRulesTest.kt",
+      "sha256": "f4608b7a98bbcb5496cf16334a332747b60cf095e01270e37d9ceabf6d1b2761"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/MonthlyStatsCalculatorTest.kt",
+      "sha256": "df50e576b09568e7168aa9faa09e3db44a64d1b6951a55ee5edc2e7b5f951f33"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/NotificationCaptureTest.kt",
+      "sha256": "92d77eb2d1d7919f4f1794b34c7c95b87d380f0237e07a4b10655f34f1525027"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/PaymentMessageParserTest.kt",
+      "sha256": "7fff8dffc3b2abe2c002d950a27906d22ae72ddd1f510acd4510baeec0f4a195"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/RecurringDetectorTest.kt",
+      "sha256": "fe6e6a07759f268fc7ce4ee52ae9e17fe193f5eedd123b63fc61bc4074812d1d"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/TagsAndWidgetTest.kt",
+      "sha256": "585a06a1a0f73211c542c0931295e4934f39b21e797b9ba71c8c26f405cc19c0"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/V212Test.kt",
+      "sha256": "07e8028f7606eda659d8b752d2f89494bfdd88b38ebe6f8d4fab496fb55bb804"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/V26FeaturesTest.kt",
+      "sha256": "fa51d7793cdacde25e9fb470e8552a7b8c6167109f55040949f332e9d4521f44"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/V27ReportsTest.kt",
+      "sha256": "3eb54f6ae871efaa117c473e104541d01dcbde3f95877bd7a8a4978809d21b7b"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/domain/V29ParsingTest.kt",
+      "sha256": "0ec1d603da5c029462d31ea25392039f105b0467d17b5f6793f006e6a7003543"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/drive/DriveBotTest.kt",
+      "sha256": "3a7d09a0ea5bc80e9946131720f4af1695e0cff55a82ca61bcd23bbf07cabf0f"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/drive/FamilySyncTest.kt",
+      "sha256": "f5f9ad7ce34adb0494251339b9103c26f8fd69741ea7910036c34a9d926bcb1e"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/family/FamilyRepositoryTest.kt",
+      "sha256": "5febd631be96dcab4e381a6ae935f43e383be66d546ae0be995c01b758a0a071"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/screenshots/ScreenshotTest.kt",
+      "sha256": "4ddbb59a22a8889c54833a77011f8cacab7dfca5999c52915d5309360135840e"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/security/SecurityTest.kt",
+      "sha256": "763ad0b8a765eb8f87d51ef85c3a3273900da2ce49e20a8ec674d0abc66a85fa"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/security/V210Test.kt",
+      "sha256": "5ecea3e057d89602686e3e9bf651e9d0015930b4229dcacdb47c2f5019038515"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/testing/TestSupport.kt",
+      "sha256": "5aa98a24d5b444c68218256745229739eac29143c588d149a86adf587d701e8b"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/ui/LedgerViewModelTest.kt",
+      "sha256": "29fbc90bbae08bbc1c4ed0de25dbed4e82b5b0929971610a3beaa362c5d012de"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/ui/V28FiltersTest.kt",
+      "sha256": "f78bf9e3ad0ec09b31a947e392a79b2aa8378f607fd9079bddac56fb3a5a5e3a"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/util/CsvExportHelperTest.kt",
+      "sha256": "49ad83910635b0fa3077b29139e1cdc782eaab705a9cacb471f19b6d8c5235b6"
+    },
+    {
+      "path": "app/src/test/java/com/moneyflow/whatsnew/ReleaseNotesTest.kt",
+      "sha256": "0eeb283dac884c87e72d92fb62982bba8e1b244a7e6ba75ae681f09c8685a297"
+    },
+    {
+      "path": "build.gradle.kts",
+      "sha256": "fce2f3281eb29d56a9cae5d4e277e5c2a6f7bee145dc3a51d96d2d06deedeb2c"
+    },
+    {
+      "path": "design/mockup-v3/README.md",
+      "sha256": "7d4e3cd0fd02096288169348260d9d351905d1b0adc04d6e3dc8ab61d21a6ea7"
+    },
+    {
+      "path": "design/mockup-v3/project/Add.dc.html",
+      "sha256": "9eda2e2508e0dd5aab1f1372f2dae17e9ba098702e82ff3d9ab0cd1ab2158d89"
+    },
+    {
+      "path": "design/mockup-v3/project/Analysis.dc.html",
+      "sha256": "bb64348aee408d1c2d62d984e274e59454363d398a2aae592d55918d32ebd86d"
+    },
+    {
+      "path": "design/mockup-v3/project/CardImport.dc.html",
+      "sha256": "cbdafba295ec6be598823d42983314de5e91003af15c34bd69d915f8e0e9c027"
+    },
+    {
+      "path": "design/mockup-v3/project/CharLab.dc.html",
+      "sha256": "0062951549f91b1624de6fc630f8f58ec3107694c760a65ab1f98825571891aa"
+    },
+    {
+      "path": "design/mockup-v3/project/Empty.dc.html",
+      "sha256": "a0a80e6623277971f85aff0e0f68ed0fc5b3a28f2d7aa65b146ea650972e65bb"
+    },
+    {
+      "path": "design/mockup-v3/project/Family.dc.html",
+      "sha256": "922861bc688679e5854302de9ea072e3d0c358ed2f4f1100f749fabfaeb1caa4"
+    },
+    {
+      "path": "design/mockup-v3/project/IconLab.dc.html",
+      "sha256": "428df27c3e9a13027d67af5bc0307f0a0d941c647c8b1594c7288ac14a536dcd"
+    },
+    {
+      "path": "design/mockup-v3/project/Icons.dc.html",
+      "sha256": "ce9b4e034c4333abd4e756196017be2199f942295490b7bb1413069df238b5d4"
+    },
+    {
+      "path": "design/mockup-v3/project/Ledger.dc.html",
+      "sha256": "7405621165a3a4cc383c7d9e16307fe7bbfebb90e6be17b1d1a16d189b2c8302"
+    },
+    {
+      "path": "design/mockup-v3/project/Main.dc.html",
+      "sha256": "1627212d12a08d47ed7cdcb8e4e0041cfe0da265a72ba3a1c8c9022028a024a1"
+    },
+    {
+      "path": "design/mockup-v3/project/MainDark.dc.html",
+      "sha256": "99436721191edc30bd7f6c9517facfab889563f10d625b78b7f7de0a00d93b77"
+    },
+    {
+      "path": "design/mockup-v3/project/More.dc.html",
+      "sha256": "e2ebd84a6a625192a5a063d587bb9a59968d3bf6351fd9730e8424c7d5e2f619"
+    },
+    {
+      "path": "design/mockup-v3/project/Onboarding.dc.html",
+      "sha256": "5bf0bf75bb5aee41c79b9293346fdaea8a4d2dae4facc5eb7a84340d034bde89"
+    },
+    {
+      "path": "design/mockup-v3/project/Recap.dc.html",
+      "sha256": "9c1215133a195cb76e6e9cfe78cd44104731be18ff17ff3a7c8f00f37fc513d9"
+    },
+    {
+      "path": "design/mockup-v3/project/ScoreSheet.dc.html",
+      "sha256": "b241ac9d5fb1e783bbf08f245f181d87c25864c5710b96c278d52604f702d808"
+    },
+    {
+      "path": "design/mockup-v3/project/Sheet.dc.html",
+      "sha256": "35c97ec190778ab251399b9d0a281bd8a2130ac33a8fb34468f69011b4cc9e3c"
+    },
+    {
+      "path": "design/mockup-v3/project/Success.dc.html",
+      "sha256": "c4033ef5170ce824b50791f85209f2a56b18135ecd11c618fcddae0a0aee81f4"
+    },
+    {
+      "path": "design/mockup-v3/project/canvas.json",
+      "sha256": "377db622617829c6bcb0f1a13c3a3b9bf51f454c44e75e3e55d158ae390c25aa"
+    },
+    {
+      "path": "design/mockup-v3/source/build.py",
+      "sha256": "620a549f5b8d264696a86d96a3bcf58d6669d377d5e1d6c9407583f868e24804"
+    },
+    {
+      "path": "design/mockup-v3/source/charlab.py",
+      "sha256": "4e4034933e1149571c24c8e047e18c93b8db80853d28097b602b74c06e0b8ee6"
+    },
+    {
+      "path": "design/mockup-v3/source/iconlab.py",
+      "sha256": "fe859d233309e2fc3d783649c6557c2be165cf929d98c000cd91f4a0a88bc535"
+    },
+    {
+      "path": "design/mockup-v3/source/screens.py",
+      "sha256": "33bfd92f2707cc982ab9ac40df7bd4607f9b30d8fc2766f4372c9d2827e90aa4"
+    },
+    {
+      "path": "docs/benchmark-gap-analysis.md",
+      "sha256": "8174facf978320e5419daeaf6d4165c4021a7c96ab19e2f877b5f5acc5e934bf"
+    },
+    {
+      "path": "docs/card-login-methods.md",
+      "sha256": "a67453d0fda7dcc7e26a56080cbac5cd989f99c412e98a4db07fd2c012af5b0e"
+    },
+    {
+      "path": "docs/family-install-guide.md",
+      "sha256": "3c69a44cc8bd429473bb71b207bb7191ac3631cef02c32814a621783457a5ec5"
+    },
+    {
+      "path": "docs/google-drive-bot-setup.md",
+      "sha256": "862848b2265966a8784b4633cdad526b0bb827525d6ef1b2fc4225b8e7dcb97a"
+    },
+    {
+      "path": "docs/hourly-review-log.md",
+      "sha256": "5f6d94a1a9446e0df25d3198739f5febce710b7eb0d298250b1b58c8d087b98c"
+    },
+    {
+      "path": "docs/roadmap.md",
+      "sha256": "dfd251cb861270c0e468789839c646b6fcce7716043d73db4be607fcd745ea4b"
+    },
+    {
+      "path": "docs/ui-design-brief.md",
+      "sha256": "b71b76faeaefe281caabf8d392612d2d33b34670e730f498261e1d7c885eafe3"
+    },
+    {
+      "path": "docs/ui-review-2026-11.md",
+      "sha256": "4cb5f5281869fe2bd94a82c8baa90ee58c1c09d090ccf81ede02ab5c647d21a9"
+    },
+    {
+      "path": "docs/verification-checklist.md",
+      "sha256": "1d5d6d2d5902c176354301a44ece0a639c42aeafce228c75c93e923d89ac98e8"
+    },
+    {
+      "path": "gradle.properties",
+      "sha256": "f46953b0506c51c9af9d2bba4e41d36a11f6b2e4e76cc064b73a794a61b248a5"
+    },
+    {
+      "path": "gradle/libs.versions.toml",
+      "sha256": "cbb81c45b02f7cfc7711c4a9b8c391381999542491f4e2d3070a2272ae82e622"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.jar",
+      "sha256": "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "sha256": "a180163249c7252412ddaee1c7adcf59f6494b1183136f690fbd9a3b8aaed00e"
+    },
+    {
+      "path": "gradlew",
+      "sha256": "b187b4c52e749f5760afdd6fadc31b2a98ad35fb249bf0dff03b72650f320409"
+    },
+    {
+      "path": "gradlew.bat",
+      "sha256": "1d297e00bd21de3ace22b4d7f2de1f9dfa858883d66bbf7c1ccbecccec8f4f3b"
+    },
+    {
+      "path": "scripts/create-release-keystore.sh",
+      "sha256": "389c9ca24440f433026ef0cb05685fae788a90acfb29cb8d647444a6f4d42d6c"
+    },
+    {
+      "path": "settings.gradle.kts",
+      "sha256": "e83588689e364348fea052161c10f6f1fc3da8a8f3e868d284fbdcc8aa2adc6f"
+    }
+  ]
+}
