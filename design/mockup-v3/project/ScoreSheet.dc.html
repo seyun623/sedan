@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>살림 점수 근거</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>@font-face{font-family:Pretendard;font-weight:400;src:url(/_blob/610ca6bc97b9df857c60f6a0f9802d27) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:500;src:url(/_blob/132b4f04178628abb3d3e0baf716a43b) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:600;src:url(/_blob/cdec9e42034817031014dacdd7d81563) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:700;src:url(/_blob/ed9bab4b15cdb08281636e467b3a0674) format('woff2');font-display:swap}
+:root{--brand:#0064FF;--brandT:#0050CC;--tint:#E8F3FF;--t1:#191F28;--t2:#4E5968;--t3:#5B6572;--dis:#B0B8C1;
+--bg:#FFFFFF;--sunk:#F2F4F6;--surf:#FFFFFF;--line:#E5E8EB;--line2:#F2F4F6;--ok:#0A7A4B;--okT:#E6F7EF;--neg:#D6334F;--onBrand:#FFFFFF;--chev:#B0B8C1}
+.dark{--brand:#6FA8FF;--brandT:#8DBBFF;--tint:#16294A;--t1:#F2F4F6;--t2:#C4CBD4;--t3:#A3ACB8;--dis:#4E5968;
+--bg:#101318;--sunk:#101318;--surf:#1C2028;--line:#2A2F38;--line2:#2A2F38;--ok:#4FD18F;--okT:#12352A;--neg:#FF7A8C;--onBrand:#0B1B33;--chev:#4E5968}
+body{margin:0}
+*{box-sizing:border-box}
+.scr{width:390px;height:844px;background:var(--sunk);font-family:Pretendard,'Noto Sans KR',sans-serif;color:var(--t1);position:relative;overflow:hidden;font-size:15px;line-height:22px;letter-spacing:-.2px}
+.scr.white{background:var(--bg)}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;letter-spacing:inherit}
+.num{font-variant-numeric:tabular-nums}
+.body{position:absolute;top:0;left:0;right:0;bottom:72px;overflow:auto;padding:0 16px 24px;display:flex;flex-direction:column;gap:12px}
+.body.full{bottom:0}
+.h1{margin:0;font-size:22px;line-height:30px;font-weight:700}
+.h2{margin:0;font-size:17px;line-height:24px;font-weight:600}
+.cap{font-size:13px;line-height:18px;color:var(--t3)}
+.card{background:var(--surf);border-radius:20px;padding:20px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:4px 4px 0}
+.ib{width:48px;height:48px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;position:relative;color:var(--t1)}
+.press{transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+.press:active{transform:scale(.97)}
+.row{display:flex;align-items:center;gap:12px;min-height:56px}
+.row .tx{flex:1;min-width:0}
+.t{display:block;font-size:15px;font-weight:500}
+.s{display:block;font-size:13px;line-height:18px;color:var(--t3)}
+.av{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border:0;border-radius:16px;background:var(--brand);color:var(--onBrand);font-size:17px;font-weight:600;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--tint);color:var(--brandT);font-size:15px;font-weight:600;cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surf);font-size:14px;font-weight:500;color:var(--t1);cursor:pointer;position:relative}
+.chip:after{content:"";position:absolute;inset:-4px 0}
+.chip.on{background:var(--t1);border-color:var(--t1);color:var(--bg)}
+.segw{display:flex;background:var(--sunk);border-radius:12px;padding:4px;height:44px}
+.white .segw,.card .segw{background:var(--sunk)}
+.seg{flex:1;border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:600;color:var(--t3);cursor:pointer;transition:background .25s,color .25s}
+.seg.on{background:var(--surf);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bar{height:6px;border-radius:3px;background:var(--line)}
+.bar>i{display:block;height:6px;border-radius:3px;background:var(--brand)}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:8px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:14px;font-weight:500;color:#6B7684}
+.dark .tab{color:var(--t3)}
+.tab.on{color:var(--t1);font-weight:600}
+.fab{position:absolute;right:16px;bottom:88px;width:56px;height:56px;border-radius:28px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,100,255,.24)}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surf);border-radius:24px 24px 0 0;padding:12px 20px 24px;box-shadow:0 8px 24px rgba(0,0,0,.12);animation:rise .3s cubic-bezier(.05,.7,.1,1) both}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+.up{animation:up .4s cubic-bezier(.05,.7,.1,1) both}
+.devbar{position:absolute;top:-1px;left:0;right:0;z-index:5;display:flex;gap:4px;padding:6px 8px;background:repeating-linear-gradient(45deg,#FFF8D6,#FFF8D6 6px,#FFF1B0 6px,#FFF1B0 12px);font-size:11px;align-items:center;color:#5C4A00}
+.devbar button{border:1px solid #C9A800;background:#FFF;border-radius:6px;font-size:11px;padding:3px 6px;cursor:pointer;color:#5C4A00}
+.devbar button.on{background:#5C4A00;color:#FFF}
+</style>
+</helmet>
+<div class="scr white"><div style="padding:72px 20px;opacity:.6"><div class="cap">11월에 쓴 돈</div><span class="num" style="font-size:32px;line-height:1.25;font-weight:700;letter-spacing:-.5px">1,284,300<span style="font-size:23px;font-weight:600;color:var(--t2);margin-left:2px">원</span></span></div><div class="sheetbg"></div><div class="sheet"><div class="grab"></div><div style="display:flex;align-items:baseline;justify-content:space-between"><h2 class="h1">살림 점수 81점</h2><span class="cap">매일 아침 6시 갱신</span></div><p class="s" style="margin:4px 0 0">지난달의 나와만 비교해요. 고정비와 경조사는 빼고 계산해요.</p><div style="margin-top:16px"><div style="display:flex;justify-content:space-between"><span style="font-weight:500">예산 속도</span><span class="num" style="font-weight:600">36<span style="color:var(--t3);font-weight:500">/40</span></span></div><div class="bar" style="height:8px;margin-top:6px;background:var(--tint)"><i style="height:8px;width:90%"></i></div><div class="s" style="margin-top:4px">날짜 64% 지났는데 예산 64% 썼어요</div></div><div style="margin-top:16px"><div style="display:flex;justify-content:space-between"><span style="font-weight:500">기록 완결</span><span class="num" style="font-weight:600">16<span style="color:var(--t3);font-weight:500">/20</span></span></div><div class="bar" style="height:8px;margin-top:6px;background:var(--tint)"><i style="height:8px;width:80%"></i></div><div class="s" style="margin-top:4px">분류 안 된 내역 4건</div></div><div style="margin-top:16px"><div style="display:flex;justify-content:space-between"><span style="font-weight:500">외식·카페</span><span class="num" style="font-weight:600">12<span style="color:var(--t3);font-weight:500">/20</span></span></div><div class="bar" style="height:8px;margin-top:6px;background:var(--tint)"><i style="height:8px;width:60%"></i></div><div class="s" style="margin-top:4px">카페가 3개월 평균보다 2만원 많아요</div></div><div style="margin-top:16px"><div style="display:flex;justify-content:space-between"><span style="font-weight:500">꾸준함</span><span class="num" style="font-weight:600">9<span style="color:var(--t3);font-weight:500">/10</span></span></div><div class="bar" style="height:8px;margin-top:6px;background:var(--tint)"><i style="height:8px;width:90%"></i></div><div class="s" style="margin-top:4px">30일 중 27일 확인했어요</div></div><div style="margin-top:16px"><div style="display:flex;justify-content:space-between"><span style="font-weight:500">받을 돈 정리</span><span class="num" style="font-weight:600">8<span style="color:var(--t3);font-weight:500">/10</span></span></div><div class="bar" style="height:8px;margin-top:6px;background:var(--tint)"><i style="height:8px;width:80%"></i></div><div class="s" style="margin-top:4px">7일 넘은 받을 돈 1건</div></div><a href="Ledger.dc.html" class="btn press" style="margin-top:24px">+9점 얻는 법 보기</a></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
