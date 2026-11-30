@@ -238,7 +238,7 @@ MORE = ('<div class="body">'
   '<section class="card"><div class="cap">우리집 가계부 · 3명이 함께 봐요</div><div style="font-size:20px;line-height:28px;font-weight:700;margin-top:2px">12일 연속 확인 중이에요</div>'
   '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><span style="background:var(--tint);color:var(--brandT);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600">칭호 · 알뜰 장보기왕</span><span style="background:var(--sunk);color:var(--t2);border-radius:8px;padding:4px 10px;font-size:13px;font-weight:500">1,862건 중 87%를 알아서 적었어요</span></div></section>'
   '<section class="card"><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 4px">'
-  + tile('card', '카드사<br>가져오기', 'CardImport.dc.html', True) + tile('receipt', '영수증<br>찍기') + tile('sparkle', '카드<br>실적·혜택', 'Analysis.dc.html') + tile('heart', '경조사<br>장부', 'Family.dc.html')
+  + tile('card', '카드사<br>가져오기', 'CardImport.dc.html', True) + tile('receipt', '영수증<br>찍기') + tile('sparkle', '카드<br>실적·혜택', 'Benefits.dc.html') + tile('heart', '경조사<br>장부', 'Family.dc.html')
   + tile('repeat', '정기<br>결제') + tile('tag', '분류<br>규칙') + tile('up', '받을 돈', 'Family.dc.html') + tile('chart', '연간<br>결산', 'Analysis.dc.html') + '</div></section>'
   '<section class="card" style="padding:4px 20px"><h2 class="cap" style="margin:12px 0 0;font-weight:500">연결</h2>' + mrow('계좌 · 카드', '7개') + mrow('결제 알림 자동 기록', '켜짐', 'var(--ok)') + '</section>'
   '<section class="card" style="padding:4px 20px"><h2 class="cap" style="margin:12px 0 0;font-weight:500">설정</h2>' + mrow('백업', '구글 드라이브 · 어제 23:00') + mrow('알림') + mrow('보안 · 잠금', '지문') + mrow('화면 · 간단 모드') + mrow('AI 설정') + '</section>'
