@@ -34,15 +34,6 @@
       "x": 1880,
       "y": 0
     },
-    "Artboard-rbcc.dc.html": {
-      "h": 600,
-      "handmade": true,
-      "page": "page-j6gjv2",
-      "title": "Artboard 1",
-      "w": 800,
-      "x": 0,
-      "y": 0
-    },
     "AutoCapture.dc.html": {
       "h": 844,
       "is_interactive": true,
@@ -306,6 +297,30 @@
       "h": 844,
       "title": "칭호 도감 (조건·진행·보상)",
       "is_interactive": true
+    },
+    "Subscriptions.dc.html": {
+      "x": 2820,
+      "y": 4016,
+      "w": 390,
+      "h": 844,
+      "title": "정기 결제 (중복·이용 적은 구독)",
+      "is_interactive": true
+    },
+    "NotifySettings.dc.html": {
+      "x": 3290,
+      "y": 4016,
+      "w": 390,
+      "h": 844,
+      "title": "알림 설정",
+      "is_interactive": true
+    },
+    "Display.dc.html": {
+      "x": 0,
+      "y": 5020,
+      "w": 390,
+      "h": 844,
+      "title": "화면 · 간단 모드",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
@@ -364,16 +379,14 @@
     "Yearly.dc.html",
     "Benefits.dc.html",
     "Titles.dc.html",
-    "Artboard-rbcc.dc.html"
+    "Subscriptions.dc.html",
+    "NotifySettings.dc.html",
+    "Display.dc.html"
   ],
   "pages": [
     {
       "id": "page-1",
       "name": "Page 1"
-    },
-    {
-      "id": "page-j6gjv2",
-      "name": "Page 2"
     }
   ],
   "title": "머니플로우 시안"
