@@ -329,6 +329,14 @@
       "h": 844,
       "title": "계좌·카드 목록",
       "is_interactive": true
+    },
+    "FamilyShare.dc.html": {
+      "x": 940,
+      "y": 5020,
+      "w": 390,
+      "h": 844,
+      "title": "가족 공유 (구성원·초대·보는 범위)",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
@@ -390,7 +398,8 @@
     "Subscriptions.dc.html",
     "NotifySettings.dc.html",
     "Display.dc.html",
-    "Accounts.dc.html"
+    "Accounts.dc.html",
+    "FamilyShare.dc.html"
   ],
   "pages": [
     {
