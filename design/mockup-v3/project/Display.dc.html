@@ -68,7 +68,7 @@ button{font-family:inherit;letter-spacing:inherit}
 class Component extends DCLogic {
   state = { t: [true,true,true,false,false] };
   renderVals() { const s = this.state, v = {};
-    s.t.forEach((on, i) => { v['tb' + i] = on ? 'var(--brand)' : 'var(--dis)'; v['tl' + i] = on ? '23px' : '3px'; v['ta' + i] = String(on);
+    s.t.forEach((on, i) => { v['tb' + i] = on ? 'var(--brand)' : '#8B95A1'; v['tl' + i] = on ? '23px' : '3px'; v['ta' + i] = String(on);
       v['tp' + i] = () => { const t = s.t.slice(); t[i] = !t[i]; this.setState({ t }); }; });
     return v; }
 }
