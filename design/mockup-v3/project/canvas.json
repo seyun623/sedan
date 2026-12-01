@@ -321,6 +321,14 @@
       "h": 844,
       "title": "화면 · 간단 모드",
       "is_interactive": true
+    },
+    "Accounts.dc.html": {
+      "x": 470,
+      "y": 5020,
+      "w": 390,
+      "h": 844,
+      "title": "계좌·카드 목록",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
@@ -381,7 +389,8 @@
     "Titles.dc.html",
     "Subscriptions.dc.html",
     "NotifySettings.dc.html",
-    "Display.dc.html"
+    "Display.dc.html",
+    "Accounts.dc.html"
   ],
   "pages": [
     {
