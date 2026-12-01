@@ -298,6 +298,14 @@
       "h": 844,
       "title": "카드 혜택 현황 (실적 가능·받았는지)",
       "is_interactive": true
+    },
+    "Titles.dc.html": {
+      "x": 2350,
+      "y": 4016,
+      "w": 390,
+      "h": 844,
+      "title": "칭호 도감 (조건·진행·보상)",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
@@ -355,6 +363,7 @@
     "Widgets.dc.html",
     "Yearly.dc.html",
     "Benefits.dc.html",
+    "Titles.dc.html",
     "Artboard-rbcc.dc.html"
   ],
   "pages": [
