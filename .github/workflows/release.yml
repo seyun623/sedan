@@ -13,6 +13,10 @@ name: Release build
 on:
   push:
     tags: [ "v*" ]
+    # Signed build without a tag (owner-approved): change .github/release-version on a ccr-* work branch.
+    # That file holds the version (e.g. 3.4.0). Only the APK artifact is produced; nothing is published.
+    branches: [ "ccr-**" ]
+    paths: [ ".github/release-version" ]
   workflow_dispatch:
     inputs:
       versionName:
@@ -42,7 +46,9 @@ jobs:
         env:
           INPUT_NAME: ${{ github.event.inputs.versionName }}
         run: |
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then NAME="${GITHUB_REF_NAME#v}"; else NAME="$INPUT_NAME"; fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then NAME="${GITHUB_REF_NAME#v}"
+          elif [ "${GITHUB_EVENT_NAME}" = "push" ]; then NAME="$(tr -d '[:space:]' < .github/release-version)"
+          else NAME="$INPUT_NAME"; fi
           [[ "$NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like 2.9.0"; exit 1; }
           # Monotonic version code: commits on this ref, kept above the versions already installed (136 = 2.8.0).
           CODE=$(( $(git rev-list --count HEAD) + 100 ))
