@@ -85,7 +85,7 @@ fun CaptureStartGuide(
     NotificationSources.forEach { SourceCard(it, notiState, lastRecorded(entries, "알림")) }
     SourceCard(SmsSource, smsState, lastRecorded(entries, "문자"))
     Text(
-      "카드사 앱 알림·카카오 알림톡·은행 알림은 아래 '알림 자동 등록' 하나로 함께 켜고 꺼요. 문자는 '문자(SMS) 자동 등록'에서 켜요.",
+      "카드사 앱 알림·카카오 알림톡·은행 알림은 아래 '알림 자동 기록' 하나로 함께 켜고 꺼요. 문자는 '문자(SMS) 자동 기록'에서 켜요.",
       fontSize = 14.sp, lineHeight = 20.sp, color = Gray700
     )
   }

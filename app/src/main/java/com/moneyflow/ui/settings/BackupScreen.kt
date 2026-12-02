@@ -130,6 +130,12 @@ fun BackupScreen(
         color = Gray600,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
       )
+      Text(
+        text = "🔒 백업 파일은 비밀번호로 잠겨 있어요. 비밀번호 없이는 아무도 열 수 없어요.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = Gray600,
+        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp).testTag("backup_locked_note")
+      )
       SettingsItem(
         title = "백업 파일로 저장",
         subtitle = "휴대폰 저장공간이나 구글 드라이브에 저장해요",
@@ -303,6 +309,17 @@ fun BackupScreen(
             Text("만든 날짜: ${Formatters.formatDateTime(s.createdAt)}")
             Text("계좌 ${s.accountCount}개 · 거래 ${s.transactionCount}건")
             Text("저축 목표 ${s.goalCount}개 · 고정 거래 ${s.recurringCount}개")
+            Text(
+              "바뀌는 것: 이 휴대폰의 계좌·거래·목표·고정 거래가 모두 이 백업 내용으로 바뀌어요.",
+              style = MaterialTheme.typography.bodyMedium,
+              modifier = Modifier.padding(top = 8.dp)
+            )
+            Text(
+              "되돌리기: 복원 직전 기록을 따로 저장해 두어요. 백업 화면의 '복원 전으로 되돌리기'로 돌아갈 수 있어요.",
+              style = MaterialTheme.typography.bodyMedium,
+              color = Gray600,
+              modifier = Modifier.padding(top = 4.dp).testTag("restore_undo_note")
+            )
             restoreOwner?.let { owner ->
               Text(
                 "⚠ 이 파일은 가족 '$owner'님의 휴대폰에서 만든 백업이에요. 복원하면 이 휴대폰의 기록이 $owner 님의 기록으로 바뀌어요. 가족 기록을 보려는 거라면 '가족 가계부 보기'를 써 주세요.",
@@ -318,7 +335,7 @@ fun BackupScreen(
     } else {
       ConfirmDialog(
         title = "지금 기록을 바꿀까요?",
-        message = "이 휴대폰에 있는 계좌와 거래 기록이 모두 지워지고 백업 내용으로 바뀌어요. 되돌릴 수 없어요.",
+        message = "이 휴대폰에 있는 계좌와 거래 기록이 모두 백업 내용으로 바뀌어요. 바꾸기 직전 기록은 따로 저장해 두니, 잘못 골랐다면 '복원 전으로 되돌리기'로 돌아갈 수 있어요.",
         confirmLabel = "바꾸기",
         onConfirm = { confirmRestore = false; viewModel.confirmRestore() },
         onDismiss = { confirmRestore = false; viewModel.cancelRestore() }
@@ -329,7 +346,7 @@ fun BackupScreen(
   errorMessage?.let { msg ->
     AlertDialog(
       onDismissRequest = { errorMessage = null },
-      title = { Text("확인이 필요해요", fontWeight = FontWeight.Bold) },
+      title = { Text("하지 못했어요", fontWeight = FontWeight.Bold) },
       text = { Text(msg) },
       confirmButton = { TextButton(onClick = { errorMessage = null }) { Text("확인") } }
     )

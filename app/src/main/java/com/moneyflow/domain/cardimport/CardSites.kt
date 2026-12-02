@@ -75,7 +75,7 @@ object CardSites {
       loginTip = "PC 화면은 보안프로그램 때문에 로그인이 안 돼요. 휴대폰 화면에서 우리WON페이 코드나 아이디로 로그인해 주세요",
       appNames = listOf("우리WON카드", "우리WON페이", "우리카드"),
       pcBlocked = true,
-      webLimit = "웹에서는 이용내역을 보여 주지 않아요 (앱 전용) → 결제 알림 자동 등록을 써 주세요"
+      webLimit = "웹에서는 이용내역을 보여 주지 않아요 (앱 전용) → 결제 자동 기록을 써 주세요"
     ),
     // The phone page (its main page, not the root that opens the 하나Pay app) is the default; the PC
     // page offers 토스·네이버 간편인증 when needed.
@@ -91,7 +91,7 @@ object CardSites {
     CardSite(
       "nh", "NH농협카드", "https://card.nonghyup.com", "NH농협카드", appNames = listOf("NH pay", "NH농협카드"),
       pcBlocked = true,
-      webLimit = "웹에서는 이용내역을 보여 주지 않아요 (NH pay 앱 전용) → 결제 알림 자동 등록을 써 주세요"
+      webLimit = "웹에서는 이용내역을 보여 주지 않아요 (NH pay 앱 전용) → 결제 자동 기록을 써 주세요"
     ),
     CardSite(
       "bc", "BC카드", "https://m.bccard.com/app/mobileweb/index.do", "BC카드", pcUrl = "https://www.bccard.com",
@@ -102,7 +102,7 @@ object CardSites {
     CardSite(
       "ibk", "IBK기업은행 카드", "https://www.ibk.co.kr", "IBK기업은행",
       guide = "로그인 → 카드 → 나의카드관리 → 카드정보관리 → '이용내역' 칸의 바로가기",
-      webLimit = "웹에서 이용내역을 가져올 수 없었어요 (2026-11 확인) → 결제 알림 자동 등록을 써 주세요"
+      webLimit = "웹에서 이용내역을 가져올 수 없었어요 (2026-11 확인) → 결제 자동 기록을 써 주세요"
     )
   )
 

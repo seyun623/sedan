@@ -1,5 +1,7 @@
 package com.moneyflow.ui.cardimport
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -42,6 +44,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
@@ -121,14 +124,15 @@ fun CardImportScreen(onBack: () -> Unit, onOpenSite: (CardSite) -> Unit, onOpenF
     }
     SettingsSection("쇼핑몰 주문내역 → 상품명 붙이기") {
       Text(
-        "쇼핑몰 주문내역을 읽어, 같은 금액의 카드 결제에 산 물건 이름을 붙여요 (예: '쿠팡 · 생수 2L×12 외 1건').",
+        "쇼핑몰 주문내역을 읽어, 같은 금액의 카드 결제에 산 물건 이름을 붙여요 (예: '쿠팡 · 생수 2L×12 외 1건'). " +
+          "아이디·비밀번호는 저장하지 않고, 화면을 닫으면 로그인 기록(쿠키)도 지워요.",
         style = MaterialTheme.typography.bodySmall, color = Gray600,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
       )
       CardSites.shops.forEach { shop ->
         SettingsItem(
           title = shop.name,
-          icon = Icons.Filled.CreditCard,
+          icon = Icons.Filled.ShoppingBag,
           onClick = { onOpenSite(shop) },
           modifier = Modifier.testTag("shop_site_${shop.id}")
         )
@@ -148,7 +152,7 @@ fun CardImportScreen(onBack: () -> Unit, onOpenSite: (CardSite) -> Unit, onOpenF
     SettingsSection("우리·농협·IBK 카드 (BC카드로)") {
       Text(
         "이 카드사 홈페이지는 이용내역을 보여 주지 않아요. 카드 앞면에 BC 마크가 있으면 BC카드 홈페이지에서 볼 수 있어서, BC카드로 열고 그 카드 계좌에 기록해요. " +
-          "BC 마크가 없는 카드는 결제 알림 자동 등록으로 기록해 주세요.",
+          "BC 마크가 없는 카드는 결제 자동 기록으로 기록해 주세요.",
         style = MaterialTheme.typography.bodySmall, color = Gray600, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
       )
       CardSites.bcMembers.forEach { site ->
@@ -533,7 +537,7 @@ fun CardBrowserScreen(
             Text(
               link.text,
               style = MaterialTheme.typography.bodyLarge,
-              modifier = Modifier.fillMaxWidth().clickable { viewModel.openFound(link) }.padding(vertical = 10.dp)
+              modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { viewModel.openFound(link) }.padding(vertical = 10.dp)
             )
           }
         }
@@ -827,10 +831,10 @@ fun CardImportPreviewScreen(
               )
               extraction.benefits.forEachIndexed { i, b ->
                 Row(
-                  Modifier.fillMaxWidth().clickable { viewModel.toggleBenefit(i) }.padding(vertical = 4.dp),
+                  Modifier.fillMaxWidth().toggleable(value = i in s.selectedBenefits, role = Role.Checkbox, onValueChange = { viewModel.toggleBenefit(i) }).padding(vertical = 4.dp),
                   verticalAlignment = Alignment.CenterVertically
                 ) {
-                  Checkbox(checked = i in s.selectedBenefits, onCheckedChange = { viewModel.toggleBenefit(i) })
+                  Checkbox(checked = i in s.selectedBenefits, onCheckedChange = null)
                   Column(Modifier.weight(1f)) {
                     Text(b.title, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(com.moneyflow.ui.account.benefitSummary(b), style = MaterialTheme.typography.bodySmall, color = Gray600)
@@ -874,10 +878,10 @@ fun CardImportPreviewScreen(
           Surface(
             shape = RoundedCornerShape(14.dp),
             color = CardSurface,
-            modifier = Modifier.fillMaxWidth().clickable { viewModel.toggle(i) }
+            modifier = Modifier.fillMaxWidth().toggleable(value = i in s.selected, role = Role.Checkbox, onValueChange = { viewModel.toggle(i) })
           ) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-              Checkbox(checked = i in s.selected, onCheckedChange = { viewModel.toggle(i) })
+              Checkbox(checked = i in s.selected, onCheckedChange = null)
               Column(Modifier.weight(1f)) {
                 Text(item.merchant, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val tags = buildList {

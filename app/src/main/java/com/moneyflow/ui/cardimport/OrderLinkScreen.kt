@@ -138,7 +138,7 @@ fun OrderLinkScreen(onBack: () -> Unit, viewModel: OrderLinkViewModel = hiltView
       )
     } else if (!s.loading && s.matches.isEmpty()) {
       Text(
-        "가계부에서 같은 금액의 결제를 찾지 못했어요. 카드 결제가 먼저 기록돼 있어야 해요 (결제 알림 자동 등록이나 카드사 가져오기). " +
+        "가계부에서 같은 금액의 결제를 찾지 못했어요. 카드 결제가 먼저 기록돼 있어야 해요 (결제 자동 기록이나 카드사 가져오기). " +
           "주문일부터 3일 안의 같은 금액 결제를 찾아요.",
         style = MaterialTheme.typography.bodyMedium, color = Gray600,
         modifier = Modifier.padding(16.dp)

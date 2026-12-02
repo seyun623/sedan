@@ -1,5 +1,6 @@
 package com.moneyflow.ui.account
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -300,10 +300,7 @@ internal fun BenefitDialog(
         KrwAmountField(value = cap, onValueChange = { cap = it }, label = "월 혜택 한도 (없으면 비워 두기)")
         KrwAmountField(value = minPerf, onValueChange = { minPerf = it }, label = "필요한 전월 실적 (없으면 비워 두기)")
         KrwAmountField(value = minAmount, onValueChange = { minAmount = it }, label = "최소 결제 금액 (없으면 비워 두기)")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-          Text("사용", modifier = Modifier.weight(1f))
-          Switch(checked = active, onCheckedChange = { active = it })
-        }
+        com.moneyflow.ui.common.MfSwitchRow(title = "사용", checked = active, onCheckedChange = { active = it })
         if (initial != null) {
           TextButton(onClick = { confirmDelete = true }) { Text("혜택 삭제", color = AccentRed) }
         }
@@ -520,7 +517,7 @@ internal fun CardCandidatesDialog(query: String, names: List<String>, onPick: (S
         (names + query).distinct().forEach { n ->
           Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().then(Modifier.clickable { picked = n; typed = "" }).padding(vertical = 2.dp).testTag("card_candidate")
+            modifier = Modifier.fillMaxWidth().then(Modifier.clickable(role = Role.RadioButton) { picked = n; typed = "" }).padding(vertical = 2.dp).testTag("card_candidate")
           ) {
             androidx.compose.material3.RadioButton(selected = picked == n && typed.isBlank(), onClick = { picked = n; typed = "" })
             Text(if (n == query && n !in names) "입력한 이름 그대로: $n" else n, color = Gray900)

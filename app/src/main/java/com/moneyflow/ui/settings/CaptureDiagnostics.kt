@@ -76,7 +76,7 @@ class CaptureDiagnosticsViewModel @Inject constructor(
   fun runNotificationTest(accessGranted: Boolean, captureOn: Boolean = true) = viewModelScope.launch {
     if (!accessGranted) { _testState.value = "⚠ 먼저 위 '알림 접근 허용'을 해 주세요."; return@launch }
     // The test reads the notification even when the switch is off; real payments would not be recorded.
-    if (!captureOn) { _testState.value = "⚠ '알림 자동 등록' 스위치가 꺼져 있어요. 켜야 결제가 기록돼요."; return@launch }
+    if (!captureOn) { _testState.value = "⚠ '알림 자동 기록' 스위치가 꺼져 있어요. 켜야 결제가 기록돼요."; return@launch }
     val sentAt = System.currentTimeMillis()
     if (!sendTestNotification()) {
       _testState.value = "⚠ 알림을 보낼 수 없어요. 휴대폰 설정 → 애플리케이션 → 머니플로우 → 알림을 켜 주세요."
@@ -113,7 +113,7 @@ class CaptureDiagnosticsViewModel @Inject constructor(
   fun sendTestNotification(): Boolean {
     val nm = context.getSystemService(NotificationManager::class.java) ?: return false
     if (Build.VERSION.SDK_INT >= 26) {
-      nm.createNotificationChannel(NotificationChannel(TEST_CHANNEL, "자동 등록 시험", NotificationManager.IMPORTANCE_LOW))
+      nm.createNotificationChannel(NotificationChannel(TEST_CHANNEL, "자동 기록 시험", NotificationManager.IMPORTANCE_LOW))
     }
     if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
     val n = NotificationCompat.Builder(context, TEST_CHANNEL)
@@ -130,8 +130,8 @@ class CaptureDiagnosticsViewModel @Inject constructor(
           android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
         )
       )
-      .setContentText("머니플로우 자동 등록 시험이에요. 눌러서 결과를 확인하세요.")
-      .setSubText("자동 등록 시험")
+      .setContentText("머니플로우 자동 기록 시험이에요. 눌러서 결과를 확인하세요.")
+      .setSubText("자동 기록 시험")
       .addExtras(android.os.Bundle().apply { putBoolean(NotificationText.TEST_MARKER, true) })
       .build()
     return try {
@@ -149,7 +149,7 @@ class CaptureDiagnosticsViewModel @Inject constructor(
   }
 }
 
-/** One row of the "자동 등록 점검" checklist: ✅ / ⚠ with an optional fix button. */
+/** One row of the "자동 기록 점검" checklist: ✅ / ⚠ with an optional fix button. */
 @Composable
 internal fun CheckRow(ok: Boolean, title: String, detail: String? = null, action: String? = null, onAction: (() -> Unit)? = null) {
   Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -31,6 +31,8 @@ import java.io.File
 fun ProblemReportScreen(onBack: () -> Unit) {
   val context = LocalContext.current
   var log by remember { mutableStateOf(ProblemLog.read()) }
+  /** null = not tried, true = share sheet opened, false = could not prepare/open it. */
+  var sendState by remember { mutableStateOf<Boolean?>(null) }
   SettingsScaffold(title = "문제 보고", onBack = onBack) {
     Text(
       "앱이 멈추거나 백그라운드 작업이 실패하면 오류 위치를 이 휴대폰에만 기록해 둬요. 문제가 생기면 '보고서 보내기'로 카카오톡 등으로 보내 주세요. 거래 내역은 들어가지 않아요.",
@@ -38,21 +40,26 @@ fun ProblemReportScreen(onBack: () -> Unit) {
     )
     SettingsSection(null) {
       SettingsItem(
-        title = "보고서 보내기",
-        subtitle = "앱 버전, 기기 이름, 오류 기록을 텍스트 파일로 보내요",
+        title = if (sendState == false) "다시 보내기" else "보고서 보내기",
+        subtitle = "앱 버전, 기기 이름, 오류 기록을 텍스트 파일로 보내요. 머니플로우가 직접 보내지 않고, 고른 앱(카카오톡·메일 등)으로 넘겨요",
         icon = Icons.AutoMirrored.Filled.Send,
         showChevron = false,
         onClick = {
-          val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-          val file = File(dir, "moneyflow-report.txt").apply { writeText(ProblemLog.report()) }
-          val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-          val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "머니플로우 문제 보고")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          sendState = try {
+            val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val file = File(dir, "moneyflow-report.txt").apply { writeText(ProblemLog.report()) }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+              type = "text/plain"
+              putExtra(Intent.EXTRA_STREAM, uri)
+              putExtra(Intent.EXTRA_SUBJECT, "머니플로우 문제 보고")
+              addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(send, "문제 보고 보내기"))
+            true
+          } catch (e: Exception) {
+            false
           }
-          context.startActivity(Intent.createChooser(send, "문제 보고 보내기"))
         },
         modifier = Modifier.testTag("report_send")
       )
@@ -66,13 +73,26 @@ fun ProblemReportScreen(onBack: () -> Unit) {
         onClick = { ProblemLog.clear(); log = "" }
       )
     }
+    when (sendState) {
+      true -> Text(
+        "보낼 앱을 열었어요. 그 앱에서 '보내기'까지 눌러야 전달돼요.",
+        style = MaterialTheme.typography.bodyMedium, color = Gray600,
+        modifier = Modifier.padding(horizontal = 8.dp).testTag("report_state_opened")
+      )
+      false -> Text(
+        "보고서를 준비하지 못했어요. 저장 공간을 확인하고 '다시 보내기'를 눌러 주세요.",
+        style = MaterialTheme.typography.bodyMedium, color = com.moneyflow.ui.theme.AccentRedText,
+        modifier = Modifier.padding(horizontal = 8.dp).testTag("report_state_failed")
+      )
+      null -> {}
+    }
     SettingsSection("오류 기록") {
       Column(Modifier.padding(16.dp)) {
         if (log.isEmpty()) {
           Text("기록된 오류가 없어요.", style = MaterialTheme.typography.bodySmall, color = Gray600)
         } else {
           SelectionContainer {
-            Text(log.takeLast(8_000), fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 14.sp, modifier = Modifier.testTag("report_log"))
+            Text(log.takeLast(8_000), fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("report_log"))
           }
         }
       }

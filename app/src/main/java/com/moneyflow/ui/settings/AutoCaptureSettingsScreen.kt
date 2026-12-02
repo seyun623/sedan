@@ -176,7 +176,7 @@ fun AutoCaptureSettingsScreen(
       }
       CheckRow(
         ok = settings.notificationCaptureEnabled && notificationAccess,
-        title = "알림 자동 등록 켜짐",
+        title = "알림 자동 기록 켜짐",
         action = if (settings.notificationCaptureEnabled || !notificationAccess) null else "켜기",
         onAction = { viewModel.setNotificationCapture(true) }
       )
@@ -243,7 +243,7 @@ fun AutoCaptureSettingsScreen(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("open_notification_access")
       ) { Text(if (notificationAccess) "알림 접근 설정 열기" else "알림 접근 허용하러 가기") }
       SettingsSwitchItem(
-        title = "알림 자동 등록",
+        title = "알림 자동 기록",
         subtitle = if (notificationAccess) "결제 알림이 오면 바로 기록해요" else "먼저 알림 접근 권한을 허용해 주세요",
         icon = Icons.Filled.Notifications,
         checked = settings.notificationCaptureEnabled && notificationAccess,
@@ -255,10 +255,10 @@ fun AutoCaptureSettingsScreen(
 
     SettingsSection("문자(SMS)") {
       SettingsSwitchItem(
-        title = "문자(SMS) 자동 등록",
+        title = "문자(SMS) 자동 기록",
         subtitle = when {
           smsDenied && !smsGranted -> "문자 수신 권한이 거부되었어요. 아래 '앱 정보 열기'에서 권한 → SMS를 허용해 주세요."
-          else -> "짧은 문자도 바로 받아요 (선택). 장문 카드 문자는 위 '알림 자동 등록'으로 읽어요"
+          else -> "짧은 문자도 바로 받아요 (선택). 장문 카드 문자는 위 '알림 자동 기록'으로 읽어요"
         },
         icon = Icons.Filled.Sms,
         checked = settings.smsCaptureEnabled && smsGranted,

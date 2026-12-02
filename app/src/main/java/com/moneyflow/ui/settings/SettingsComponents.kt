@@ -1,5 +1,7 @@
 package com.moneyflow.ui.settings
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,7 +104,7 @@ internal fun SettingsSection(title: String?, content: @Composable ColumnScope.()
         style = MaterialTheme.typography.labelLarge,
         color = Gray600,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
+        modifier = Modifier.padding(start = 8.dp, bottom = 6.dp).semantics { heading() }
       )
     }
     Surface(shape = RoundedCornerShape(20.dp), color = CardSurface, modifier = Modifier.fillMaxWidth()) {
@@ -209,7 +211,7 @@ internal fun SettingsRadioItem(title: String, selected: Boolean, onSelect: () ->
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .heightIn(min = 52.dp)
+      .heightIn(min = 56.dp)
       .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
       .padding(horizontal = 16.dp, vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically

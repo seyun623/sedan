@@ -76,7 +76,7 @@ class AutoCaptureProcessor @Inject constructor(
     } catch (e: kotlinx.coroutines.CancellationException) {
       throw e
     } catch (e: Exception) {
-      com.moneyflow.util.ProblemLog.record("자동 등록", e)
+      com.moneyflow.util.ProblemLog.record("자동 기록", e)
       CaptureOutcome.Skipped("처리 중 오류 (설정 → 문제 보고)")
     }
     log?.let { l ->
@@ -123,7 +123,7 @@ class AutoCaptureProcessor @Inject constructor(
     var gate = FinancialApps.Gate.ALLOWED
     when (channel) {
       CaptureChannel.NOTIFICATION -> {
-        if (!s.notificationCaptureEnabled) return CaptureOutcome.Skipped("알림 자동 등록 꺼짐")
+        if (!s.notificationCaptureEnabled) return CaptureOutcome.Skipped("알림 자동 기록 꺼짐")
         gate = FinancialApps.gate(origin, originLabel, title)
         when (gate) {
           FinancialApps.Gate.BLOCKED -> return CaptureOutcome.Skipped(
@@ -137,7 +137,7 @@ class AutoCaptureProcessor @Inject constructor(
           else -> Unit
         }
       }
-      CaptureChannel.SMS -> if (!s.smsCaptureEnabled) return CaptureOutcome.Skipped("문자 자동 등록 꺼짐")
+      CaptureChannel.SMS -> if (!s.smsCaptureEnabled) return CaptureOutcome.Skipped("문자 자동 기록 꺼짐")
       CaptureChannel.TEST -> Unit
     }
 
@@ -474,7 +474,7 @@ class AutoCaptureProcessor @Inject constructor(
     // account rather than losing the payment (the user can move it later).
     if (s.autoCreateCaptureAccounts) {
       accounts.firstOrNull { it.name == OTHER_ACCOUNT }?.let { return it }
-      val fresh = AccountEntity(name = OTHER_ACCOUNT, bankName = "자동 등록", accountType = AccountType.CASH, balance = 0)
+      val fresh = AccountEntity(name = OTHER_ACCOUNT, bankName = "자동 기록", accountType = AccountType.CASH, balance = 0)
       if (dryRun) return fresh
       val id = db.accountDao().insert(fresh)
       lastCreatedId = id
@@ -513,7 +513,7 @@ class AutoCaptureProcessor @Inject constructor(
     /** Words of a real payment / transfer (a bill notice has none of them). */
     private val PAYMENT_WORDS = Regex("승인|취소|출금|입금|사용\\s*(금액|하신)|결제\\s*(완료|되었|했)")
     const val OTHER_ACCOUNT = "기타 결제수단"
-    const val NO_ACCOUNT = "등록할 계좌가 없음 (자동 등록 설정 → 기본 등록 계좌를 골라 주세요)"
+    const val NO_ACCOUNT = "등록할 계좌가 없음 (자동 기록 설정 → 기본 등록 계좌를 골라 주세요)"
   }
 }
 

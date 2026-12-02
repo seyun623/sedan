@@ -20,8 +20,8 @@ enum class TransactionType(val title: String) {
 enum class TransactionSource(val label: String) {
   MANUAL("직접 입력"),
   RECURRING("고정 거래"),
-  NOTIFICATION("알림 자동 등록"),
-  SMS("문자 자동 등록"),
+  NOTIFICATION("알림 자동 기록"),
+  SMS("문자 자동 기록"),
   GOAL("목표 저축"),
   CARD_IMPORT("카드사 가져오기");
 

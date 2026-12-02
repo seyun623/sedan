@@ -637,7 +637,7 @@ private fun TagCard(tags: List<com.moneyflow.util.TagSpend>, periodLabel: String
       Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
           .background(if (selected == t.tag) Gray100 else androidx.compose.ui.graphics.Color.Transparent)
-          .clickable { onSelect(t.tag) }
+          .clickable(role = Role.Button) { onSelect(t.tag) }
           .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {

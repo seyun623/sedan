@@ -154,7 +154,7 @@ fun EmptyState(
     Text(title, fontWeight = FontWeight.Bold, color = Gray900, textAlign = TextAlign.Center)
     if (description != null) {
       Spacer(Modifier.height(4.dp))
-      Text(description, color = Gray600, fontSize = 13.sp, textAlign = TextAlign.Center)
+      Text(description, color = Gray600, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
     }
     if (actionLabel != null && onAction != null) {
       Spacer(Modifier.height(16.dp))

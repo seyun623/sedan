@@ -1,5 +1,6 @@
 package com.moneyflow.ui.ledger
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -266,7 +267,7 @@ private fun LedgerHeader(
           .padding(horizontal = 8.dp)
           .clip(RoundedCornerShape(14.dp))
           .background(Gray100)
-          .clickable(onClickLabel = if (expanded) "요약 접기" else "요약 펼치기") { expanded = !expanded }
+          .clickable(role = Role.Button, onClickLabel = if (expanded) "요약 접기" else "요약 펼치기") { expanded = !expanded }
           .padding(horizontal = 16.dp)
           .testTag("ledger_summary")
       ) {

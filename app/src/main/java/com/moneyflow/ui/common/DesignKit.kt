@@ -73,7 +73,7 @@ fun MfCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content
       .fillMaxWidth()
       .clip(RoundedCornerShape(Mf.CardRadius))
       .background(CardSurface)
-      .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+      .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
       .padding(Mf.CardPadding),
     content = content
   )

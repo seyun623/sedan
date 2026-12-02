@@ -87,7 +87,7 @@ fun SettingsScreen(
         subtitle = when {
           settings.notificationCaptureEnabled && !access -> "⚠ 알림 접근 권한이 꺼져 있어요. 눌러서 점검해 주세요"
           on.isEmpty() -> "꺼져 있어요"
-          else -> "${on.joinToString(", ")} 자동 등록 사용 중"
+          else -> "${on.joinToString(", ")} 자동 기록 사용 중"
         },
         icon = Icons.Filled.NotificationsActive,
         onClick = onOpenAutoCapture,

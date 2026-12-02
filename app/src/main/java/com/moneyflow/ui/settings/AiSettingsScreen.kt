@@ -88,7 +88,7 @@ fun AiSettingsScreen(
       AiProvider.entries.forEach { p ->
         SettingsRadioItem(
           title = p.label + if (s.aiKeysEncrypted.containsKey(p)) " · 키 등록됨" else "",
-          subtitle = p.description,
+          subtitle = p.description + "\n" + aiDataNote(p),
           selected = p == provider,
           onSelect = { if (p != provider) { keyInput = ""; modelQuery = ""; viewModel.selectProvider(p) } }
         )
@@ -336,4 +336,17 @@ fun AiSettingsScreen(
       onDismiss = { confirmRemove = false }
     )
   }
+}
+
+
+/**
+ * Where the text goes and whether it may be used for training, per provider. Only what the
+ * provider itself says (OpenRouter's "Free model publication" setting, Gemini's free tier terms);
+ * otherwise we tell the user to check the provider's policy instead of guessing.
+ */
+internal fun aiDataNote(p: AiProvider): String = when (p) {
+  AiProvider.GEMINI -> "입력 내용: Google 서버(국외)로 가요 · 무료 등급은 서비스 개선(학습)에 쓰일 수 있어요"
+  AiProvider.OPENROUTER -> "입력 내용: 국외 서버로 가요 · 무료 모델은 보낸 내용이 학습·공개에 쓰일 수 있어요"
+  AiProvider.GROQ -> "입력 내용: 국외 서버로 가요 · 학습에 쓰이는지는 제공자 정책 확인"
+  AiProvider.CUSTOM -> "입력 내용: 직접 넣은 주소의 서버로 가요 · 정책은 그 서버 운영자에게 확인"
 }

@@ -65,7 +65,7 @@ data class FeatureCheck(
   val steps: List<String>,
   val open: CheckTarget? = null,
   val openLabel: String = "열기",
-  /** Only in the 자동 등록판. */
+  /** Only in the 자동 기록판. */
   val fullOnly: Boolean = false
 ) {
   /** Answers are kept per version: an item changed in a new version starts unanswered again. */
@@ -146,7 +146,6 @@ class FeatureCheckViewModel @Inject constructor(
   fun trial(id: String): String? = when (id) {
     "weekly_report" -> "지금 보내 보기"
     "budget_carry" -> "시험 데이터로 해 보기"
-    "family_settle" -> "시험 가족 넣기"
     "family_more" -> "가족 예산 알림 시험"
     "next_bill" -> "시험 청구 안내 넣기"
     "vouchers" -> "시험 문자 읽어 보기"
@@ -155,7 +154,7 @@ class FeatureCheckViewModel @Inject constructor(
     "receipt_vision" -> "구글 Vision으로 시험"
     "receipt_auto" -> "시험 영수증 사진 넣기"
     "backup_ai" -> "예비 AI 바로 시험"
-    "benefit_search" -> "한도 초과 자동 등록 시험"
+    "benefit_search" -> "한도 초과 자동 기록 시험"
     else -> null
   }
 
@@ -164,7 +163,6 @@ class FeatureCheckViewModel @Inject constructor(
       when (id) {
         "weekly_report" -> weeklyNow()
         "budget_carry" -> carryTestData()
-        "family_settle" -> familyTestData()
         "family_more" -> familyAlertTest()
         "next_bill" -> billTest()
         "vouchers" -> voucherTest()

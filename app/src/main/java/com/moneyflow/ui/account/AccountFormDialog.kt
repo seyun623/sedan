@@ -1,5 +1,7 @@
 package com.moneyflow.ui.account
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -320,7 +321,7 @@ fun AccountFormDialog(
 
 @Composable
 private fun SectionLabel(text: String) {
-  Text(text, style = MaterialTheme.typography.labelMedium, color = Gray600, modifier = Modifier.padding(bottom = 4.dp))
+  Text(text, style = MaterialTheme.typography.labelMedium, color = Gray600, modifier = Modifier.padding(bottom = 4.dp).semantics { heading() })
 }
 
 @Composable
@@ -328,6 +329,7 @@ internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChe
   Row(
     modifier = Modifier
       .fillMaxWidth()
+      .heightIn(min = 56.dp)
       .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
       .padding(vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically

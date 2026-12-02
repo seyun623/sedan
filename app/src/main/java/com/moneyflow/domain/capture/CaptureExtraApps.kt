@@ -3,7 +3,7 @@ package com.moneyflow.domain.capture
 import android.content.Context
 
 /**
- * Apps the user added in 결제 알림 자동 등록 → '추가로 읽을 앱' (e.g. a city's 지역화폐 app the app
+ * Apps the user added in 결제 자동 기록 → '추가로 읽을 앱' (e.g. a city's 지역화폐 app the app
  * doesn't know). Kept in plain preferences so the notification listener can check them at once.
  */
 object CaptureExtraApps {
