@@ -50,7 +50,8 @@ import com.moneyflow.ui.settings.BackupScreen
 import com.moneyflow.ui.settings.SecuritySettingsScreen
 import com.moneyflow.ui.settings.SettingsScreen
 import com.moneyflow.ui.theme.CardSurface
-import com.moneyflow.ui.theme.Gray600
+import com.moneyflow.ui.theme.Gray700
+import com.moneyflow.ui.theme.Gray900
 import com.moneyflow.ui.theme.OnBrand
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.ui.transaction.ARG_TRANSACTION_ID
@@ -121,11 +122,11 @@ fun MoneyFlowNavHost(
               icon = { Icon(if (selected) tab.activeIcon else tab.inactiveIcon, contentDescription = null) },
               label = { Text(tab.title, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1) },
               colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = TossBlue,
-                selectedTextColor = TossBlue,
-                indicatorColor = TossBlue.copy(alpha = 0.12f),
-                unselectedIconColor = Gray600,
-                unselectedTextColor = Gray600
+                selectedIconColor = Gray900,
+                selectedTextColor = Gray900,
+                indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                unselectedIconColor = Gray700,
+                unselectedTextColor = Gray700
               ),
               modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}")
             )
@@ -134,7 +135,7 @@ fun MoneyFlowNavHost(
       }
     },
     floatingActionButton = {
-      if (!simpleMode && (currentTab == TopLevelTab.HOME || currentTab == TopLevelTab.LEDGER)) {
+      if (!simpleMode && (currentTab == TopLevelTab.HOME || currentTab == TopLevelTab.LEDGER || currentTab == TopLevelTab.FAMILY)) {
         FloatingActionButton(
           onClick = { openTransaction(null) },
           containerColor = TossBlue,
@@ -170,7 +171,7 @@ fun MoneyFlowNavHost(
           onOpenStartStep = { step ->
             when (step) {
               "capture" -> navController.navigate(Routes.AUTO_CAPTURE)
-              "budget" -> openTab(TopLevelTab.BUDGET)
+              "budget" -> navController.navigate(Routes.BUDGET)
               "family" -> navController.navigate(Routes.DRIVE)
               "backup" -> navController.navigate(Routes.BACKUP)
               else -> {}
@@ -178,7 +179,7 @@ fun MoneyFlowNavHost(
           },
           onNavigateToLedger = { openTab(TopLevelTab.LEDGER) },
           onNavigateToAnalytics = { openTab(TopLevelTab.ANALYTICS) },
-          onNavigateToBudget = { openTab(TopLevelTab.BUDGET) }
+          onNavigateToBudget = { navController.navigate(Routes.BUDGET) }
         )
       }
       composable(Routes.LEDGER) {
@@ -197,7 +198,7 @@ fun MoneyFlowNavHost(
       }
       composable(Routes.TAX_PREVIEW) { com.moneyflow.ui.analytics.TaxPreviewScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.YEARLY) { com.moneyflow.ui.analytics.YearlyReportScreen(onBack = { navController.popBackStack() }) }
-      composable(Routes.BUDGET) { BudgetScreen(onOpenTransaction = { openTransaction(it) }) }
+      composable(Routes.BUDGET) { BudgetScreen(onOpenTransaction = { openTransaction(it) }, onBack = { navController.popBackStack() }) }
       composable(
         Routes.TRANSACTION,
         arguments = listOf(navArgument(ARG_TRANSACTION_ID) { type = NavType.LongType; defaultValue = 0L })
@@ -212,7 +213,7 @@ fun MoneyFlowNavHost(
       }
       composable(Routes.SETTINGS) {
         SettingsScreen(
-          onBack = { navController.popBackStack() },
+          onBack = if (simpleMode) ({ navController.popBackStack() }) else null,
           onOpenSecurity = { navController.navigate(Routes.SECURITY) },
           onOpenAutoCapture = { navController.navigate(Routes.AUTO_CAPTURE) },
           onOpenBackup = { navController.navigate(Routes.BACKUP) },
@@ -253,7 +254,7 @@ fun MoneyFlowNavHost(
       composable(Routes.REPORT) { com.moneyflow.ui.settings.ProblemReportScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.DRIVE) { com.moneyflow.ui.settings.DriveSettingsScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.FAMILY) {
-        com.moneyflow.ui.family.FamilyScreen(onBack = { navController.popBackStack() }, onOpenDrive = { navController.navigate(Routes.DRIVE) })
+        com.moneyflow.ui.family.FamilyScreen(onBack = if (simpleMode) ({ navController.popBackStack() }) else null, onOpenDrive = { navController.navigate(Routes.DRIVE) })
       }
       composable(Routes.RULES) { com.moneyflow.ui.settings.RulesScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.SECURITY) { SecuritySettingsScreen(onBack = { navController.popBackStack() }) }

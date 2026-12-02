@@ -3,12 +3,14 @@ package com.moneyflow.ui.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.ui.graphics.vector.ImageVector
 
 object Routes {
@@ -49,8 +51,9 @@ enum class TopLevelTab(
   val activeIcon: ImageVector,
   val inactiveIcon: ImageVector
 ) {
-  HOME(Routes.HOME, "자산", Icons.Filled.AccountBalance, Icons.Outlined.AccountBalance),
+  HOME(Routes.HOME, "홈", Icons.Filled.Home, Icons.Outlined.Home),
   LEDGER(Routes.LEDGER, "가계부", Icons.AutoMirrored.Filled.ReceiptLong, Icons.AutoMirrored.Outlined.ReceiptLong),
-  ANALYTICS(Routes.ANALYTICS, "소비분석", Icons.Filled.BarChart, Icons.Outlined.BarChart),
-  BUDGET(Routes.BUDGET, "예산·목표", Icons.Filled.Savings, Icons.Outlined.Savings)
+  ANALYTICS(Routes.ANALYTICS, "분석", Icons.Filled.BarChart, Icons.Outlined.BarChart),
+  FAMILY(Routes.FAMILY, "가족", Icons.Filled.Groups, Icons.Outlined.Groups),
+  MORE(Routes.SETTINGS, "전체", Icons.Filled.GridView, Icons.Outlined.GridView)
 }

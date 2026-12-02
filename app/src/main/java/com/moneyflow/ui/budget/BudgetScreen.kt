@@ -1,5 +1,6 @@
 package com.moneyflow.ui.budget
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -93,6 +94,7 @@ import java.time.temporal.ChronoUnit
 @Composable
 fun BudgetScreen(
   onOpenTransaction: (Long) -> Unit,
+  onBack: (() -> Unit)? = null,
   viewModel: BudgetViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -109,6 +111,7 @@ fun BudgetScreen(
 
   BudgetContent(
     state = state,
+    onBack = onBack,
     onPrevMonth = viewModel::previousMonth,
     onNextMonth = viewModel::nextMonth,
     onCurrentMonth = viewModel::goToCurrentMonth,
@@ -226,6 +229,7 @@ fun BudgetScreen(
 @Composable
 private fun BudgetContent(
   state: BudgetUiState,
+  onBack: (() -> Unit)? = null,
   onPrevMonth: () -> Unit,
   onNextMonth: () -> Unit,
   onCurrentMonth: () -> Unit,
@@ -255,12 +259,17 @@ private fun BudgetContent(
   ) {
     item(key = "header") {
       Column {
-        Text(
-          text = "예산 관리",
-          style = MaterialTheme.typography.headlineMedium,
-          fontWeight = FontWeight.Black,
-          color = Gray900
-        )
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+          if (onBack != null) androidx.compose.material3.IconButton(onClick = onBack, modifier = Modifier.testTag("budget_back")) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기", tint = Gray900)
+          }
+          Text(
+            text = "예산",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = Gray900
+          )
+        }
         MonthSwitcher(
           label = state.monthLabel,
           onPrevious = onPrevMonth,

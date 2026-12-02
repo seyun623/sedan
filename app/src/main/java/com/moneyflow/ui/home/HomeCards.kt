@@ -225,7 +225,7 @@ internal fun TotalAssetsCard(state: HomeUiState, onTransfer: () -> Unit) {
   }
 }
 
-/** The single compact spending summary on Home (details live in 소비분석). */
+/** The single compact spending summary on Home (details live in 분석). */
 @Composable
 internal fun SpendingSummaryCard(
   state: HomeUiState,
@@ -313,7 +313,7 @@ internal fun SpendingSummaryCard(
         onClick = onNavigateToAnalytics,
         modifier = Modifier.align(Alignment.End).testTag("home_analytics_link")
       ) {
-        Text("소비분석 보기", color = com.moneyflow.ui.theme.TossBlueText, fontWeight = FontWeight.Bold)
+        Text("분석 보기", color = com.moneyflow.ui.theme.TossBlueText, fontWeight = FontWeight.Bold)
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = com.moneyflow.ui.theme.TossBlueText)
       }
     }

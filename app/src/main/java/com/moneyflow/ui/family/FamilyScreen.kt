@@ -151,7 +151,7 @@ class FamilyViewModel @Inject constructor(
 
 /** 가족 합산: this phone + each family member's latest backup, month by month. */
 @Composable
-fun FamilyScreen(onBack: () -> Unit, onOpenDrive: () -> Unit = {}, viewModel: FamilyViewModel = hiltViewModel()) {
+fun FamilyScreen(onBack: (() -> Unit)?, onOpenDrive: () -> Unit = {}, viewModel: FamilyViewModel = hiltViewModel()) {
   val appSettings by viewModel.settings.collectAsStateWithLifecycle()
   val month by viewModel.month.collectAsStateWithLifecycle()
   val summary by viewModel.summary.collectAsStateWithLifecycle()
@@ -169,7 +169,7 @@ fun FamilyScreen(onBack: () -> Unit, onOpenDrive: () -> Unit = {}, viewModel: Fa
   val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pickedUri = uri.toString() }
   LaunchedEffect(viewModel) { viewModel.errors.collect { error = it } }
 
-  SettingsScaffold(title = "가족 합산", onBack = onBack) {
+  SettingsScaffold(title = "가족", onBack = onBack) {
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = TossBlue)
     MonthSwitcher(
       label = Formatters.formatMonth(month),
@@ -189,7 +189,7 @@ fun FamilyScreen(onBack: () -> Unit, onOpenDrive: () -> Unit = {}, viewModel: Fa
     if (members.isNotEmpty()) SettingsSection("함께 모으는 목표") {
       if (sharedGoals.isEmpty()) {
         Text(
-          "가족이 각자 예산·목표 탭에서 같은 이름의 저축 목표(예: 가족 여행)를 만들면, 여기서 함께 모은 금액을 보여 드려요.",
+          "가족이 각자 예산 화면에서 같은 이름의 저축 목표(예: 가족 여행)를 만들면, 여기서 함께 모은 금액을 보여 드려요.",
           style = MaterialTheme.typography.bodySmall, color = Gray600, modifier = Modifier.padding(16.dp)
         )
       }

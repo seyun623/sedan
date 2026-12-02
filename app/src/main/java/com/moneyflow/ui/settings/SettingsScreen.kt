@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
-  onBack: () -> Unit,
+  onBack: (() -> Unit)?,
   onOpenSecurity: () -> Unit,
   onOpenAutoCapture: () -> Unit,
   onOpenBackup: () -> Unit = {},
@@ -54,7 +54,7 @@ fun SettingsScreen(
   val scope = rememberCoroutineScope()
   var exporting by remember { mutableStateOf(false) }
 
-  SettingsScaffold(title = "설정", onBack = onBack) {
+  SettingsScaffold(title = "전체", onBack = onBack) {
     SettingsSection("기록 도구") {
       val receiptContext = androidx.compose.ui.platform.LocalContext.current
       val photoPermission = androidx.activity.compose.rememberLauncherForActivityResult(

@@ -56,7 +56,7 @@ import com.moneyflow.ui.theme.TossBlue
 @Composable
 internal fun SettingsScaffold(
   title: String,
-  onBack: () -> Unit,
+  onBack: (() -> Unit)?,
   content: @Composable ColumnScope.() -> Unit
 ) {
   Scaffold(
@@ -67,7 +67,7 @@ internal fun SettingsScaffold(
       TopAppBar(
         title = { Text(title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
-          IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기") }
+          if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기") }
         },
         windowInsets = WindowInsets(0, 0, 0, 0),
         colors = TopAppBarDefaults.topAppBarColors(
