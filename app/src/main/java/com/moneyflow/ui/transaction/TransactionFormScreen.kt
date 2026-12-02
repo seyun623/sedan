@@ -134,6 +134,11 @@ fun TransactionFormScreen(
   var installmentMonths by rememberSaveable { mutableStateOf(0) }
   val installmentParts by viewModel.installmentParts.collectAsStateWithLifecycle()
   var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
+  var showPaymentSheet by rememberSaveable { mutableStateOf(false) }
+  var showCategorySheet by rememberSaveable { mutableStateOf(false) }
+  /** Fields filled from a receipt photo get a small "영수증에서 채움" mark until edited. */
+  var receiptAmount by rememberSaveable { mutableStateOf(false) }
+  var receiptMemo by rememberSaveable { mutableStateOf(false) }
   var saving by remember { mutableStateOf(false) }
   var closed by remember { mutableStateOf(false) }
 
@@ -288,7 +293,7 @@ fun TransactionFormScreen(
       if (showForm) {
         FormActionBar(
           isEditMode = isEditMode,
-          accentColor = type.accentColor(),
+          accentColor = TossBlue,
           enabled = !saving,
           onSave = { save(keepOpen = false) },
           onSaveAndContinue = { save(keepOpen = true) }
@@ -338,6 +343,8 @@ fun TransactionFormScreen(
                 amount = info.total.toString()
                 amountError = false
                 memo = info.memo
+                receiptAmount = true
+                receiptMemo = info.memo.isNotBlank()
                 info.date?.let { d ->
                   val zone = java.time.ZoneId.systemDefault()
                   val time = java.time.Instant.ofEpochMilli(timestamp).atZone(zone).toLocalTime()
@@ -359,41 +366,57 @@ fun TransactionFormScreen(
             }
           }
 
-          // Amount
+          // Amount: number 32 + 원 20
           FormCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-              SectionLabel("${type.title} 금액", Modifier.weight(1f))
+              SectionLabel(
+                when (type) {
+                  TransactionType.EXPENSE -> "얼마를 썼나요?"
+                  TransactionType.INCOME -> "얼마를 받았나요?"
+                  TransactionType.TRANSFER -> "얼마를 보냈나요?"
+                  TransactionType.REFUND -> "얼마를 돌려받았나요?"
+                },
+                Modifier.weight(1f)
+              )
               val parsed = amount.toLongOrNull() ?: 0L
               if (parsed > 0) {
                 Text(
                   Formatters.formatKoreanUnitCurrency(parsed),
                   style = MaterialTheme.typography.labelLarge,
-                  color = type.accentColor(),
-                  fontWeight = FontWeight.Bold,
+                  color = Gray600,
+                  fontWeight = FontWeight.SemiBold,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis
                 )
               }
             }
             Spacer(Modifier.height(6.dp))
-            KrwAmountField(
+            AmountInput(
               value = amount,
-              onValueChange = { amount = it; amountError = false },
+              onValueChange = { amount = it; amountError = false; receiptAmount = false },
               isError = amountError,
-              supportingText = if (amountError) "금액을 입력해 주세요" else null,
-              modifier = Modifier.testTag("form_amount_input")
+              autofilled = receiptAmount
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
             AmountIncrementRow { inc ->
               amount = sanitizeAmountInput(((amount.toLongOrNull() ?: 0L) + inc).toString())
               amountError = false
+              receiptAmount = false
             }
           }
 
           // Memo (+ AI category suggestion)
           FormCard {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-              SectionLabel("메모", Modifier.weight(1f))
+              SectionLabel(
+                when (type) {
+                  TransactionType.EXPENSE -> "가게 이름·메모"
+                  TransactionType.INCOME -> "받은 곳·메모"
+                  else -> "메모"
+                },
+                Modifier.weight(1f)
+              )
+              if (receiptMemo) AutofillLabel()
               if (showAi) {
                 AiSuggestButton(enabled = memo.trim().length >= 2) {
                   viewModel.suggestCategoryFromKeyword(memo, type, 0L)
@@ -405,6 +428,7 @@ fun TransactionFormScreen(
               value = memo,
               onValueChange = { text ->
                 memo = text
+                receiptMemo = false
                 if (showAi) viewModel.suggestCategoryFromKeyword(text, type, AI_TYPING_DEBOUNCE_MS)
               },
               modifier = Modifier.fillMaxWidth().testTag("form_memo_input"),
@@ -468,17 +492,60 @@ fun TransactionFormScreen(
             // Keep a non-standard category of an edited transaction selectable.
             if (category.isNotBlank() && category !in base) base + category else base
           }
-          CategoryCard(categories = categories, selected = category, onSelect = { category = it })
+          val categoryTitle = if (type == TransactionType.TRANSFER) "이체 종류" else "카테고리"
+          if (isEditMode) {
+            // Edit: one row; the picker changes only this transaction.
+            FormCard {
+              PickerRow(
+                label = categoryTitle,
+                value = category,
+                onClick = { showCategorySheet = true },
+                modifier = Modifier.testTag("form_category_row")
+              )
+            }
+            if (showCategorySheet) {
+              CategoryPickerSheet(
+                categories = categories,
+                selected = category,
+                onSelect = { category = it },
+                onDismiss = { showCategorySheet = false }
+              )
+            }
+          } else {
+            CategoryCard(categories = categories, selected = category, onSelect = { category = it }, title = categoryTitle)
+          }
 
           // Account(s), payment method, budget exclusion
           FormCard {
             val isTransfer = type == TransactionType.TRANSFER
-            AccountDropdown(
-              label = if (isTransfer) "보내는 계좌" else "계좌",
-              accounts = accountList.orEmpty(),
-              selectedId = accountId,
-              onSelect = { accountId = it }
-            )
+            val isExpenseLike = type == TransactionType.EXPENSE || type == TransactionType.REFUND
+            if (isExpenseLike) {
+              // 지출: one 56dp row "결제 수단  신한카드 · 신용카드 ›" opening a sheet (현금 included).
+              val accName = accountList.orEmpty().firstOrNull { it.id == accountId }?.name ?: "고르기"
+              PickerRow(
+                label = "결제 수단",
+                value = "$accName · $paymentMethod",
+                onClick = { showPaymentSheet = true },
+                modifier = Modifier.testTag("form_payment_row")
+              )
+              if (showPaymentSheet) {
+                PaymentSheet(
+                  accounts = accountList.orEmpty(),
+                  selectedId = accountId,
+                  method = paymentMethod,
+                  onPickAccount = { accountId = it },
+                  onPickMethod = { paymentMethod = it },
+                  onDismiss = { showPaymentSheet = false }
+                )
+              }
+            } else {
+              AccountDropdown(
+                label = if (isTransfer) "보내는 계좌" else "입금 계좌",
+                accounts = accountList.orEmpty(),
+                selectedId = accountId,
+                onSelect = { accountId = it }
+              )
+            }
             if (isTransfer && keepWithoutReceiver) {
               Spacer(Modifier.height(4.dp))
               Text(
@@ -516,9 +583,6 @@ fun TransactionFormScreen(
                   onUse = { accountId = it }
                 )
               }
-              Spacer(Modifier.height(4.dp))
-              SectionLabel("결제 수단")
-              PaymentMethodChips(selected = paymentMethod, onSelect = { paymentMethod = it })
               val isCard = paymentMethod == "신용카드" ||
                 accountList.orEmpty().firstOrNull { it.id == accountId }?.accountType == com.moneyflow.data.model.AccountType.CREDIT_CARD
               if (type == TransactionType.EXPENSE && !isEditMode && isCard) {

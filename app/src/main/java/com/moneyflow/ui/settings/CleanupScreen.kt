@@ -1,5 +1,11 @@
 package com.moneyflow.ui.settings
 
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -157,7 +163,19 @@ private fun ClassifyDialog(group: OtherGroup, onDismiss: () -> Unit, onSave: (St
   var addRule by remember { mutableStateOf(group.merchant.length >= 2 && group.merchant != "(메모 없음)") }
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("${group.merchant} ${group.items.size}건", fontWeight = FontWeight.Bold) },
+    title = {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          "${group.merchant} ${group.items.size}건",
+          fontWeight = FontWeight.Bold,
+          modifier = Modifier.weight(1f).semantics { heading() }
+        )
+        androidx.compose.material3.IconButton(onClick = onDismiss) {
+          androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Close, contentDescription = "닫기")
+        }
+      }
+    },
+    modifier = Modifier.semantics { paneTitle = "카테고리 한꺼번에 바꾸기" },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState())) {
         Text("한꺼번에 바꿀 카테고리를 골라 주세요.", style = MaterialTheme.typography.bodySmall, color = Gray600)
@@ -167,14 +185,20 @@ private fun ClassifyDialog(group: OtherGroup, onDismiss: () -> Unit, onSave: (St
           }
         }
         if (group.merchant.length >= 2 && group.merchant != "(메모 없음)") {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = addRule, onCheckedChange = { addRule = it })
+          Row(
+            Modifier
+              .fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .toggleable(value = addRule, role = androidx.compose.ui.semantics.Role.Checkbox, onValueChange = { addRule = it }),
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Checkbox(checked = addRule, onCheckedChange = null)
             Text("앞으로 '${group.merchant}'은(는) 자동으로 이 카테고리", style = MaterialTheme.typography.bodySmall)
           }
         }
       }
     },
-    confirmButton = { TextButton(enabled = category != null, onClick = { onSave(category!!, addRule) }) { Text("바꾸기", fontWeight = FontWeight.Bold) } },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } }
+    confirmButton = { TextButton(enabled = category != null, onClick = { onSave(category!!, addRule) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("바꾸기", fontWeight = FontWeight.Bold) } },
+    dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("취소") } }
   )
 }

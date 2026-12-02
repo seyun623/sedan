@@ -1,5 +1,21 @@
 package com.moneyflow.ui.transaction
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
+import com.moneyflow.ui.theme.Gray400
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -96,36 +112,218 @@ internal fun SectionLabel(text: String, modifier: Modifier = Modifier) {
   )
 }
 
-/** 지출 / 수입 / 이체 segmented control. */
+/** 지출 / 수입 / 이체 / 환불 — one "pick one" style (white + border when selected). */
 @Composable
 internal fun TypeSegmentedControl(selected: TransactionType, onSelect: (TransactionType) -> Unit) {
-  Surface(color = CardSurface, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-    Row(
-      Modifier.padding(6.dp).background(Gray100, RoundedCornerShape(12.dp)).padding(4.dp),
-      horizontalArrangement = Arrangement.spacedBy(4.dp)
+  Row(
+    Modifier
+      .fillMaxWidth()
+      .height(56.dp)
+      .background(Gray200, RoundedCornerShape(14.dp))
+      .padding(4.dp),
+    horizontalArrangement = Arrangement.spacedBy(4.dp)
+  ) {
+    TransactionType.entries.forEach { type ->
+      val isSelected = type == selected
+      Surface(
+        onClick = { onSelect(type) },
+        shape = RoundedCornerShape(10.dp),
+        color = if (isSelected) CardSurface else Color.Transparent,
+        border = if (isSelected) BorderStroke(1.5.dp, Gray500) else null,
+        modifier = Modifier
+          .weight(1f)
+          .fillMaxHeight()
+          .semantics { this.selected = isSelected; role = Role.Tab }
+          .testTag("form_type_tab_${type.name.lowercase()}")
+      ) {
+        Box(contentAlignment = Alignment.Center) {
+          Text(
+            type.title,
+            fontSize = 16.sp,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+            color = if (isSelected) Gray900 else Gray700,
+            maxLines = 1
+          )
+        }
+      }
+    }
+  }
+}
+
+/** Big amount: number 32sp + "원" 20sp (grey while empty). */
+@Composable
+internal fun AmountInput(
+  value: String,
+  onValueChange: (String) -> Unit,
+  isError: Boolean,
+  autofilled: Boolean,
+  modifier: Modifier = Modifier
+) {
+  Column(modifier.fillMaxWidth()) {
+    Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
+      androidx.compose.foundation.text.BasicTextField(
+        value = value,
+        onValueChange = { onValueChange(com.moneyflow.ui.common.sanitizeAmountInput(it)) },
+        singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = Gray900),
+        visualTransformation = com.moneyflow.ui.common.ThousandsSeparatorTransformation,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(TossBlue),
+        decorationBox = { inner ->
+          Box {
+            if (value.isEmpty()) Text("0", fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = Gray400)
+            inner()
+          }
+        },
+        modifier = Modifier
+          .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
+          .widthIn(min = 24.dp, max = 260.dp)
+          .semantics { contentDescription = "금액" }
+          .testTag("form_amount_input")
+      )
+      Spacer(Modifier.width(4.dp))
+      Text(
+        "원",
+        fontSize = 20.sp,
+        lineHeight = 32.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = if (value.isEmpty()) Gray400 else Gray700
+      )
+    }
+    androidx.compose.foundation.layout.Box(
+      Modifier.fillMaxWidth().padding(top = 4.dp).height(2.dp).background(if (isError) AccentRed else TossBlue)
+    )
+    if (isError) Text("금액을 입력해 주세요", fontSize = 14.sp, lineHeight = 20.sp, color = com.moneyflow.ui.theme.AccentRedText, modifier = Modifier.padding(top = 4.dp))
+    if (autofilled) AutofillLabel(Modifier.padding(top = 6.dp))
+  }
+}
+
+/** Small "영수증에서 채움" mark next to fields filled from a receipt photo. */
+@Composable
+internal fun AutofillLabel(modifier: Modifier = Modifier) {
+  Text(
+    "영수증에서 채움",
+    fontSize = 14.sp,
+    lineHeight = 20.sp,
+    fontWeight = FontWeight.SemiBold,
+    color = com.moneyflow.ui.theme.TossBlueText,
+    modifier = modifier
+      .background(com.moneyflow.ui.theme.TossBlueContainer, RoundedCornerShape(6.dp))
+      .padding(horizontal = 8.dp, vertical = 2.dp)
+      .testTag("receipt_autofill_label")
+  )
+}
+
+/** A 56dp row that opens a picker: "결제 수단   신한카드 · 신용카드 ›". */
+@Composable
+internal fun PickerRow(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+  Row(
+    modifier
+      .fillMaxWidth()
+      .heightIn(min = 56.dp)
+      .clip(RoundedCornerShape(14.dp))
+      .border(1.dp, Gray200, RoundedCornerShape(14.dp))
+      .clickable(role = Role.Button, onClickLabel = "$label 바꾸기", onClick = onClick)
+      .padding(horizontal = 16.dp),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Text(label, fontSize = 16.sp, color = Gray700, modifier = Modifier.padding(end = 12.dp))
+    Text(
+      value,
+      fontSize = 16.sp,
+      fontWeight = FontWeight.SemiBold,
+      color = Gray900,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+      textAlign = androidx.compose.ui.text.style.TextAlign.End,
+      modifier = Modifier.weight(1f)
+    )
+    com.moneyflow.ui.common.MfChevron()
+  }
+}
+
+/** Bottom sheet: pick the card/account and how it was paid (현금 included). */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun PaymentSheet(
+  accounts: List<AccountEntity>,
+  selectedId: Long,
+  method: String,
+  onPickAccount: (Long) -> Unit,
+  onPickMethod: (String) -> Unit,
+  onDismiss: () -> Unit
+) {
+  androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CardSurface) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 20.dp)
+        .padding(bottom = 24.dp)
+        .semantics { paneTitle = "결제 수단 고르기" }
+        .testTag("payment_sheet")
     ) {
-      TransactionType.entries.forEach { type ->
-        val isSelected = type == selected
-        Surface(
-          onClick = { onSelect(type) },
-          shape = RoundedCornerShape(10.dp),
-          color = if (isSelected) type.accentColor() else Color.Transparent,
-          modifier = Modifier
-            .weight(1f)
-            .semantics { this.selected = isSelected; role = Role.Tab }
-            .testTag("form_type_tab_${type.name.lowercase()}")
+      SheetHeader("결제 수단", onDismiss)
+      SectionLabel("카드·계좌")
+      accounts.forEach { acc ->
+        val on = acc.id == selectedId
+        Row(
+          Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .selectable(selected = on, role = Role.RadioButton) { onPickAccount(acc.id) }
+            .testTag("payment_account_${acc.id}"),
+          verticalAlignment = Alignment.CenterVertically
         ) {
-          Box(Modifier.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Text(
-              type.title,
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-              color = if (isSelected) OnBrand else Gray600,
-              maxLines = 1
-            )
+          androidx.compose.material3.RadioButton(selected = on, onClick = null)
+          Spacer(Modifier.width(12.dp))
+          Column(Modifier.weight(1f)) {
+            Text(acc.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(acc.bankName, fontSize = 14.sp, color = Gray700, maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }
       }
+      Spacer(Modifier.height(12.dp))
+      SectionLabel("결제 방식")
+      Spacer(Modifier.height(6.dp))
+      PaymentMethodChips(selected = method, onSelect = onPickMethod)
+      Spacer(Modifier.height(16.dp))
+      androidx.compose.material3.Button(
+        onClick = onDismiss,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
+        modifier = Modifier.fillMaxWidth().height(56.dp)
+      ) { Text("확인", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+    }
+  }
+}
+
+/** Edit mode: one row "카테고리 카페/간식 ›" that opens a picker for this transaction only. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CategoryPickerSheet(categories: List<String>, selected: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+  androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CardSurface) {
+    Column(
+      Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 20.dp)
+        .padding(bottom = 24.dp)
+        .semantics { paneTitle = "카테고리 고르기" }
+        .testTag("category_sheet")
+    ) {
+      SheetHeader("이 내역의 카테고리", onDismiss)
+      Column(Modifier.verticalScroll(rememberScrollState())) {
+        CategoryChips(categories = categories, selected = selected, onSelect = { onSelect(it); onDismiss() })
+      }
+    }
+  }
+}
+
+@Composable
+private fun SheetHeader(title: String, onClose: () -> Unit) {
+  Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(title, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, color = Gray900, modifier = Modifier.weight(1f).semantics { heading() })
+    androidx.compose.material3.IconButton(onClick = onClose) {
+      Icon(Icons.Default.Close, contentDescription = "닫기", tint = Gray900)
     }
   }
 }
@@ -206,7 +404,7 @@ internal fun AmountIncrementRow(onAdd: (Long) -> Unit) {
   }
 }
 
-/** Date + time selectors with 오늘/어제/그제 shortcuts. */
+/** "오늘 11:20 | 어제 | 날짜 고르기" — the time sits inside the selected date chip; a row below changes it. */
 @Composable
 internal fun DateTimeCard(
   timestamp: Long,
@@ -216,45 +414,51 @@ internal fun DateTimeCard(
   onQuickDay: (Int) -> Unit
 ) {
   FormCard {
-    SectionLabel("거래 일시")
+    SectionLabel("언제")
     Spacer(Modifier.height(8.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      PickerButton(
-        icon = { Icon(Icons.Default.CalendarToday, contentDescription = null, tint = com.moneyflow.ui.theme.TossBlueText, modifier = Modifier.size(18.dp)) },
-        text = Formatters.formatDayHeader(timestamp),
-        onClickLabel = "날짜 선택",
-        onClick = onPickDate,
-        modifier = Modifier.weight(1.4f).testTag("open_date_picker_button")
-      )
-      PickerButton(
-        icon = { Icon(Icons.Default.AccessTime, contentDescription = null, tint = com.moneyflow.ui.theme.TossBlueText, modifier = Modifier.size(18.dp)) },
-        text = Formatters.formatTime(timestamp),
-        onClickLabel = "시간 선택",
-        onClick = onPickTime,
-        modifier = Modifier.weight(1f).testTag("open_time_picker_button")
+    val time = Formatters.formatTime(timestamp)
+    val today = dayOffsetSelected(0)
+    val yesterday = dayOffsetSelected(1)
+    val other = !today && !yesterday
+    Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+      DateChip(if (today) "오늘 $time" else "오늘", today, Modifier.weight(1.2f).testTag("date_chip_0")) { onQuickDay(0) }
+      DateChip(if (yesterday) "어제 $time" else "어제", yesterday, Modifier.weight(1f).testTag("date_chip_1")) { onQuickDay(1) }
+      DateChip(
+        if (other) Formatters.formatDayHeader(timestamp) else "날짜 고르기",
+        other,
+        Modifier.weight(1.3f).testTag("open_date_picker_button"),
+        onPickDate
       )
     }
-    Spacer(Modifier.height(8.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      listOf(0 to "오늘", 1 to "어제", 2 to "그제").forEach { (offset, label) ->
-        val sel = dayOffsetSelected(offset)
-        Surface(
-          onClick = { onQuickDay(offset) },
-          shape = RoundedCornerShape(10.dp),
-          color = if (sel) TossBlue else Gray100,
-          modifier = Modifier.weight(1f).semantics { selected = sel }.testTag("date_chip_$offset")
-        ) {
-          Box(Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Text(
-              label,
-              style = MaterialTheme.typography.labelMedium,
-              color = if (sel) OnBrand else Gray900,
-              fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-              maxLines = 1
-            )
-          }
-        }
-      }
+    androidx.compose.material3.TextButton(
+      onClick = onPickTime,
+      modifier = Modifier.heightIn(min = 48.dp).testTag("open_time_picker_button")
+    ) {
+      Icon(Icons.Default.AccessTime, contentDescription = null, tint = com.moneyflow.ui.theme.TossBlueText, modifier = Modifier.size(18.dp))
+      Spacer(Modifier.width(6.dp))
+      Text("시각 $time 바꾸기", fontSize = 16.sp, color = com.moneyflow.ui.theme.TossBlueText, fontWeight = FontWeight.SemiBold)
+    }
+  }
+}
+
+@Composable
+private fun DateChip(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+  Surface(
+    onClick = onClick,
+    shape = RoundedCornerShape(12.dp),
+    color = if (on) CardSurface else Gray100,
+    border = if (on) BorderStroke(1.5.dp, Gray500) else null,
+    modifier = modifier.fillMaxHeight().semantics { selected = on }
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Text(
+        label,
+        fontSize = 16.sp,
+        color = Gray900,
+        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
     }
   }
 }
@@ -292,11 +496,11 @@ private fun PickerButton(
 /** Category chips for the current type. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CategoryCard(categories: List<String>, selected: String, onSelect: (String) -> Unit) {
+internal fun CategoryCard(categories: List<String>, selected: String, onSelect: (String) -> Unit, title: String = "카테고리") {
   FormCard {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
       Text(
-        "카테고리",
+        title,
         style = MaterialTheme.typography.titleSmall,
         color = Gray900,
         fontWeight = FontWeight.Bold,
@@ -312,9 +516,16 @@ internal fun CategoryCard(categories: List<String>, selected: String, onSelect: 
       )
     }
     Spacer(Modifier.height(8.dp))
+    CategoryChips(categories, selected, onSelect)
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CategoryChips(categories: List<String>, selected: String, onSelect: (String) -> Unit) {
     FlowRow(
       horizontalArrangement = Arrangement.spacedBy(8.dp),
-      verticalArrangement = Arrangement.spacedBy(2.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
       modifier = Modifier.fillMaxWidth()
     ) {
       categories.forEach { cat ->
@@ -327,7 +538,7 @@ internal fun CategoryCard(categories: List<String>, selected: String, onSelect: 
           border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, if (isSelected) catColor else Color.Transparent),
           modifier = Modifier.semantics { this.selected = isSelected }.testTag("form_category_$cat")
         ) {
-          Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+          Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
               Modifier.size(24.dp).background(if (isSelected) catColor else Gray200, CircleShape),
               contentAlignment = Alignment.Center
@@ -351,7 +562,6 @@ internal fun CategoryCard(categories: List<String>, selected: String, onSelect: 
         }
       }
     }
-  }
 }
 
 /** Account dropdown. [accounts] are the selectable options. */
@@ -437,7 +647,14 @@ internal fun PaymentMethodChips(selected: String, onSelect: (String) -> Unit) {
 
 @Composable
 internal fun ExcludeFromBudgetRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+  Row(
+    Modifier
+      .fillMaxWidth()
+      .heightIn(min = 64.dp)
+      .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+      .testTag("form_budget_exclude_row"),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
     Column(Modifier.weight(1f)) {
       Text("예산에서 제외", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Gray900)
       Text(
@@ -449,7 +666,7 @@ internal fun ExcludeFromBudgetRow(checked: Boolean, onCheckedChange: (Boolean) -
     Spacer(Modifier.width(8.dp))
     Switch(
       checked = checked,
-      onCheckedChange = onCheckedChange,
+      onCheckedChange = null,
       colors = SwitchDefaults.colors(checkedTrackColor = TossBlue, checkedThumbColor = OnBrand),
       modifier = Modifier.testTag("form_budget_exclude_switch")
     )

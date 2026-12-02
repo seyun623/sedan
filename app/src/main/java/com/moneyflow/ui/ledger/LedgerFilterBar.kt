@@ -28,6 +28,9 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -98,6 +101,10 @@ internal fun LedgerFilterBar(
 ) {
   val filters = state.filters
   var showRangePicker by rememberSaveable { mutableStateOf(false) }
+  // The type/date/category rows stay folded until asked for (or while a filter is on),
+  // so the first screen shows the list instead of filter rows.
+  var showFilters by rememberSaveable { mutableStateOf(false) }
+  val filtersOpen = showFilters || filters.isAnyActive
 
   val availableCategories = remember(filters.type, state.monthTransactions) {
     val standard = filters.type?.let { FinanceCategories.categoriesFor(it) }
@@ -123,7 +130,11 @@ internal fun LedgerFilterBar(
       OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).testTag("ledger_search_input"),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 14.dp)
+          .semantics { contentDescription = "내역 검색" }
+          .testTag("ledger_search_input"),
         placeholder = {
           Text(
             "메모, 카테고리, 계좌, 금액 검색",
@@ -137,9 +148,18 @@ internal fun LedgerFilterBar(
           Icon(Icons.Default.Search, contentDescription = null, tint = if (query.isNotEmpty()) TossBlue else Gray500)
         },
         trailingIcon = {
-          if (query.isNotEmpty()) {
-            IconButton(onClick = { onQueryChange("") }, modifier = Modifier.testTag("clear_search_query_button")) {
-              Icon(Icons.Default.Clear, contentDescription = "검색어 지우기", tint = Gray600)
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            if (query.isNotEmpty()) {
+              IconButton(onClick = { onQueryChange("") }, modifier = Modifier.testTag("clear_search_query_button")) {
+                Icon(Icons.Default.Clear, contentDescription = "검색어 지우기", tint = Gray600)
+              }
+            }
+            IconButton(onClick = { showFilters = !filtersOpen }, modifier = Modifier.testTag("ledger_filters_toggle")) {
+              Icon(
+                Icons.Default.Tune,
+                contentDescription = if (filtersOpen) "조건 접기" else "조건으로 찾기",
+                tint = if (filtersOpen) TossBlue else Gray700
+              )
             }
           }
         },
@@ -153,6 +173,7 @@ internal fun LedgerFilterBar(
         )
       )
 
+      if (filtersOpen) {
       Spacer(Modifier.height(4.dp))
 
       // 2. Type
@@ -320,6 +341,8 @@ internal fun LedgerFilterBar(
             }
           }
         }
+      }
+
       }
 
       // 5. Summary + reset while a filter is active

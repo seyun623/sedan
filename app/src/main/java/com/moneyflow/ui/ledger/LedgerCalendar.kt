@@ -74,7 +74,7 @@ internal fun LedgerCalendar(
 ) {
   val selectedBg = TossBlueContainer
   val textPrimary = Gray900
-  val textSecondary = Gray600
+  val textSecondary = com.moneyflow.ui.theme.Gray700
   // Leading blank cells: DayOfWeek.value is 1 (Mon)..7 (Sun); Sunday-first grid -> value % 7.
   val cells: List<Int?> = remember(month) {
     val lead = month.atDay(1).dayOfWeek.value % 7
@@ -91,8 +91,8 @@ internal fun LedgerCalendar(
             d,
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
             color = when (i) { 0 -> AccentRed; 6 -> TossBlue; else -> textSecondary }
           )
         }
@@ -117,7 +117,7 @@ internal fun LedgerCalendar(
               Box(
                 modifier = Modifier
                   .weight(1f)
-                  .heightIn(min = 56.dp)
+                  .heightIn(min = 64.dp)
                   .clip(RoundedCornerShape(10.dp))
                   .background(if (isSelected) selectedBg else Color.Transparent)
                   .then(
@@ -134,33 +134,41 @@ internal fun LedgerCalendar(
                 contentAlignment = Alignment.TopCenter
               ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                  // Day number: secondary weight/color; the amount is the bold part of the cell.
                   Text(
                     day.toString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
                     color = when {
                       isSelected -> TossBlue
                       col == 0 -> AccentRed
-                      else -> textPrimary
+                      else -> textSecondary
                     }
                   )
                   if (expense > 0) {
                     Text(
-                      "-${compactAmount(expense)}",
-                      fontSize = 9.sp,
-                      lineHeight = 11.sp,
-                      color = AccentRed,
+                      compactAmount(expense),
+                      fontSize = 14.sp,
+                      lineHeight = 18.sp,
+                      fontWeight = FontWeight.Bold,
+                      letterSpacing = (-0.4).sp,
+                      color = textPrimary,
                       maxLines = 1,
+                      softWrap = false,
                       overflow = TextOverflow.Clip
                     )
                   }
                   if (income > 0) {
                     Text(
                       "+${compactAmount(income)}",
-                      fontSize = 9.sp,
-                      lineHeight = 11.sp,
-                      color = AccentGreen,
+                      fontSize = 14.sp,
+                      lineHeight = 18.sp,
+                      fontWeight = FontWeight.Bold,
+                      letterSpacing = (-0.4).sp,
+                      color = com.moneyflow.ui.theme.AccentGreenText,
                       maxLines = 1,
+                      softWrap = false,
                       overflow = TextOverflow.Clip
                     )
                   }

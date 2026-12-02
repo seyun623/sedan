@@ -56,6 +56,16 @@ import com.moneyflow.data.model.TransactionType
 import com.moneyflow.ui.common.EmptyState
 import com.moneyflow.ui.common.MonthSwitcher
 import com.moneyflow.ui.common.TransactionRow
+import com.moneyflow.ui.common.formatManWon
+import com.moneyflow.ui.theme.AccentGreenText
+import com.moneyflow.ui.theme.Gray700
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import com.moneyflow.ui.theme.AccentGreen
 import com.moneyflow.ui.theme.AccentRed
 import com.moneyflow.ui.theme.CardSurface
@@ -186,7 +196,7 @@ fun LedgerScreen(
         }
         else -> groupedByDay.forEach { (date, dayTxs) ->
           item(key = "day_$date", contentType = "dayHeader") {
-            DayHeader(dayTxs)
+            DayHeader(date, today, dayTxs)
           }
           items(dayTxs, key = { it.id }, contentType = { "tx" }) { tx ->
             SwipeToDeleteRow(
@@ -211,65 +221,79 @@ private fun LedgerHeader(
   onExportCsv: () -> Unit,
   onBack: (() -> Unit)? = null
 ) {
+  var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
   Surface(color = CardSurface, modifier = Modifier.fillMaxWidth()) {
-    Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 12.dp)) {
+    Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)) {
       Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
           IconButton(onClick = onBack, modifier = Modifier.testTag("ledger_back")) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = Gray900)
           }
         }
-        MonthSwitcher(
-          label = state.monthLabel,
-          onPrevious = onPrevMonth,
-          onNext = onNextMonth,
-          showToday = !state.isCurrentMonth,
-          onToday = onCurrentMonth,
-          modifier = Modifier.weight(1f)
+        Text(
+          "가계부",
+          fontSize = 18.sp,
+          lineHeight = 26.sp,
+          fontWeight = FontWeight.Bold,
+          color = Gray900,
+          modifier = Modifier.weight(1f).padding(start = if (onBack == null) 8.dp else 0.dp).semantics { heading() }
         )
         IconButton(onClick = onToggleCalendar, modifier = Modifier.testTag("toggle_calendar_button")) {
           Icon(
             imageVector = if (state.filters.isCalendarView) Icons.AutoMirrored.Filled.FormatListBulleted else Icons.Default.CalendarMonth,
             contentDescription = if (state.filters.isCalendarView) "목록으로 보기" else "달력으로 보기",
-            tint = com.moneyflow.ui.theme.TossBlueText
+            tint = Gray900
           )
         }
         IconButton(onClick = onExportCsv, modifier = Modifier.testTag("ledger_export_csv_button")) {
-          Icon(Icons.Default.FileDownload, contentDescription = "CSV로 내보내기", tint = com.moneyflow.ui.theme.TossBlueText)
+          Icon(Icons.Default.FileDownload, contentDescription = "CSV로 내보내기", tint = Gray900)
         }
       }
+      MonthSwitcher(
+        label = state.monthLabel,
+        onPrevious = onPrevMonth,
+        onNext = onNextMonth,
+        showToday = !state.isCurrentMonth,
+        onToday = onCurrentMonth,
+        modifier = Modifier.fillMaxWidth()
+      )
 
-      // Month income / expense (unfiltered)
-      Row(
+      // Month income / expense (unfiltered): one 64dp row, tap to see the details.
+      val left = state.monthlyIncome - state.monthlyExpense
+      Column(
         modifier = Modifier
           .fillMaxWidth()
           .padding(horizontal = 8.dp)
-          .background(Gray100, RoundedCornerShape(14.dp))
-          .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
+          .clip(RoundedCornerShape(14.dp))
+          .background(Gray100)
+          .clickable(onClickLabel = if (expanded) "요약 접기" else "요약 펼치기") { expanded = !expanded }
+          .padding(horizontal = 16.dp)
+          .testTag("ledger_summary")
       ) {
-        Column(Modifier.weight(1f)) {
-          Text("총 수입", style = MaterialTheme.typography.labelSmall, color = Gray600)
-          Text(
-            "+${Formatters.formatCurrency(state.monthlyIncome)}",
-            style = MaterialTheme.typography.titleMedium,
-            color = AccentGreen,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+          SummaryCell("수입", formatManWon(state.monthlyIncome), Modifier.weight(1f))
+          SummaryCell("지출", formatManWon(state.monthlyExpense), Modifier.weight(1f))
+          SummaryCell("남은 돈", formatManWon(left), Modifier.weight(1f), emphasize = left >= 0)
+          Icon(
+            if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+            contentDescription = null,
+            tint = Gray700
           )
         }
-        Box(Modifier.width(1.dp).height(28.dp).background(Gray200))
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-          Text("총 지출", style = MaterialTheme.typography.labelSmall, color = Gray600)
-          Text(
-            "-${Formatters.formatCurrency(state.monthlyExpense)}",
-            style = MaterialTheme.typography.titleMedium,
-            color = AccentRed,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-          )
+        if (expanded) {
+          Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DetailLine("총 수입", "+${Formatters.formatCurrency(state.monthlyIncome)}", AccentGreenText)
+            DetailLine("총 지출", "−${Formatters.formatCurrency(state.monthlyExpense)}", Gray900)
+            DetailLine("남은 돈", (if (left < 0) "−" else "") + Formatters.formatCurrency(kotlin.math.abs(left)), Gray900)
+            if (state.monthlyIncome > 0) {
+              Text(
+                "지출이 수입의 ${state.monthlyExpense * 100 / state.monthlyIncome}%예요",
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = Gray700
+              )
+            }
+          }
         }
       }
     }
@@ -277,40 +301,65 @@ private fun LedgerHeader(
 }
 
 @Composable
-private fun DayHeader(dayTxs: List<TransactionEntity>) {
+private fun SummaryCell(label: String, value: String, modifier: Modifier = Modifier, emphasize: Boolean = false) {
+  Column(modifier) {
+    Text(label, fontSize = 14.sp, lineHeight = 20.sp, color = Gray700, maxLines = 1)
+    Text(
+      value,
+      fontSize = 16.sp,
+      lineHeight = 24.sp,
+      fontWeight = FontWeight.Bold,
+      color = if (emphasize) com.moneyflow.ui.theme.TossBlueText else Gray900,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis
+    )
+  }
+}
+
+@Composable
+private fun DetailLine(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
+  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Text(label, fontSize = 14.sp, lineHeight = 20.sp, color = Gray700, modifier = Modifier.weight(1f))
+    Text(value, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+  }
+}
+
+/** "20일 오늘 · 금요일" / "19일 어제 · 목요일" / "17일 화요일". */
+internal fun dayHeaderLabel(date: LocalDate, today: LocalDate): String {
+  val dow = date.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.KOREAN)
+  val rel = when (date) {
+    today -> "오늘 · "
+    today.minusDays(1) -> "어제 · "
+    else -> ""
+  }
+  val day = if (date.year == today.year && date.month == today.month) "${date.dayOfMonth}일" else "${date.monthValue}월 ${date.dayOfMonth}일"
+  return "$day $rel$dow"
+}
+
+@Composable
+private fun DayHeader(date: LocalDate, today: LocalDate, dayTxs: List<TransactionEntity>) {
   val dayExpense = dayTxs.sumOf { it.spending }.coerceAtLeast(0)
   val dayIncome = dayTxs.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
   Row(
-    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 2.dp),
+    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
     verticalAlignment = Alignment.CenterVertically
   ) {
     Text(
-      Formatters.formatDayHeader(dayTxs.first().timestamp),
-      style = MaterialTheme.typography.titleSmall,
-      fontWeight = FontWeight.Bold,
-      color = Gray900,
+      dayHeaderLabel(date, today),
+      fontSize = 14.sp,
+      lineHeight = 20.sp,
+      fontWeight = FontWeight.SemiBold,
+      color = Gray700,
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
       modifier = Modifier.weight(1f)
     )
     if (dayIncome > 0) {
-      Text(
-        "+${Formatters.formatCurrency(dayIncome)}",
-        style = MaterialTheme.typography.bodySmall,
-        color = AccentGreen,
-        fontWeight = FontWeight.Bold,
-        maxLines = 1
-      )
+      Text("+${Formatters.formatCurrency(dayIncome)}", fontSize = 14.sp, color = AccentGreenText, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
     if (dayIncome > 0 && dayExpense > 0) Spacer(Modifier.width(8.dp))
     if (dayExpense > 0) {
-      Text(
-        "-${Formatters.formatCurrency(dayExpense)}",
-        style = MaterialTheme.typography.bodySmall,
-        color = AccentRed,
-        fontWeight = FontWeight.Bold,
-        maxLines = 1
-      )
+      Text("−${Formatters.formatCurrency(dayExpense)}", fontSize = 14.sp, color = Gray700, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
   }
 }

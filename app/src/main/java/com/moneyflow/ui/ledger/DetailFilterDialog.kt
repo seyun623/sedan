@@ -1,5 +1,9 @@
 package com.moneyflow.ui.ledger
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -48,7 +52,19 @@ internal fun DetailFilterDialog(
   var saveName by rememberSaveable { mutableStateOf("") }
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("상세 필터", fontWeight = FontWeight.Bold) },
+    title = {
+      Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(
+          "상세 필터",
+          fontWeight = FontWeight.Bold,
+          modifier = Modifier.weight(1f).semantics { heading() }
+        )
+        androidx.compose.material3.IconButton(onClick = onDismiss, modifier = Modifier.testTag("detail_filter_close")) {
+          androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Close, contentDescription = "닫기")
+        }
+      }
+    },
+    modifier = Modifier.semantics { paneTitle = "상세 필터" },
     text = {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("금액", fontWeight = FontWeight.SemiBold)
@@ -81,7 +97,7 @@ internal fun DetailFilterDialog(
             onApply(min.toLongOrNull(), max.toLongOrNull(), accounts.toSet(), tags.toSet())
             onSave(saveName)
             onDismiss()
-          }) { Text("저장") }
+          }, modifier = Modifier.heightIn(min = 48.dp)) { Text("저장") }
         }
         if (state.savedFilters.isNotEmpty()) {
           FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -89,7 +105,7 @@ internal fun DetailFilterDialog(
               InputChip(
                 selected = false, onClick = { }, label = { Text("★ ${s.name}") },
                 trailingIcon = {
-                  androidx.compose.material3.IconButton(onClick = { onDeleteSaved(s) }, modifier = Modifier.size(32.dp)) {
+                  androidx.compose.material3.IconButton(onClick = { onDeleteSaved(s) }, modifier = Modifier.size(48.dp)) {
                     androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Close, contentDescription = "'${s.name}' 저장된 필터 지우기", modifier = Modifier.size(16.dp))
                   }
                 }
@@ -104,10 +120,10 @@ internal fun DetailFilterDialog(
       }
     },
     confirmButton = {
-      TextButton(onClick = { onApply(min.toLongOrNull(), max.toLongOrNull(), accounts.toSet(), tags.toSet()); onDismiss() }, modifier = Modifier.testTag("detail_filter_apply")) {
+      TextButton(onClick = { onApply(min.toLongOrNull(), max.toLongOrNull(), accounts.toSet(), tags.toSet()); onDismiss() }, modifier = Modifier.heightIn(min = 48.dp).testTag("detail_filter_apply")) {
         Text("적용", fontWeight = FontWeight.Bold)
       }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("취소") } }
+    dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("취소") } }
   )
 }

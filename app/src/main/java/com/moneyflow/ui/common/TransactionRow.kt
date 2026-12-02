@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.moneyflow.data.model.FinanceCategories
 import com.moneyflow.data.model.TransactionEntity
 import com.moneyflow.data.model.TransactionType
@@ -34,6 +36,7 @@ import com.moneyflow.ui.theme.AccentRed
 import com.moneyflow.ui.theme.Gray100
 import com.moneyflow.ui.theme.Gray400
 import com.moneyflow.ui.theme.Gray600
+import com.moneyflow.ui.theme.Gray700
 import com.moneyflow.ui.theme.Gray900
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.util.Formatters
@@ -53,41 +56,44 @@ fun TransactionRow(
 ) {
   val catColor = Color(FinanceCategories.getColorForCategory(transaction.category))
   val title = transaction.memo.ifBlank { transaction.category }
+  // One line under the title: "신한카드 · 카페·간식" (transfers: "A → B").
   val subtitle = when (transaction.type) {
     TransactionType.TRANSFER -> buildString {
       append(transaction.accountName)
       transaction.toAccountName?.let { append(" → ").append(it) }
     }
-    else -> "${transaction.accountName} · ${transaction.paymentMethod}"
-  }
+    else -> listOf(transaction.accountName, transaction.category).filter { it.isNotBlank() }.joinToString(" · ")
+  }.let { if (showDate) "${Formatters.formatFullDate(transaction.timestamp)} · $it" else it }
   val amountText = when (transaction.type) {
-    TransactionType.EXPENSE -> "-${Formatters.formatCurrency(transaction.amount)}"
+    TransactionType.EXPENSE -> "−${Formatters.formatCurrency(transaction.amount)}"
     TransactionType.INCOME -> "+${Formatters.formatCurrency(transaction.amount)}"
     TransactionType.TRANSFER -> Formatters.formatCurrency(transaction.amount)
     TransactionType.REFUND -> "+${Formatters.formatCurrency(transaction.amount)} 환불"
   }
+  // Red is kept for "예산 넘음" only; spending amounts are plain dark text.
   val amountColor = when (transaction.type) {
-    TransactionType.EXPENSE -> com.moneyflow.ui.theme.AccentRedText
+    TransactionType.EXPENSE -> Gray900
     TransactionType.INCOME, TransactionType.REFUND -> com.moneyflow.ui.theme.AccentGreenText
-    TransactionType.TRANSFER -> TossBlue
+    TransactionType.TRANSFER -> Gray700
   }
 
   Row(
     modifier = modifier
       .fillMaxWidth()
+      .heightIn(min = 64.dp)
       .clip(RoundedCornerShape(12.dp))
-      .clickable(role = Role.Button, onClickLabel = "내역 수정", onClick = onClick)
-      .padding(horizontal = 12.dp, vertical = 12.dp)
+      .clickable(role = Role.Button, onClickLabel = "내역 보기", onClick = onClick)
+      .padding(horizontal = 12.dp, vertical = 10.dp)
       .testTag("tx_item_${transaction.id}"),
     verticalAlignment = Alignment.CenterVertically
   ) {
     Box(
-      modifier = Modifier.size(42.dp).clip(CircleShape).background(catColor.copy(alpha = 0.15f)),
+      modifier = Modifier.size(40.dp).clip(CircleShape).background(catColor.copy(alpha = 0.15f)),
       contentAlignment = Alignment.Center
     ) {
       Icon(
         imageVector = CategoryIconHelper.getIconForCategory(transaction.category),
-        contentDescription = transaction.category,
+        contentDescription = null,
         tint = catColor,
         modifier = Modifier.size(20.dp)
       )
@@ -97,7 +103,8 @@ fun TransactionRow(
       Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
           text = title,
-          style = MaterialTheme.typography.bodyLarge,
+          fontSize = 16.sp,
+          lineHeight = 24.sp,
           fontWeight = FontWeight.SemiBold,
           color = Gray900,
           maxLines = 1,
@@ -107,25 +114,17 @@ fun TransactionRow(
         if (transaction.isExcludedFromBudget) Badge("예산제외")
         if (transaction.source.isAutoCaptured) Badge("자동")
       }
-      Spacer(Modifier.height(2.dp))
       Text(
-        text = "${transaction.category} · $subtitle",
-        style = MaterialTheme.typography.bodySmall,
-        color = Gray600,
+        text = subtitle,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        color = Gray700,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
       )
     }
     Spacer(Modifier.width(8.dp))
-    Column(horizontalAlignment = Alignment.End) {
-      Text(amountText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = amountColor, maxLines = 1)
-      Text(
-        text = if (showDate) Formatters.formatFullDate(transaction.timestamp) else Formatters.formatTime(transaction.timestamp),
-        style = MaterialTheme.typography.labelSmall,
-        color = com.moneyflow.ui.theme.Gray600,
-        maxLines = 1
-      )
-    }
+    Text(amountText, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = amountColor, maxLines = 1)
   }
 }
 
@@ -134,5 +133,5 @@ private fun Badge(text: String) {
   Spacer(Modifier.width(6.dp))
   Box(
     Modifier.clip(RoundedCornerShape(6.dp)).background(Gray100).padding(horizontal = 6.dp, vertical = 2.dp)
-  ) { Text(text, style = MaterialTheme.typography.labelSmall, color = Gray600, maxLines = 1) }
+  ) { Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = Gray700, maxLines = 1) }
 }
