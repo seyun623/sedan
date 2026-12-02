@@ -6,6 +6,7 @@ import com.moneyflow.data.model.AccountEntity
 import com.moneyflow.data.model.AccountType
 import com.moneyflow.data.model.SavingGoalEntity
 import com.moneyflow.data.model.TransactionEntity
+import com.moneyflow.data.model.spending
 import com.moneyflow.data.repository.BudgetRepository
 import com.moneyflow.data.repository.LedgerRepository
 import com.moneyflow.data.repository.MonthBudget
@@ -62,9 +63,61 @@ data class HomeUiState(
   /** 포인트 모아보기 (2.20): saved point balances of existing card accounts. */
   val cardPoints: Map<Long, com.moneyflow.domain.card.CardPoint> = emptyMap(),
   /** 시작하기 checklist (empty when finished or closed). */
-  val startSteps: List<com.moneyflow.domain.StartStep> = emptyList()
+  val startSteps: List<com.moneyflow.domain.StartStep> = emptyList(),
+  /** 3.4 살림 점수 (null while loading). */
+  val score: com.moneyflow.domain.HouseholdScoreResult? = null,
+  /** Change vs last month's final score, null without last-month records. */
+  val scoreDelta: Int? = null,
+  val scoreHidden: Boolean = false,
+  val emergencyAccountIds: Set<Long> = emptySet(),
+  /** Spending last month up to the same day, null when last month had none. */
+  val lastMonthSameDayExpense: Long? = null,
+  /** Remaining budget ÷ days left (today included), 0 without a budget. */
+  val dailyAllowance: Long = 0,
+  /** 오늘 챙길 것: only what is due within 7 days. */
+  val upcoming: List<UpcomingItem> = emptyList(),
+  /** Spending in the last 7 days and the 7 days before. */
+  val weekExpense: Long = 0,
+  val prevWeekExpense: Long = 0,
+  val hasTransactions: Boolean = false,
+  /** "처음 할 일" for a user with no records yet. */
+  val firstSteps: List<com.moneyflow.domain.StartStep> = emptyList()
 ) {
   val hasNoAccounts: Boolean get() = !isLoading && accounts.isEmpty()
+  val isNewUser: Boolean get() = !isLoading && accounts.isNotEmpty() && !hasTransactions
+}
+
+/** A payment due soon (card bill or 고정 거래). */
+data class UpcomingItem(val title: String, val date: java.time.LocalDate, val amount: Long, val daysLeft: Int)
+
+/** Items due from today through today + 7 days, soonest first (pure, testable). */
+internal fun upcomingWithin7Days(
+  today: java.time.LocalDate,
+  accounts: List<AccountEntity>,
+  recurring: List<com.moneyflow.data.model.RecurringTransactionEntity>
+): List<UpcomingItem> {
+  fun nextDate(day: Int): java.time.LocalDate {
+    val thisMonth = YearMonth.from(today)
+    val d = thisMonth.atDay(day.coerceIn(1, thisMonth.lengthOfMonth()))
+    if (!d.isBefore(today)) return d
+    val next = thisMonth.plusMonths(1)
+    return next.atDay(day.coerceIn(1, next.lengthOfMonth()))
+  }
+  val month = com.moneyflow.domain.MonthKeys.of(YearMonth.from(today))
+  val cards = accounts.filter { it.isDebt && it.paymentDay > 0 && it.balance > 0 }.map { a ->
+    val d = nextDate(a.paymentDay)
+    UpcomingItem("${a.name} 결제", d, a.balance, java.time.temporal.ChronoUnit.DAYS.between(today, d).toInt())
+  }
+  val fixed = recurring.filter { it.isActive && it.type == com.moneyflow.data.model.TransactionType.EXPENSE }.mapNotNull { r ->
+    var d = nextDate(r.dayOfMonth)
+    // Already recorded this month → the next one is next month.
+    if (YearMonth.from(d) == YearMonth.from(today) && r.lastExecutedMonth == month) {
+      val next = YearMonth.from(today).plusMonths(1)
+      d = next.atDay(r.dayOfMonth.coerceIn(1, next.lengthOfMonth()))
+    }
+    UpcomingItem(r.title, d, r.amount, java.time.temporal.ChronoUnit.DAYS.between(today, d).toInt())
+  }
+  return (cards + fixed).filter { it.daysLeft in 0..7 }.sortedBy { it.date }
 }
 
 @HiltViewModel
@@ -76,30 +129,41 @@ class HomeViewModel @Inject constructor(
   private val seeder: SampleDataSeeder,
   private val stats: MonthlyStatsCalculator,
   private val messages: UserMessageBus,
-  private val clock: AppClock
+  private val clock: AppClock,
+  private val recurring: com.moneyflow.data.repository.RecurringRepository
 ) : ViewModel() {
 
 
   @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
   val uiState: StateFlow<HomeUiState> = clock.todayFlow()
-    .map { java.time.YearMonth.from(it) }
     .distinctUntilChanged()
-    .flatMapLatest { month -> state(month) }
+    .flatMapLatest { today -> state(today) }
     .flowOn(kotlinx.coroutines.Dispatchers.Default)
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-  private fun state(month: java.time.YearMonth) = combine(
+  private fun state(today: java.time.LocalDate) = YearMonth.from(today).let { month -> combine(
     ledger.accounts,
     ledger.transactions,
     ledger.goals,
     combine(budgets.observeBudget(month), settings.settings) { b, st -> budgets.withCarry(b, st.budgetCarryOver, clock.zone) },
-    combine(settings.settings, cards.statuses, cards.guide) { s, c, g -> Triple(s, c, g) }
-  ) { accounts, txs, goals, budget, (s, cardStatuses, cardGuide) ->
+    combine(settings.settings, cards.statuses, cards.guide, recurring.items) { s, c, g, r -> Extras(s, c, g, r) }
+  ) { accounts, txs, goals, budget, (s, cardStatuses, cardGuide, recurringItems) ->
     val assets = accounts.filter { !it.isDebt }.sumOf { it.balance }
     val debts = accounts.filter { it.isDebt }.sumOf { it.balance }
     val monthTxs = stats.inMonth(txs, month)
     val budgetExpense = stats.budgetExpense(monthTxs)
     val trends = stats.monthlyTrends(txs, month, month)
+    val zone = clock.zone
+    val score = com.moneyflow.domain.HouseholdScore.compute(today, month, txs, accounts, budget.total, s.emergencyAccountIds, zone)
+    val prevMonth = month.minusMonths(1)
+    val hasPrevRecords = stats.inMonth(txs, prevMonth).isNotEmpty()
+    val prevScore = if (hasPrevRecords) com.moneyflow.domain.HouseholdScore.compute(today, prevMonth, txs, accounts, budget.total, s.emergencyAccountIds, zone) else null
+    fun dateOf(t: TransactionEntity) = java.time.Instant.ofEpochMilli(t.timestamp).atZone(zone).toLocalDate()
+    val prevSameDay = stats.inMonth(txs, prevMonth).filter { dateOf(it).dayOfMonth <= today.dayOfMonth }
+    val daysLeft = month.lengthOfMonth() - today.dayOfMonth + 1
+    val past = txs.filter { !dateOf(it).isAfter(today) }
+    fun spentBetween(from: java.time.LocalDate, to: java.time.LocalDate) =
+      past.filter { val d = dateOf(it); !d.isBefore(from) && !d.isAfter(to) }.sumOf { it.spending }.coerceAtLeast(0)
     HomeUiState(
       isLoading = false,
       accounts = accounts,
@@ -131,8 +195,38 @@ class HomeViewModel @Inject constructor(
         familyOn = s.familySyncEnabled,
         backupOn = s.autoBackupEnabled || s.lastBackupAt > 0
       ).takeIf { com.moneyflow.domain.StartGuide.visible(it, s.startGuideDismissed, s.startGuideForced) }.orEmpty(),
-      cardPoints = s.cardPoints.filterKeys { id -> accounts.any { it.id == id } }.filterValues { it.amount > 0 }
+      cardPoints = s.cardPoints.filterKeys { id -> accounts.any { it.id == id } }.filterValues { it.amount > 0 },
+      score = score,
+      scoreDelta = prevScore?.let { score.total - it.total },
+      scoreHidden = s.homeScoreHidden,
+      emergencyAccountIds = s.emergencyAccountIds,
+      lastMonthSameDayExpense = if (hasPrevRecords) stats.budgetExpense(prevSameDay) else null,
+      dailyAllowance = if (budget.total > 0 && daysLeft > 0) ((budget.total - budgetExpense).coerceAtLeast(0) / daysLeft) else 0,
+      upcoming = upcomingWithin7Days(today, accounts, recurringItems),
+      weekExpense = spentBetween(today.minusDays(6), today),
+      prevWeekExpense = spentBetween(today.minusDays(13), today.minusDays(7)),
+      hasTransactions = txs.isNotEmpty(),
+      firstSteps = listOf(
+        com.moneyflow.domain.StartStep("first", "첫 내역 적기", "직접 적거나 영수증을 찍어요", txs.isNotEmpty()),
+        com.moneyflow.domain.StartStep("capture", "결제 자동 기록 켜기", "무엇을 읽는지 보고 하나씩 켜요", txs.any { it.source.isAutoCaptured }),
+        com.moneyflow.domain.StartStep("budget", "한 달 예산 정하기", "정하면 남은 돈을 매일 알려 드려요", budget.isSet),
+        com.moneyflow.domain.StartStep("family", "가족 초대하기", "가족과 함께 쓰면 생활비를 같이 봐요", s.familySyncEnabled)
+      )
     )
+  } }
+
+  private data class Extras(
+    val s: com.moneyflow.data.repository.AppSettings,
+    val statuses: List<com.moneyflow.domain.card.CardStatus>,
+    val guide: List<com.moneyflow.domain.card.CardGuideRow>,
+    val recurring: List<com.moneyflow.data.model.RecurringTransactionEntity>
+  )
+
+  fun setScoreHidden(hidden: Boolean) = viewModelScope.launch { settings.setHomeScoreHidden(hidden) }
+
+  fun toggleEmergencyAccount(id: Long) = viewModelScope.launch {
+    val now = uiState.value.emergencyAccountIds
+    settings.setEmergencyAccounts(if (id in now) now - id else now + id)
   }
 
   fun dismissStartGuide() = viewModelScope.launch { settings.setStartGuideDismissed() }

@@ -71,6 +71,7 @@ fun HomeScreen(
   var showTransfer by rememberSaveable { mutableStateOf(false) }
   var transferFromId by rememberSaveable { mutableStateOf<Long?>(null) }
   var lockTipDismissed by rememberSaveable { mutableStateOf(false) }
+  var showScore by rememberSaveable { mutableStateOf(false) }
 
   val groups = remember(state.accounts) { groupAccounts(state.accounts) }
 
@@ -122,7 +123,28 @@ fun HomeScreen(
       return@LazyColumn
     }
 
-    if (state.startSteps.isNotEmpty()) {
+    if (state.isNewUser) {
+      item(key = "summary") { HomeSummaryCard(state, onOpenBudget = onNavigateToBudget) }
+      item(key = "first_steps") {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          FirstStepsCard(state.firstSteps) { id -> if (id == "first") onAddTransaction() else onOpenStartStep(id) }
+        }
+      }
+    } else {
+      item(key = "summary") { HomeSummaryCard(state, onOpenBudget = onNavigateToBudget) }
+      state.score?.let { score ->
+        item(key = "score") {
+          if (state.scoreHidden) HiddenScoreRow(onOpen = { showScore = true })
+          else HomeScoreCard(score, state.scoreDelta, onOpen = { showScore = true })
+        }
+      }
+      if (state.upcoming.isNotEmpty()) {
+        item(key = "upcoming") { UpcomingCard(state.upcoming, onOpenBudget = onNavigateToBudget) }
+      }
+      item(key = "weekly") { WeeklyRow(state.weekExpense, state.prevWeekExpense, onOpen = onNavigateToAnalytics) }
+    }
+
+    if (state.startSteps.isNotEmpty() && !state.isNewUser) {
       item(key = "start_guide") {
         StartGuideCard(state.startSteps, onOpen = onOpenStartStep, onClose = viewModel::dismissStartGuide)
       }
@@ -132,14 +154,6 @@ fun HomeScreen(
       TotalAssetsCard(
         state = state,
         onTransfer = { transferFromId = null; showTransfer = true }
-      )
-    }
-
-    item(key = "spending") {
-      SpendingSummaryCard(
-        state = state,
-        onNavigateToAnalytics = onNavigateToAnalytics,
-        onNavigateToBudget = onNavigateToBudget
       )
     }
 
@@ -184,8 +198,8 @@ fun HomeScreen(
         verticalAlignment = Alignment.CenterVertically
       ) {
         Text(
-          "최근 거래",
-          style = MaterialTheme.typography.titleMedium,
+          "최근 내역",
+          style = MaterialTheme.typography.titleLarge,
           fontWeight = FontWeight.Bold,
           color = Gray900,
           modifier = Modifier.weight(1f)
@@ -217,6 +231,20 @@ fun HomeScreen(
     }
   }
 
+  val score = state.score
+  if (showScore && score != null) {
+    ScoreSheet(
+      score = score,
+      delta = state.scoreDelta,
+      hidden = state.scoreHidden,
+      accounts = state.accounts,
+      emergencyIds = state.emergencyAccountIds,
+      onHiddenChange = viewModel::setScoreHidden,
+      onToggleEmergency = { viewModel.toggleEmergencyAccount(it) },
+      onDismiss = { showScore = false }
+    )
+  }
+
   if (showAddAccount) {
     AccountFormDialog(
       initial = null,
@@ -242,9 +270,9 @@ fun HomeScreen(
 private fun HomeHeader(onAddAccount: () -> Unit, onOpenSettings: () -> Unit) {
   Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     Text(
-      "내 자산",
-      style = MaterialTheme.typography.headlineSmall,
-      fontWeight = FontWeight.ExtraBold,
+      "머니플로우",
+      style = MaterialTheme.typography.titleLarge,
+      fontWeight = FontWeight.Bold,
       color = Gray900,
       modifier = Modifier.weight(1f).padding(start = 4.dp),
       maxLines = 1,

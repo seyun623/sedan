@@ -99,6 +99,10 @@ data class AppSettings(
   val startGuideDismissed: Boolean = false,
   /** Shown again on request even when every step is done (until closed). */
   val startGuideForced: Boolean = false,
+  /** 3.4: hide the 살림 점수 card on home. */
+  val homeScoreHidden: Boolean = false,
+  /** 3.4: accounts counted as 비상금 for the 살림 점수 (empty = not entered). */
+  val emergencyAccountIds: Set<Long> = emptySet(),
   /** Split installment purchases (auto-captured / imported) into monthly parts. */
   val splitInstallments: Boolean = false,
   /** Google Drive bot (service account) key, encrypted with the Keystore. */
@@ -215,6 +219,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val WEEKLY_REPORT = booleanPreferencesKey("weekly_report")
     val START_GUIDE_DISMISSED = booleanPreferencesKey("start_guide_dismissed")
     val START_GUIDE_FORCE = booleanPreferencesKey("start_guide_force")
+    val HOME_SCORE_HIDDEN = booleanPreferencesKey("home_score_hidden")
+    val EMERGENCY_ACCOUNTS = stringPreferencesKey("emergency_account_ids")
     val DEVICE_LOCK_FINGERPRINT = booleanPreferencesKey("device_lock_fingerprint")
     val AI_BACKUP = booleanPreferencesKey("ai_backup")
     val VISION_KEY = stringPreferencesKey("vision_key_enc")
@@ -315,6 +321,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       weeklyReportEnabled = p[Keys.WEEKLY_REPORT] ?: false,
       startGuideDismissed = p[Keys.START_GUIDE_DISMISSED] ?: false,
       startGuideForced = p[Keys.START_GUIDE_FORCE] ?: false,
+      homeScoreHidden = p[Keys.HOME_SCORE_HIDDEN] ?: false,
+      emergencyAccountIds = p[Keys.EMERGENCY_ACCOUNTS].orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }.toSet(),
       widgetShowAmountsWhenLocked = p[Keys.WIDGET_SHOW_LOCKED] ?: false,
       splitInstallments = p[Keys.SPLIT_INSTALLMENTS] ?: false,
       cardSavedPages = com.moneyflow.domain.cardimport.SavedPages.decode(p[Keys.CARD_SAVED_PAGES]),
@@ -665,6 +673,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
   }
   suspend fun setStartGuideDismissed() = store.edit { it[Keys.START_GUIDE_DISMISSED] = true; it[Keys.START_GUIDE_FORCE] = false }
   suspend fun setDeviceLockFingerprint(on: Boolean) = store.edit { it[Keys.DEVICE_LOCK_FINGERPRINT] = on }
+  suspend fun setHomeScoreHidden(hidden: Boolean) = store.edit { it[Keys.HOME_SCORE_HIDDEN] = hidden }
+  suspend fun setEmergencyAccounts(ids: Set<Long>) = store.edit { it[Keys.EMERGENCY_ACCOUNTS] = ids.sorted().joinToString(",") }
   suspend fun resetStartGuide() = store.edit { it[Keys.START_GUIDE_DISMISSED] = false; it[Keys.START_GUIDE_FORCE] = true }
   suspend fun setWeeklyReport(enabled: Boolean) = store.edit { it[Keys.WEEKLY_REPORT] = enabled }
   suspend fun setWidgetShowAmountsWhenLocked(enabled: Boolean) = store.edit { it[Keys.WIDGET_SHOW_LOCKED] = enabled }

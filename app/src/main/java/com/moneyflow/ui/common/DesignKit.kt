@@ -281,7 +281,9 @@ fun formatManWon(amount: Long): String {
   val man = a / 10_000.0
   return sign + when {
     a >= 10_000_000 -> "%,d".format(Math.round(man)) + "만원"
-    man == Math.floor(man) -> "%,d".format(man.toLong()) + "만원"
-    else -> "%.1f".format(Math.floor(man * 10) / 10) + "만원"
+    else -> {
+      val oneDecimal = Math.floor(man * 10) / 10
+      if (oneDecimal == Math.floor(oneDecimal)) "%,d".format(oneDecimal.toLong()) + "만원" else "%.1f".format(oneDecimal) + "만원"
+    }
   }
 }

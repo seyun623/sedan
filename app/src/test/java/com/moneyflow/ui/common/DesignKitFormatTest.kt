@@ -17,5 +17,6 @@ class DesignKitFormatTest {
     assertEquals("345만원", formatManWon(3_450_000))
     assertEquals("1,986만원", formatManWon(19_860_000))
     assertEquals("−71.5만원", formatManWon(-715_700))
+    assertEquals("10만원", formatManWon(100_350))
   }
 }

@@ -172,7 +172,7 @@ fun MoneyFlowNavHost(
             when (step) {
               "capture" -> navController.navigate(Routes.AUTO_CAPTURE)
               "budget" -> navController.navigate(Routes.BUDGET)
-              "family" -> navController.navigate(Routes.DRIVE)
+              "family" -> openTab(TopLevelTab.FAMILY)
               "backup" -> navController.navigate(Routes.BACKUP)
               else -> {}
             }
