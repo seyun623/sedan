@@ -52,6 +52,28 @@ data class WidgetContent(
       if (hidden || budgetTotal <= 0) return null
       return ((budgetTotal - left) * 100 / budgetTotal).toInt().coerceIn(0, 100)
     }
+  /** 3.4 기본형 제목: 남은 예산 / 예산 넘음 / (예산 없을 때) N월에 쓴 돈. */
+  val headlineLabel: String
+    get() = when {
+      hidden -> "머니플로우"
+      remainingBudget == null -> "${monthLabel}에 쓴 돈"
+      remainingBudget >= 0 -> "남은 예산"
+      else -> "예산 넘음"
+    }
+  val headlineText: String
+    get() = when {
+      hidden -> "앱 잠금 중"
+      remainingBudget == null -> Formatters.formatCurrency(month)
+      else -> Formatters.formatCurrency(kotlin.math.abs(remainingBudget))
+    }
+  val isOverBudget: Boolean get() = !hidden && (remainingBudget ?: 0) < 0
+  /** 예산이 없을 때 한 줄 안내, 그 밖에는 "200만원 중 N% 사용". */
+  val headlineSub: String
+    get() = when {
+      hidden -> "눌러서 열기"
+      remainingBudget == null -> "예산을 정하면 남은 돈이 보여요"
+      else -> "${Formatters.formatCurrency(budgetTotal)} 중 ${budgetPercent ?: 0}% 사용"
+    }
   val categoriesText: String
     get() = if (hidden) "" else topCategories.joinToString("\n") { (c, a) -> "$c  ${Formatters.formatCurrency(a)}" }
   val todayText: String get() = if (hidden) "앱 잠금 중" else Formatters.formatCurrency(today)
@@ -185,11 +207,15 @@ object SpendingWidget {
     }
     return RemoteViews(context.packageName, R.layout.widget_spending).apply {
       setTextViewText(R.id.widget_today, c.todayText)
-      setTextViewText(R.id.widget_month, c.monthText)
+      setTextViewText(R.id.widget_headline_label, c.headlineLabel)
+      setTextViewText(R.id.widget_headline, c.headlineText)
+      setTextColor(R.id.widget_headline, context.getColor(if (c.isOverBudget) R.color.widget_expense else R.color.widget_text))
+      setTextViewText(R.id.widget_month, c.headlineSub)
       setTextViewText(R.id.widget_budget, c.budgetText)
+      setViewVisibility(R.id.widget_budget, android.view.View.GONE)
       val large = size == WidgetSize.LARGE
       val percent = c.budgetPercent
-      setViewVisibility(R.id.widget_budget_bar, if (large && percent != null) android.view.View.VISIBLE else android.view.View.GONE)
+      setViewVisibility(R.id.widget_budget_bar, if (percent != null) android.view.View.VISIBLE else android.view.View.GONE)
       percent?.let { setProgressBar(R.id.widget_budget_bar, 100, it, false) }
       setViewVisibility(R.id.widget_categories, if (large && c.categoriesText.isNotEmpty()) android.view.View.VISIBLE else android.view.View.GONE)
       setTextViewText(R.id.widget_categories, c.categoriesText)

@@ -129,7 +129,14 @@ fun AutoCaptureSettingsScreen(
   var sampleText by rememberSaveable { mutableStateOf("") }
   var result by remember { mutableStateOf<ParseResult?>(null) }
 
-  SettingsScaffold(title = "결제 알림 자동 등록", onBack = onBack) {
+  SettingsScaffold(title = "결제 자동 기록", onBack = onBack) {
+    CaptureStartGuide(
+      notificationOn = settings.notificationCaptureEnabled,
+      notificationGranted = notificationAccess,
+      smsOn = settings.smsCaptureEnabled,
+      smsGranted = smsGranted,
+      entries = logEntries
+    )
     // Explanation
     Column(
       Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardSurface).padding(12.dp)

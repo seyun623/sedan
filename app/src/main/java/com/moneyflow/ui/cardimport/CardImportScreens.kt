@@ -12,6 +12,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -663,9 +669,15 @@ private fun openCardApp(context: android.content.Context, names: List<String>): 
 fun CardImportPreviewScreen(
   onBack: () -> Unit,
   onDone: () -> Unit,
+  onOpenLedger: () -> Unit = onDone,
+  onHome: () -> Unit = onDone,
   viewModel: CardImportPreviewViewModel = hiltViewModel()
 ) {
   val s by viewModel.state.collectAsStateWithLifecycle()
+  s.completed?.let { done ->
+    ImportCompleteView(done, onOpenLedger = onOpenLedger, onHome = onHome)
+    return
+  }
   var accountMenu by remember { mutableStateOf(false) }
 
   LaunchedEffect(viewModel) { viewModel.done.collect { onDone() } }
@@ -683,10 +695,12 @@ fun CardImportPreviewScreen(
     },
     bottomBar = {
       Surface(color = CardSurface, shadowElevation = 6.dp) {
+       Column {
+        if (s.selected.isNotEmpty()) ImportSummary(s)
         Button(
           onClick = viewModel::import,
           enabled = s.canImport,
-          modifier = Modifier.fillMaxWidth().padding(12.dp).height(52.dp).testTag("card_import_button"),
+          modifier = Modifier.fillMaxWidth().padding(12.dp).height(56.dp).testTag("card_import_button"),
           colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
           shape = RoundedCornerShape(14.dp)
         ) {
@@ -694,8 +708,9 @@ fun CardImportPreviewScreen(
             s.selected.size.takeIf { it > 0 }?.let { "내역 ${it}건" },
             s.selectedBenefits.size.takeIf { it > 0 }?.let { "혜택 ${it}개" }
           ).joinToString(" · ")
-          Text(if (label.isEmpty()) "실적만 저장" else "$label 추가", fontWeight = FontWeight.Bold)
+          Text(if (label.isEmpty()) "실적만 저장" else "$label 가져오기", fontWeight = FontWeight.Bold)
         }
+       }
       }
     }
   ) { padding ->
@@ -869,7 +884,7 @@ fun CardImportPreviewScreen(
                   add(row.category)
                   item.cardName?.let { add(it) }
                   item.installmentMonths?.let { add("할부 ${it}개월") }
-                  if (row.isDuplicate) add("이미 있음")
+                  if (row.isDuplicate) add("중복 의심")
                   if (row.cancelledInStatement) add("같은 명세서에서 취소됨")
                   if (item.isCancel) add("취소 → 원래 결제 삭제")
                   if (item.isIncome) add("입금")
@@ -881,12 +896,13 @@ fun CardImportPreviewScreen(
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis
                 )
+                row.duplicateOf?.let { old -> DuplicateCompare(old, item) }
               }
               Spacer(Modifier.width(8.dp))
               Text(
-                (if (item.isCancel || item.isIncome) "+" else "-") + Formatters.formatCurrency(item.amount),
+                (if (item.isCancel || item.isIncome) "+" else "−") + Formatters.formatCurrency(item.amount),
                 fontWeight = FontWeight.Bold,
-                color = if (item.isCancel || item.isIncome) TossBlue else AccentRed
+                color = if (item.isCancel || item.isIncome) com.moneyflow.ui.theme.AccentGreenText else Gray900
               )
             }
           }
@@ -907,12 +923,93 @@ fun CardImportPreviewScreen(
       }
       item(key = "note") {
         Text(
-          "'이미 있음'은 같은 날 같은 금액의 내역이 이 계좌에 있어서 빼 둔 거예요. 필요하면 직접 선택하세요.",
+          "'중복 의심'은 같은 날(±1일) 같은 금액의 내역이 이 계좌에 이미 있어서 빼 둔 거예요. 위의 비교를 보고 다른 결제면 직접 선택하세요.",
           style = MaterialTheme.typography.bodySmall,
           color = Gray600,
           modifier = Modifier.padding(top = 4.dp, bottom = 80.dp)
         )
       }
     }
+  }
+}
+
+
+/** 중복 의심: 이미 있는 내역과 가져올 내역을 나란히. */
+@Composable
+private fun DuplicateCompare(old: com.moneyflow.data.model.TransactionEntity, item: com.moneyflow.domain.cardimport.StatementItem) {
+  val zone = java.time.ZoneId.systemDefault()
+  val oldTime = java.time.Instant.ofEpochMilli(old.timestamp).atZone(zone)
+  Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Gray100).padding(8.dp)) {
+      Text("이미 있는 내역", style = MaterialTheme.typography.bodySmall, color = Gray600)
+      Text(old.memo.ifBlank { old.category }, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text("${oldTime.monthValue}.${oldTime.dayOfMonth} ${"%02d:%02d".format(oldTime.hour, oldTime.minute)} · ${old.accountName.ifBlank { old.paymentMethod }}",
+        style = MaterialTheme.typography.bodySmall, color = Gray600, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Gray100).padding(8.dp)) {
+      Text("가져올 내역", style = MaterialTheme.typography.bodySmall, color = Gray600)
+      Text(item.merchant, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = 1, overflow = TextOverflow.Ellipsis)
+      Text("${item.date.monthValue}.${item.date.dayOfMonth}${item.time?.let { " $it" } ?: ""}${item.cardName?.let { " · $it" } ?: ""}",
+        style = MaterialTheme.typography.bodySmall, color = Gray600, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+  }
+}
+
+/** 확정 전 요약: 들어갈 곳, 새 내역·취소·환불 건수와 합계. */
+@Composable
+private fun ImportSummary(s: PreviewState) {
+  Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).testTag("import_summary")) {
+    Text("이렇게 넣을게요", fontWeight = FontWeight.Bold, color = Gray900)
+    s.targetName?.let { Text("들어갈 곳 · $it", style = MaterialTheme.typography.bodySmall, color = Gray600) }
+    Text(
+      buildString {
+        append("새 내역 ${s.newCount}건")
+        if (s.refundCount > 0) append(" · 취소·환불·입금 ${s.refundCount}건")
+        if (s.duplicateCount > 0) append(" · 중복 의심 ${s.duplicateCount}건")
+      },
+      style = MaterialTheme.typography.bodySmall, color = Gray600
+    )
+    Text("합계 ${if (s.netTotal < 0) "+" else "−"}${Formatters.formatCurrency(kotlin.math.abs(s.netTotal))}", fontWeight = FontWeight.SemiBold, color = Gray900)
+  }
+}
+
+/** 가져오기 완료: "N건을 가져왔어요". */
+@Composable
+private fun ImportCompleteView(done: ImportDone, onOpenLedger: () -> Unit, onHome: () -> Unit) {
+  Column(
+    Modifier.fillMaxSize().background(CardSurface).padding(24.dp).testTag("import_complete"),
+    verticalArrangement = Arrangement.Center,
+    horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = TossBlue, modifier = Modifier.size(56.dp))
+    Spacer(Modifier.height(16.dp))
+    Text(
+      if (done.added > 0) "${done.added}건을 가져왔어요" else "저장했어요",
+      style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Gray900,
+      modifier = Modifier.semantics { heading() }
+    )
+    Spacer(Modifier.height(6.dp))
+    Text(
+      buildString {
+        append(done.accountName)
+        if (done.cancelled > 0) append(" · 취소 ${done.cancelled}건 반영")
+        if (done.skipped > 0) append(" · ${done.skipped}건 건너뜀")
+      },
+      style = MaterialTheme.typography.bodyMedium, color = Gray600
+    )
+    if (done.extra.isNotBlank()) Text(done.extra, style = MaterialTheme.typography.bodyMedium, color = Gray600, modifier = Modifier.padding(top = 4.dp))
+    Spacer(Modifier.height(32.dp))
+    Button(
+      onClick = onOpenLedger,
+      modifier = Modifier.fillMaxWidth().height(56.dp).testTag("import_open_ledger"),
+      colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
+      shape = RoundedCornerShape(16.dp)
+    ) { Text("가져온 내역 보기", fontWeight = FontWeight.Bold) }
+    Spacer(Modifier.height(8.dp))
+    androidx.compose.material3.OutlinedButton(
+      onClick = onHome,
+      modifier = Modifier.fillMaxWidth().height(56.dp).testTag("import_home"),
+      shape = RoundedCornerShape(16.dp)
+    ) { Text("홈으로", fontWeight = FontWeight.Bold, color = Gray900) }
   }
 }

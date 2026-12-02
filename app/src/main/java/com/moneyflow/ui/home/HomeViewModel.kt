@@ -81,7 +81,9 @@ data class HomeUiState(
   val prevWeekExpense: Long = 0,
   val hasTransactions: Boolean = false,
   /** "처음 할 일" for a user with no records yet. */
-  val firstSteps: List<com.moneyflow.domain.StartStep> = emptyList()
+  val firstSteps: List<com.moneyflow.domain.StartStep> = emptyList(),
+  /** 3.4 질문형 시작하기를 마쳤는지 (true while loading so it never flashes). */
+  val onboardingDone: Boolean = true
 ) {
   val hasNoAccounts: Boolean get() = !isLoading && accounts.isEmpty()
   val isNewUser: Boolean get() = !isLoading && accounts.isNotEmpty() && !hasTransactions
@@ -199,6 +201,7 @@ class HomeViewModel @Inject constructor(
       score = score,
       scoreDelta = prevScore?.let { score.total - it.total },
       scoreHidden = s.homeScoreHidden,
+      onboardingDone = s.onboardingDone,
       emergencyAccountIds = s.emergencyAccountIds,
       lastMonthSameDayExpense = if (hasPrevRecords) stats.budgetExpense(prevSameDay) else null,
       dailyAllowance = if (budget.total > 0 && daysLeft > 0) ((budget.total - budgetExpense).coerceAtLeast(0) / daysLeft) else 0,
@@ -254,6 +257,13 @@ class HomeViewModel @Inject constructor(
     runCatching { ledger.transfer(from, to, amount, memo) }
       .onSuccess { messages.show("${to.name}(으)로 ${Formatters.formatCurrency(amount)} 이체를 기록했어요.") }
       .onFailure { messages.show(it.message ?: "이체를 기록하지 못했어요.") }
+  }
+
+  /** 시작하기 마침: 함께 쓰는 사람과 (고른 경우) 이번 달 예산을 저장. */
+  fun finishOnboarding(mode: com.moneyflow.data.repository.HouseholdMode, monthlyBudget: Long?) = viewModelScope.launch {
+    settings.setHouseholdMode(mode)
+    if (monthlyBudget != null && monthlyBudget > 0) budgets.saveBudget(clock.currentMonth(), monthlyBudget, emptyMap())
+    settings.setOnboardingDone()
   }
 
   fun loadSampleData() = viewModelScope.launch {

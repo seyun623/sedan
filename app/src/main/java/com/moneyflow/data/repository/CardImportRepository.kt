@@ -25,7 +25,9 @@ data class ImportRow(
   /** A transaction with the same amount on the same day (±1) already exists in the account. */
   val isDuplicate: Boolean,
   /** Bought and cancelled within the same statement: neither needs recording. */
-  val cancelledInStatement: Boolean = false
+  val cancelledInStatement: Boolean = false,
+  /** The existing record that looks the same ("중복 의심"), shown side by side. Not stored. */
+  val duplicateOf: TransactionEntity? = null
 ) {
   val selectedByDefault: Boolean get() = !isDuplicate && !item.isCancel && !cancelledInStatement
 }
@@ -94,7 +96,8 @@ class CardImportRepository @Inject constructor(
       ImportRow(
         item, if (item.isIncome) incomeCategoryFor(item.merchant) else categoryFor(item.merchant),
         isDuplicate = match != null && !item.isCancel,
-        cancelledInStatement = index in paired
+        cancelledInStatement = index in paired,
+        duplicateOf = match?.takeIf { !item.isCancel }
       )
     }
   }

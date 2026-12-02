@@ -292,7 +292,12 @@ fun MoneyFlowNavHost(
       }
       composable(Routes.CARD_PREVIEW) {
         // After importing, go back to the card site to read another month if needed.
-        CardImportPreviewScreen(onBack = { navController.popBackStack() }, onDone = { navController.popBackStack() })
+        CardImportPreviewScreen(
+          onBack = { navController.popBackStack() },
+          onDone = { navController.popBackStack() },
+          onOpenLedger = { openTab(TopLevelTab.LEDGER) },
+          onHome = { openTab(TopLevelTab.HOME) }
+        )
       }
       composable(Routes.RELEASE_HISTORY) {
         com.moneyflow.ui.whatsnew.ReleaseHistoryScreen(onBack = { navController.popBackStack() }, currentVersion = com.moneyflow.BuildConfig.VERSION_NAME)

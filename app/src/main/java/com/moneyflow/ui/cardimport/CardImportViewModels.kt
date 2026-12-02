@@ -400,6 +400,9 @@ class CardBrowserViewModel @Inject constructor(
   }
 }
 
+/** 가져오기를 마친 결과. */
+data class ImportDone(val added: Int, val cancelled: Int, val skipped: Int, val accountName: String, val extra: String)
+
 data class PreviewState(
   val site: CardSite? = null,
   val extraction: StatementExtraction? = null,
@@ -419,8 +422,19 @@ data class PreviewState(
   /** "삼성카드": the card company has no account yet; one can be made on import. */
   val newAccountName: String? = null,
   /** Import into a new account named [newAccountName] (made when importing). */
-  val createNew: Boolean = false
+  val createNew: Boolean = false,
+  /** Set when the import finished: the screen shows "N건을 가져왔어요". */
+  val completed: ImportDone? = null
 ) {
+  private val picked: List<ImportRow> get() = rows.filterIndexed { i, _ -> i in selected }
+  /** 확정 전 요약: 새 내역(결제·입금) 건수. */
+  val newCount: Int get() = picked.count { !it.item.isCancel && !it.item.isIncome }
+  /** 취소·환불·입금 건수. */
+  val refundCount: Int get() = picked.count { it.item.isCancel || it.item.isIncome }
+  /** 나간 돈 − 돌아온 돈. */
+  val netTotal: Long get() = picked.sumOf { if (it.item.isCancel || it.item.isIncome) -it.item.amount else it.item.amount }
+  val duplicateCount: Int get() = rows.count { it.isDuplicate }
+  val targetName: String? get() = account?.name ?: newAccountName?.takeIf { createNew }?.let { "새 카드 계좌 '$it'" }
   val canImport: Boolean get() = !busy && (account != null || createNew) &&
     (selected.isNotEmpty() || selectedBenefits.isNotEmpty() || (savePerformance && extraction?.performance?.isNotEmpty() == true) ||
       (saveBill && extraction?.bill != null) || (savePoints && extraction?.points != null))
@@ -567,17 +581,16 @@ class CardImportPreviewViewModel @Inject constructor(
       return@launch
     }
     session.clear()
-    messages.show(buildString {
-      if (s.selected.isNotEmpty()) append("${account.name}에 ${result.added}건을 추가했어요.")
-      if (result.cancelled > 0) append(" 취소 ${result.cancelled}건을 반영했어요.")
-      if (result.skipped > 0) append(" ${result.skipped}건은 건너뛰었어요.")
-      benefitResult?.let { append(" ${benefitMessage(it)}") }
+    val extra = buildString {
+      benefitResult?.let { append(benefitMessage(it)) }
       bill?.let { append(" 결제 예정 금액 ${com.moneyflow.util.Formatters.formatCurrency(it.amount)}을 저장했어요.") }
       points?.let { append(" ${it.label} ${"%,d".format(it.amount)}을 저장했어요.") }
-      if (isEmpty()) append("실적을 저장했어요.")
-    }.trim())
-    _state.value = _state.value.copy(busy = false)
-    _done.send(Unit)
+      if (s.selected.isEmpty() && isEmpty()) append("실적을 저장했어요.")
+    }.trim()
+    _state.value = _state.value.copy(
+      busy = false,
+      completed = ImportDone(result.added, result.cancelled, result.skipped, account.name, extra)
+    )
   }
 }
 

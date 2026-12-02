@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:text="오늘 지출"
             android:textColor="@color/widget_sub"
-            android:textSize="11sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/widget_today"
@@ -36,13 +36,13 @@
     <TextView
         android:id="@+id/widget_add"
         android:layout_width="wrap_content"
-        android:layout_height="28dp"
+        android:layout_height="40dp"
         android:background="@drawable/widget_button"
         android:gravity="center"
         android:paddingStart="10dp"
         android:paddingEnd="10dp"
         android:text="+ 기록"
         android:textColor="#FFFFFFFF"
-        android:textSize="12sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
 </LinearLayout>

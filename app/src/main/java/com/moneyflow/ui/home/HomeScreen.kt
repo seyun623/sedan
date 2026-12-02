@@ -99,6 +99,16 @@ fun HomeScreen(
       }
     }
 
+    if (state.hasNoAccounts && !state.onboardingDone) {
+      item(key = "onboarding_flow") {
+        OnboardingFlow(
+          onFinish = { mode, budget -> viewModel.finishOnboarding(mode, budget) },
+          onOpenFamilyShare = { onOpenStartStep("family") }
+        )
+      }
+      return@LazyColumn
+    }
+
     if (state.hasNoAccounts) {
       item(key = "onboarding") {
         Surface(shape = RoundedCornerShape(24.dp), color = CardSurface) {

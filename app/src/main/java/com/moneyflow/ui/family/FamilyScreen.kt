@@ -198,12 +198,7 @@ fun FamilyScreen(
     )
     summary?.let { s -> FamilySummary(s, onEditBudget = { editBudget = true }) }
 
-    if (members.isNotEmpty()) summary?.let { s ->
-      FamilySettleSection(
-        month, s.sharedPaid, appSettings?.settledTransfers.orEmpty(),
-        onDone = { key, done -> viewModel.setSettled(key, done) }
-      )
-    }
+    // 3.4: #공동 반반 정산은 쓰지 않기로 해서 화면에서 뺐어요 (기록·메모 태그는 그대로).
 
     if (members.isNotEmpty()) SettingsSection("함께 모으는 목표") {
       if (sharedGoals.isEmpty()) {
@@ -389,62 +384,3 @@ private fun SharedGoalRow(g: com.moneyflow.data.repository.SharedGoal) {
   }
 }
 
-/** 가족 정산: spending tagged #공동 split equally, with who sends whom how much. */
-@Composable
-private fun FamilySettleSection(month: YearMonth, sharedPaid: List<Pair<String, Long>>, settled: Set<String>, onDone: (String, Boolean) -> Unit) {
-  val monthLabel = Formatters.formatMonth(month)
-  val settlement = remember(sharedPaid) { com.moneyflow.domain.family.FamilySettlement.settle(sharedPaid) }
-  val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-  var copied by remember { mutableStateOf(false) }
-  SettingsSection("가족 정산") {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("family_settle")) {
-      if (settlement.isEmpty) {
-        Text(
-          "같이 쓴 돈의 메모에 #공동 을 붙이면 (예: '장보기 #공동'), 가족 수대로 똑같이 나눠 누가 누구에게 얼마를 보내면 되는지 알려 드려요. #같이, #더치 도 돼요.",
-          style = MaterialTheme.typography.bodySmall, color = Gray600
-        )
-        return@Column
-      }
-      Text(
-        "같이 쓴 돈 ${Formatters.formatCurrency(settlement.total)} · 1인당 ${Formatters.formatCurrency(settlement.share)}",
-        fontWeight = FontWeight.SemiBold, color = Gray900
-      )
-      settlement.paid.forEach { (name, amount) ->
-        Text("$name 낸 돈 ${Formatters.formatCurrency(amount)}", style = MaterialTheme.typography.bodySmall, color = Gray600)
-      }
-      if (settlement.transfers.isEmpty()) {
-        Text("주고받을 돈이 없어요.", color = AccentGreen, modifier = Modifier.padding(top = 6.dp))
-      }
-      settlement.transfers.forEachIndexed { i, t ->
-        val key = com.moneyflow.domain.family.FamilySettlement.doneKey(month, t)
-        val done = key in settled
-        Row(
-          verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-          modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-            .toggleable(value = done, role = androidx.compose.ui.semantics.Role.Checkbox) { onDone(key, it) }
-            .testTag("family_settle_done_$i")
-        ) {
-          Text(
-            (if (done) "✅ " else "") + "${t.from} → ${t.to}  ${Formatters.formatCurrency(t.amount)}",
-            fontWeight = FontWeight.Bold, color = if (done) Gray600 else TossBlue, modifier = Modifier.weight(1f)
-          )
-          androidx.compose.material3.Checkbox(checked = done, onCheckedChange = null)
-          Text("보냈어요", style = MaterialTheme.typography.labelSmall, color = Gray600)
-        }
-      }
-      if (settlement.transfers.isNotEmpty() && settlement.transfers.all { com.moneyflow.domain.family.FamilySettlement.doneKey(month, it) in settled }) {
-        Text("이번 달 정산을 마쳤어요.", color = AccentGreen, modifier = Modifier.padding(top = 4.dp))
-      }
-      androidx.compose.material3.TextButton(
-        onClick = {
-          clipboard.setText(androidx.compose.ui.text.AnnotatedString(
-            com.moneyflow.domain.family.FamilySettlement.message(monthLabel, settlement, Formatters::formatCurrency)
-          ))
-          copied = true
-        },
-        modifier = Modifier.testTag("family_settle_copy")
-      ) { Text(if (copied) "복사했어요. 가족 대화방에 붙여 넣으세요" else "정산 내용 복사") }
-      Text("#공동 태그를 붙인 지출만 나눠요. 가족 기록은 마지막 합산 시점까지예요.", style = MaterialTheme.typography.labelSmall, color = Gray600)
-    }
-  }
-}
