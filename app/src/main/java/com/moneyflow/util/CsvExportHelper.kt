@@ -44,7 +44,7 @@ object CsvExportHelper {
           writer.write("\uFEFF")
 
           // CSV Header
-          writer.write("일시,구분,카테고리,내용(메모),금액(원),출금계좌,입금계좌,결제수단,예산제외여부\n")
+          writer.write("일시,구분,카테고리,내용(메모),금액(원),출금계좌,입금계좌,결제수단,예산제외여부,누구돈,무슨거래,함께한사람\n")
 
           // Rows
           transactions.forEach { tx ->
@@ -63,7 +63,10 @@ object CsvExportHelper {
             val methodStr = escapeCsv(tx.paymentMethod)
             val budgetExcludedStr = if (tx.isExcludedFromBudget) "Y" else "N"
 
-            writer.write("$dateStr,$typeStr,$categoryStr,$memoStr,$amountStr,$accountStr,$toAccountStr,$methodStr,$budgetExcludedStr\n")
+            val ownerStr = tx.owner.label
+            val dealStr = tx.dealKind.label
+            val peopleStr = escapeCsv(tx.splitPeople ?: "")
+            writer.write("$dateStr,$typeStr,$categoryStr,$memoStr,$amountStr,$accountStr,$toAccountStr,$methodStr,$budgetExcludedStr,$ownerStr,$dealStr,$peopleStr\n")
           }
           writer.flush()
         }

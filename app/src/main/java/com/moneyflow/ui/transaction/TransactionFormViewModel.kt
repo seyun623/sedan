@@ -76,6 +76,19 @@ class TransactionFormViewModel @Inject constructor(
   val events = _events.receiveAsFlow()
 
   /** AI suggestion is available (turned on with an API key in Settings → AI 설정). */
+  /** 혼자/가족/부부: decides whether "누구 돈" is shown. */
+  val householdMode: StateFlow<com.moneyflow.data.repository.HouseholdMode> = settings.settings
+    .map { it.effectiveHouseholdMode }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.moneyflow.data.repository.HouseholdMode.SOLO)
+
+  private val _recentPeople = MutableStateFlow<List<String>>(emptyList())
+  /** Names used before for 더치페이. */
+  val recentPeople: StateFlow<List<String>> = _recentPeople.asStateFlow()
+
+  init {
+    viewModelScope.launch { _recentPeople.value = runCatching { ledger.recentSplitPeople() }.getOrDefault(emptyList()) }
+  }
+
   val aiReady: StateFlow<Boolean> = settings.settings.map { it.isAiReady }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
@@ -122,9 +135,17 @@ class TransactionFormViewModel @Inject constructor(
     paymentMethod: String,
     isExcludedFromBudget: Boolean,
     keepOpen: Boolean = false,
-    installmentMonths: Int = 0
+    installmentMonths: Int = 0,
+    owner: com.moneyflow.data.model.MoneyOwner = com.moneyflow.data.model.MoneyOwner.SHARED,
+    dealKind: com.moneyflow.data.model.DealKind = com.moneyflow.data.model.DealKind.NORMAL,
+    splitPeople: List<String> = emptyList(),
+    headCount: Int = 0
   ) = viewModelScope.launch {
+    val deal = if (type == TransactionType.EXPENSE) dealKind else com.moneyflow.data.model.DealKind.NORMAL
     val error = when {
+      deal == com.moneyflow.data.model.DealKind.DUTCH -> dutchError(deal, headCount, splitPeople)
+      else -> null
+    } ?: when {
       amount <= 0 -> "금액을 입력해 주세요."
       accountId <= 0 -> "계좌를 선택해 주세요."
       type == TransactionType.TRANSFER && toAccountId == null && !allowsNoReceiver(type) -> "받는 계좌를 선택해 주세요."
@@ -143,7 +164,10 @@ class TransactionFormViewModel @Inject constructor(
       timestamp = timestamp,
       memo = memo.trim().ifBlank { category },
       paymentMethod = paymentMethod,
-      isExcludedFromBudget = isExcludedFromBudget
+      isExcludedFromBudget = isExcludedFromBudget,
+      owner = owner,
+      dealKind = deal,
+      splitPeople = if (deal == com.moneyflow.data.model.DealKind.DUTCH) joinPeople(splitPeople) else null
     )
     if (isEditMode) {
       val original = _editing.value
@@ -197,7 +221,7 @@ class TransactionFormViewModel @Inject constructor(
     val removed = ledger.deleteTransaction(tx)
     if (removed != null) {
       messages.show(
-        UserMessage("'${removed.memo}' 내역을 삭제했어요.", "실행 취소") { ledger.restoreTransaction(removed) }
+        UserMessage("'${removed.memo}' 내역을 휴지통으로 옮겼어요.", "실행 취소") { ledger.restoreTransaction(removed) }
       )
     }
     _events.send(FormEvent.Closed)

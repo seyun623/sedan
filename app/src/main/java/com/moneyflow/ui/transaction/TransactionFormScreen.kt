@@ -102,6 +102,7 @@ private const val AI_TYPING_DEBOUNCE_MS = 800L
 @Composable
 fun TransactionFormScreen(
   onClose: () -> Unit,
+  onOpenFamilyShare: () -> Unit = {},
   viewModel: TransactionFormViewModel = hiltViewModel()
 ) {
   val accounts by viewModel.accounts.collectAsStateWithLifecycle()
@@ -112,6 +113,8 @@ fun TransactionFormScreen(
   val showAi by viewModel.aiReady.collectAsStateWithLifecycle()
   val cardStatuses by viewModel.cardStatuses.collectAsStateWithLifecycle()
   val recentTags by viewModel.recentTags.collectAsStateWithLifecycle()
+  val householdMode by viewModel.householdMode.collectAsStateWithLifecycle()
+  val recentPeople by viewModel.recentPeople.collectAsStateWithLifecycle()
   val isEditMode = viewModel.isEditMode
   val zone = remember { com.moneyflow.domain.APP_ZONE }
 
@@ -137,6 +140,12 @@ fun TransactionFormScreen(
   var showPaymentSheet by rememberSaveable { mutableStateOf(false) }
   var showCategorySheet by rememberSaveable { mutableStateOf(false) }
   /** Fields filled from a receipt photo get a small "영수증에서 채움" mark until edited. */
+  var ownerName by rememberSaveable { mutableStateOf(com.moneyflow.data.model.MoneyOwner.SHARED.name) }
+  var dealName by rememberSaveable { mutableStateOf(com.moneyflow.data.model.DealKind.NORMAL.name) }
+  var peopleText by rememberSaveable { mutableStateOf("") }
+  var headCount by rememberSaveable { mutableStateOf(1) }
+  val owner = com.moneyflow.data.model.MoneyOwner.valueOf(ownerName)
+  val dealKind = com.moneyflow.data.model.DealKind.valueOf(dealName)
   var receiptAmount by rememberSaveable { mutableStateOf(false) }
   var receiptMemo by rememberSaveable { mutableStateOf(false) }
   var saving by remember { mutableStateOf(false) }
@@ -165,6 +174,10 @@ fun TransactionFormScreen(
     timestamp = tx.timestamp
     paymentMethod = tx.paymentMethod
     excludeFromBudget = tx.isExcludedFromBudget
+    ownerName = tx.owner.name
+    dealName = tx.dealKind.name
+    peopleText = tx.splitPeople.orEmpty()
+    headCount = tx.splitPeopleList.size.coerceAtLeast(1)
     prefilled = true
   }
 
@@ -241,6 +254,7 @@ fun TransactionFormScreen(
       tx.type != type || tx.amount.toString() != amount || tx.category != category ||
         tx.accountId != accountId || tx.timestamp != timestamp || tx.memo != memo ||
         tx.paymentMethod != paymentMethod || tx.isExcludedFromBudget != excludeFromBudget ||
+        tx.owner != owner || tx.dealKind != dealKind || tx.splitPeople.orEmpty() != peopleText ||
         (type == TransactionType.TRANSFER && !keepWithoutReceiver && (tx.toAccountId ?: 0L) != toAccountId)
       )
   } else {
@@ -269,7 +283,11 @@ fun TransactionFormScreen(
       paymentMethod = paymentMethod,
       isExcludedFromBudget = type.isSpending && excludeFromBudget,
       keepOpen = keepOpen,
-      installmentMonths = if (type == TransactionType.EXPENSE && !isEditMode) installmentMonths else 0
+      installmentMonths = if (type == TransactionType.EXPENSE && !isEditMode) installmentMonths else 0,
+      owner = if (householdMode == com.moneyflow.data.repository.HouseholdMode.SOLO) (editing?.owner ?: com.moneyflow.data.model.MoneyOwner.SHARED) else owner,
+      dealKind = dealKind,
+      splitPeople = peopleOf(peopleText),
+      headCount = headCount
     )
   }
 
@@ -598,6 +616,22 @@ fun TransactionFormScreen(
               Spacer(Modifier.height(8.dp))
               ExcludeFromBudgetRow(checked = excludeFromBudget, onCheckedChange = { excludeFromBudget = it })
             }
+          }
+          if (type != TransactionType.TRANSFER) {
+            MoneyKindCard(
+              mode = householdMode,
+              showDeal = type == TransactionType.EXPENSE,
+              owner = owner,
+              onOwner = { ownerName = it.name },
+              dealKind = dealKind,
+              onDealKind = { dealName = it.name },
+              headCount = headCount,
+              onHeadCount = { n -> headCount = n; peopleText = joinPeople(peopleOf(peopleText).take(n)) },
+              people = peopleOf(peopleText),
+              onPeople = { peopleText = joinPeople(it) },
+              recentNames = recentPeople,
+              onOpenScope = onOpenFamilyShare
+            )
           }
           Spacer(Modifier.height(8.dp))
         }

@@ -54,30 +54,30 @@ interface AccountDao {
 
 @Dao
 interface TransactionDao {
-  @Query("SELECT * FROM transactions ORDER BY timestamp DESC, id DESC")
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL ORDER BY timestamp DESC, id DESC")
   fun observeAll(): Flow<List<TransactionEntity>>
 
-  @Query("SELECT * FROM transactions WHERE timestamp BETWEEN :start AND :end ORDER BY timestamp DESC, id DESC")
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND timestamp BETWEEN :start AND :end ORDER BY timestamp DESC, id DESC")
   fun observeBetween(start: Long, end: Long): Flow<List<TransactionEntity>>
 
-  @Query("SELECT * FROM transactions ORDER BY timestamp DESC, id DESC LIMIT :limit")
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL ORDER BY timestamp DESC, id DESC LIMIT :limit")
   fun observeRecent(limit: Int): Flow<List<TransactionEntity>>
 
-  @Query("SELECT * FROM transactions WHERE accountId = :accountId OR toAccountId = :accountId ORDER BY timestamp DESC, id DESC")
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND (accountId = :accountId OR toAccountId = :accountId) ORDER BY timestamp DESC, id DESC")
   fun observeByAccount(accountId: Long): Flow<List<TransactionEntity>>
 
-  @Query("SELECT * FROM transactions WHERE timestamp BETWEEN :start AND :end ORDER BY timestamp DESC, id DESC")
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND timestamp BETWEEN :start AND :end ORDER BY timestamp DESC, id DESC")
   suspend fun getBetween(start: Long, end: Long): List<TransactionEntity>
 
   /** Parts of a split installment purchase (dedupKey = group or group#n). */
-  @Query("SELECT * FROM transactions WHERE dedupKey = :group OR dedupKey LIKE :group || '#%' ORDER BY timestamp")
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND (dedupKey = :group OR dedupKey LIKE :group || '#%') ORDER BY timestamp")
   suspend fun getInstallmentGroup(group: String): List<TransactionEntity>
 
   /** Category change only (no balance effect). */
   @Query("UPDATE transactions SET category = :category WHERE id IN (:ids)")
   suspend fun setCategory(ids: List<Long>, category: String)
 
-  @Query("SELECT MIN(timestamp) FROM transactions")
+  @Query("SELECT MIN(timestamp) FROM transactions WHERE deletedAt IS NULL")
   suspend fun earliestTimestamp(): Long?
 
   @Query("SELECT * FROM transactions WHERE id = :id")
@@ -105,19 +105,20 @@ interface TransactionDao {
     WHERE type = :type AND amount = :amount
       AND timestamp BETWEEN :from AND :to
       AND source IN ('NOTIFICATION', 'SMS')
+      AND deletedAt IS NULL
     """
   )
   suspend fun findAutoCapturedNear(type: TransactionType, amount: Long, from: Long, to: Long): List<TransactionEntity>
 
   /** Existing transactions of an account in a time range (duplicate check for card imports). */
-  @Query("SELECT * FROM transactions WHERE accountId = :accountId AND timestamp BETWEEN :from AND :to")
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND accountId = :accountId AND timestamp BETWEEN :from AND :to")
   suspend fun getForAccountBetween(accountId: Long, from: Long, to: Long): List<TransactionEntity>
 
   /** Original purchase candidates for a cancellation (most recent first). */
   @Query(
     """
     SELECT * FROM transactions
-    WHERE type = 'EXPENSE' AND amount = :amount AND timestamp BETWEEN :from AND :to
+    WHERE type = 'EXPENSE' AND amount = :amount AND timestamp BETWEEN :from AND :to AND deletedAt IS NULL
     ORDER BY timestamp DESC
     """
   )
@@ -130,7 +131,7 @@ interface TransactionDao {
   @Query(
     """
     SELECT category FROM transactions
-    WHERE type = :type AND (memo = :merchant OR memo LIKE :merchant || ' (%' OR memo LIKE :merchant || ' · %')
+    WHERE deletedAt IS NULL AND type = :type AND (memo = :merchant OR memo LIKE :merchant || ' (%' OR memo LIKE :merchant || ' · %')
     ORDER BY timestamp DESC, id DESC LIMIT 1
     """
   )
@@ -151,8 +152,22 @@ interface TransactionDao {
   @Query("UPDATE transactions SET toAccountName = :name WHERE toAccountId = :accountId")
   suspend fun renameToAccount(accountId: Long, name: String)
 
-  @Query("SELECT COUNT(*) FROM transactions")
+  @Query("SELECT COUNT(*) FROM transactions WHERE deletedAt IS NULL")
   suspend fun count(): Int
+
+  // ---- 휴지통 ----
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC, id DESC")
+  fun observeDeleted(): Flow<List<TransactionEntity>>
+
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NOT NULL AND deletedAt < :cutoff")
+  suspend fun getDeletedBefore(cutoff: Long): List<TransactionEntity>
+
+  @Query("DELETE FROM transactions WHERE deletedAt IS NOT NULL AND deletedAt < :cutoff")
+  suspend fun purgeDeletedBefore(cutoff: Long): Int
+
+  /** Recent names used for 더치페이 (newest first). */
+  @Query("SELECT splitPeople FROM transactions WHERE splitPeople IS NOT NULL AND splitPeople != '' ORDER BY timestamp DESC LIMIT 30")
+  suspend fun recentSplitPeople(): List<String>
 }
 
 @Dao

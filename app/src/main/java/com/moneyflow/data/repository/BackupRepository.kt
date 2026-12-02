@@ -170,7 +170,7 @@ class BackupRepository @Inject constructor(
           createdAt = root.getLong("createdAt"),
           appVersion = root.optString("appVersion"),
           accountCount = accounts.size,
-          transactionCount = transactions.size,
+          transactionCount = transactions.count { it.deletedAt == null },
           goalCount = goals.size,
           recurringCount = recurring.size
         ),
@@ -253,6 +253,8 @@ class BackupRepository @Inject constructor(
     .put("isExcludedFromBudget", t.isExcludedFromBudget).put("source", t.source.name)
     .put("dedupKey", t.dedupKey ?: JSONObject.NULL).put("recurringId", t.recurringId ?: JSONObject.NULL)
     .put("goalId", t.goalId ?: JSONObject.NULL)
+    .put("owner", t.owner.name).put("dealKind", t.dealKind.name)
+    .put("splitPeople", t.splitPeople ?: JSONObject.NULL).put("deletedAt", t.deletedAt ?: JSONObject.NULL)
 
   private fun parseTransaction(o: JSONObject) = TransactionEntity(
     id = o.getLong("id"), type = enumOf(o.getString("type"), TransactionType.EXPENSE),
@@ -262,7 +264,11 @@ class BackupRepository @Inject constructor(
     timestamp = o.getLong("timestamp"), memo = o.optString("memo"), paymentMethod = o.optString("paymentMethod", "체크카드"),
     isExcludedFromBudget = o.optBoolean("isExcludedFromBudget"),
     source = enumOf(o.optString("source", "MANUAL"), TransactionSource.MANUAL),
-    dedupKey = o.optStringOrNull("dedupKey"), recurringId = o.optLongOrNull("recurringId"), goalId = o.optLongOrNull("goalId")
+    dedupKey = o.optStringOrNull("dedupKey"), recurringId = o.optLongOrNull("recurringId"), goalId = o.optLongOrNull("goalId"),
+    // Files from before 3.4.0 have none of these: everything shared, normal, not in the trash.
+    owner = enumOf(o.optString("owner", "SHARED"), com.moneyflow.data.model.MoneyOwner.SHARED),
+    dealKind = enumOf(o.optString("dealKind", "NORMAL"), com.moneyflow.data.model.DealKind.NORMAL),
+    splitPeople = o.optStringOrNull("splitPeople"), deletedAt = o.optLongOrNull("deletedAt")
   )
 
   private fun goalJson(g: SavingGoalEntity) = JSONObject()

@@ -221,7 +221,7 @@ class LedgerViewModel @Inject constructor(
     val removed = ledger.deleteTransaction(tx) ?: return@async false
     messages.show(
       UserMessage(
-        text = "'${removed.memo.ifBlank { removed.category }}' 내역을 삭제했어요.",
+        text = "'${removed.memo.ifBlank { removed.category }}' 내역을 휴지통으로 옮겼어요.",
         actionLabel = "실행 취소",
         onAction = { ledger.restoreTransaction(removed) }
       )

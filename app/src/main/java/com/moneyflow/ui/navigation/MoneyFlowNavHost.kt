@@ -203,7 +203,7 @@ fun MoneyFlowNavHost(
       composable(
         Routes.TRANSACTION,
         arguments = listOf(navArgument(ARG_TRANSACTION_ID) { type = NavType.LongType; defaultValue = 0L })
-      ) { TransactionFormScreen(onClose = { navController.popBackStack() }) }
+      ) { TransactionFormScreen(onClose = { navController.popBackStack() }, onOpenFamilyShare = { navController.navigate(Routes.FAMILY_SHARE) }) }
       composable(Routes.ACCOUNT, arguments = listOf(navArgument(ARG_ACCOUNT_ID) { type = NavType.LongType })) {
         AccountDetailScreen(
           onBack = { navController.popBackStack() },
@@ -225,6 +225,7 @@ fun MoneyFlowNavHost(
           onOpenFamily = { navController.navigate(Routes.FAMILY) },
           onOpenFamilyShare = { navController.navigate(Routes.FAMILY_SHARE) },
           onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+          onOpenTrash = { navController.navigate(Routes.TRASH) },
           onOpenAccounts = { openTab(TopLevelTab.HOME) },
           onOpenDrive = { navController.navigate(Routes.DRIVE) },
           onOpenCleanup = { navController.navigate(Routes.CLEANUP) },
@@ -259,6 +260,7 @@ fun MoneyFlowNavHost(
       composable(Routes.FAMILY_SHARE) {
         com.moneyflow.ui.family.FamilyShareScreen(onBack = { navController.popBackStack() }, onOpenDrive = { navController.navigate(Routes.DRIVE) })
       }
+      composable(Routes.TRASH) { com.moneyflow.ui.settings.TrashScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.PRIVACY) { com.moneyflow.ui.settings.PrivacyScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.DRIVE) { com.moneyflow.ui.settings.DriveSettingsScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.FAMILY) {

@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.moneyflow.data.local.AppDatabase
 import com.moneyflow.data.local.MIGRATION_2_3
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,6 +99,20 @@ class MigrationTest {
     db.query("SELECT paymentDay FROM accounts").use { c -> c.moveToNext(); assertEquals(0, c.getInt(0)) }
   }
 
+  @Test fun migrate8To9_addsDealFieldsAndTrash() {
+    helper.createDatabase(DB9, 8).apply {
+      execSQL("INSERT INTO accounts(id,name,bankName,accountType,accountNumber,balance,colorHex,isFavorite,isDebt,paymentDay) VALUES(1,'통장','은행','BANK','',0,0,0,0,0)")
+      execSQL("INSERT INTO transactions(id,type,amount,category,accountId,accountName,timestamp,memo,paymentMethod,isExcludedFromBudget,source) VALUES(1,'EXPENSE',1000,'식비',1,'통장',0,'점심','체크카드',0,'MANUAL')")
+      close()
+    }
+    val db = helper.runMigrationsAndValidate(DB9, 9, true, com.moneyflow.data.local.MIGRATION_8_9)
+    db.query("SELECT owner, dealKind, splitPeople, deletedAt FROM transactions").use { c ->
+      c.moveToNext()
+      assertEquals("SHARED", c.getString(0)); assertEquals("NORMAL", c.getString(1))
+      assertTrue(c.isNull(2)); assertTrue(c.isNull(3))
+    }
+  }
+
   private companion object {
     const val DB = "migration-test"
     const val DB4 = "migration-test-4"
@@ -106,5 +121,6 @@ class MigrationTest {
     const val DB6 = "migration-test-6"
     const val DB7 = "migration-test-7"
     const val DB8 = "migration-test-8"
+    const val DB9 = "migration-test-9"
   }
 }

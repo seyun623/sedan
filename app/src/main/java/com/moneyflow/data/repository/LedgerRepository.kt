@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** 휴지통 보관 기간. */
+const val TRASH_DAYS = 30
+
 sealed interface LedgerResult {
   data object Ok : LedgerResult
   data class Rejected(val reason: String) : LedgerResult
@@ -57,12 +60,13 @@ class LedgerRepository @Inject constructor(
 
   suspend fun updateTransaction(updated: TransactionEntity): LedgerResult = db.withTransaction {
     val old = txDao.getById(updated.id) ?: return@withTransaction LedgerResult.Rejected("거래를 찾을 수 없습니다.")
+    if (old.isDeleted) return@withTransaction LedgerResult.Rejected("휴지통에 있는 내역이에요. 되살린 뒤 고쳐 주세요.")
     validate(updated)?.let { return@withTransaction LedgerResult.Rejected(it) }
     revertEffects(old)
     // A goal deposit has no receiving account; never let an edit attach one (it would credit
     // an account and the goal with the same money).
     val safe = if (old.goalId != null && updated.goalId != null) updated.copy(toAccountId = null) else updated
-    val normalized = withAccountNames(safe)
+    val normalized = withAccountNames(safe.copy(deletedAt = null))
     txDao.update(normalized)
     applyEffects(normalized)
     LedgerResult.Ok
@@ -87,17 +91,72 @@ class LedgerRepository @Inject constructor(
     parts.size
   }
 
+  /** Moves a transaction to the trash (휴지통): its effect on balances and goals is undone. */
   suspend fun deleteTransaction(tx: TransactionEntity): TransactionEntity? = db.withTransaction {
     val current = txDao.getById(tx.id) ?: return@withTransaction null
-    txDao.delete(current)
-    revertEffects(current)
+    if (current.isDeleted) return@withTransaction current
+    softDelete(current)
     current
   }
 
-  /** Re-inserts a previously deleted transaction (undo). */
+  /**
+   * Undo of a delete: brings the record back from the trash (same id), or re-inserts it if it is
+   * gone for good (e.g. emptied from the trash meanwhile).
+   */
   suspend fun restoreTransaction(tx: TransactionEntity): Long = db.withTransaction {
+    val stored = txDao.getById(tx.id)
+    if (stored != null && stored.isDeleted) {
+      undelete(stored)
+      return@withTransaction stored.id
+    }
+    if (stored != null) return@withTransaction stored.id
     val goalStillExists = tx.goalId?.let { goalDao.getById(it) != null } ?: false
-    insertWithEffects(tx.copy(id = 0, goalId = if (goalStillExists) tx.goalId else null))
+    insertWithEffects(tx.copy(id = 0, goalId = if (goalStillExists) tx.goalId else null, deletedAt = null))
+  }
+
+  // ---- 휴지통 --------------------------------------------------------------------------------
+
+  /** Records in the trash, newest deletion first. */
+  val trash: Flow<List<TransactionEntity>> = txDao.observeDeleted()
+
+  /** Brings a trashed record back; rejected if its account no longer exists. */
+  suspend fun restoreFromTrash(id: Long): LedgerResult = db.withTransaction {
+    val stored = txDao.getById(id) ?: return@withTransaction LedgerResult.Rejected("내역을 찾을 수 없어요.")
+    if (!stored.isDeleted) return@withTransaction LedgerResult.Ok
+    validate(stored)?.let { return@withTransaction LedgerResult.Rejected("되살릴 수 없어요: $it") }
+    undelete(stored)
+    LedgerResult.Ok
+  }
+
+  /** Removes a trashed record for good (its balance effect was already undone when it was trashed). */
+  suspend fun deletePermanently(id: Long) = db.withTransaction {
+    val stored = txDao.getById(id) ?: return@withTransaction
+    if (stored.isDeleted) txDao.delete(stored)
+  }
+
+  /** Empties the trash. */
+  suspend fun emptyTrash(): Int = purgeTrashOlderThan(Long.MAX_VALUE)
+
+  /** Deletes trashed records older than [cutoff] for good; returns how many. */
+  suspend fun purgeTrashOlderThan(cutoff: Long): Int = txDao.purgeDeletedBefore(cutoff)
+
+  /** Deletes trashed records kept longer than [TRASH_DAYS] days. */
+  suspend fun purgeExpiredTrash(): Int = purgeTrashOlderThan(clock.nowMillis() - TRASH_DAYS * 24L * 3_600_000L)
+
+  /** Names used before for 더치페이, most recent first. */
+  suspend fun recentSplitPeople(): List<String> =
+    txDao.recentSplitPeople().flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(12)
+
+  private suspend fun softDelete(current: TransactionEntity) {
+    txDao.update(current.copy(deletedAt = clock.nowMillis()))
+    revertEffects(current)
+  }
+
+  private suspend fun undelete(stored: TransactionEntity) {
+    val goalStillExists = stored.goalId?.let { goalDao.getById(it) != null } ?: false
+    val alive = withAccountNames(stored.copy(deletedAt = null, goalId = if (goalStillExists) stored.goalId else null))
+    txDao.update(alive)
+    applyEffects(alive)
   }
 
   suspend fun transfer(from: AccountEntity, to: AccountEntity, amount: Long, memo: String, timestamp: Long = clock.nowMillis()): Long =
@@ -127,8 +186,8 @@ class LedgerRepository @Inject constructor(
   internal suspend fun deleteWithEffects(tx: TransactionEntity) {
     // The list may be stale (deleted or edited meanwhile): undo what is stored, and only once.
     val current = txDao.getById(tx.id) ?: return
-    txDao.delete(current)
-    revertEffects(current)
+    if (current.isDeleted) return
+    softDelete(current)
   }
 
   private suspend fun validate(tx: TransactionEntity): String? {
@@ -223,13 +282,15 @@ class LedgerRepository @Inject constructor(
   suspend fun deleteAccount(accountId: Long, deleteRelated: Boolean): LedgerResult = db.withTransaction {
     val account = accountDao.getById(accountId) ?: return@withTransaction LedgerResult.Ok
     val related = txDao.getByAccount(accountId)
+    val liveCount = related.count { !it.isDeleted }
     val recurringCount = recurringDao.countByAccount(accountId)
     if ((related.isNotEmpty() || recurringCount > 0) && !deleteRelated) {
-      return@withTransaction LedgerResult.Rejected("이 계좌를 사용하는 거래 ${related.size}건, 고정 거래 ${recurringCount}건이 있습니다.")
+      return@withTransaction LedgerResult.Rejected("이 계좌를 사용하는 거래 ${liveCount}건, 고정 거래 ${recurringCount}건이 있습니다.")
     }
     related.forEach { tx ->
       txDao.delete(tx)
-      revertEffects(tx)
+      // Trashed records no longer count toward balances (undone when they were trashed).
+      if (!tx.isDeleted) revertEffects(tx)
     }
     recurringDao.deleteByAccount(accountId)
     db.cardDao().deleteProfile(accountId)

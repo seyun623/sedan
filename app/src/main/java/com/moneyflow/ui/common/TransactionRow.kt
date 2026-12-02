@@ -62,7 +62,8 @@ fun TransactionRow(
       append(transaction.accountName)
       transaction.toAccountName?.let { append(" → ").append(it) }
     }
-    else -> listOf(transaction.accountName, transaction.category).filter { it.isNotBlank() }.joinToString(" · ")
+    else -> (listOf(transaction.accountName, transaction.category) + dealTags(transaction))
+      .filter { it.isNotBlank() }.joinToString(" · ")
   }.let { if (showDate) "${Formatters.formatFullDate(transaction.timestamp)} · $it" else it }
   val amountText = when (transaction.type) {
     TransactionType.EXPENSE -> "−${Formatters.formatCurrency(transaction.amount)}"
@@ -134,4 +135,15 @@ private fun Badge(text: String) {
   Box(
     Modifier.clip(RoundedCornerShape(6.dp)).background(Gray100).padding(horizontal = 6.dp, vertical = 2.dp)
   ) { Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = Gray700, maxLines = 1) }
+}
+
+/** Short extra tags for the row's second line: "더치페이 3명", "경조사", "받을 돈", "내 돈". */
+internal fun dealTags(tx: com.moneyflow.data.model.TransactionEntity): List<String> = buildList {
+  when (tx.dealKind) {
+    com.moneyflow.data.model.DealKind.DUTCH -> add(tx.splitPeopleList.size.let { if (it > 0) "더치페이 ${it}명" else "더치페이" })
+    com.moneyflow.data.model.DealKind.EVENT -> add("경조사")
+    com.moneyflow.data.model.DealKind.RECEIVABLE -> add("받을 돈")
+    com.moneyflow.data.model.DealKind.NORMAL -> {}
+  }
+  if (tx.owner == com.moneyflow.data.model.MoneyOwner.PERSONAL) add("내 돈")
 }

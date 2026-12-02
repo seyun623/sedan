@@ -102,7 +102,10 @@ class FamilyRepository @Inject constructor(
     // Backups made before 2.0 have no install id; use the creation time so the same file isn't added twice.
     val deviceId = content.deviceId.ifEmpty { "legacy-${content.summary.createdAt}" }
     val now = clock.nowMillis()
-    val items = content.transactions.filter { it.type != TransactionType.TRANSFER }
+    // Not shown to the family: transfers, records in the trash, and records marked 내 돈 (3.4.0+).
+    val items = content.transactions.filter {
+      it.type != TransactionType.TRANSFER && it.deletedAt == null && it.owner != com.moneyflow.data.model.MoneyOwner.PERSONAL
+    }
     return db.withTransaction {
       val existing = dao.byDevice(deviceId)
       if (!allowOlder && existing != null && content.summary.createdAt < existing.backupCreatedAt) {

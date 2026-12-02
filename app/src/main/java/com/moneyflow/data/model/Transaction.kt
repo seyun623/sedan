@@ -28,6 +28,23 @@ enum class TransactionSource(val label: String) {
   val isAutoCaptured: Boolean get() = this == NOTIFICATION || this == SMS
 }
 
+/** 누구 돈: 생활비(가족·부부와 함께 보는 돈) / 내 돈(나만 보는 돈). 저장은 이름. */
+enum class MoneyOwner(val label: String) {
+  SHARED("생활비"),
+  PERSONAL("내 돈");
+
+  /** 부부 모드에서 쓰는 이름. */
+  fun coupleLabel(): String = if (this == SHARED) "우리 돈" else label
+}
+
+/** 무슨 거래: 일반 / 더치페이 / 경조사 / 받을 돈. 저장은 이름. */
+enum class DealKind(val label: String) {
+  NORMAL("일반"),
+  DUTCH("더치페이"),
+  EVENT("경조사"),
+  RECEIVABLE("받을 돈")
+}
+
 object FinanceCategories {
   const val OTHER_EXPENSE = "기타지출"
   const val OTHER_INCOME = "기타수입"
@@ -106,8 +123,20 @@ data class TransactionEntity(
   /** Unique key for auto-captured transactions (prevents the same notification being stored twice). */
   val dedupKey: String? = null,
   val recurringId: Long? = null,
-  val goalId: Long? = null
-)
+  val goalId: Long? = null,
+  /** 누구 돈. 3.4.0 전 기록은 모두 생활비(가족 합산에 그대로 보임). */
+  @ColumnInfo(defaultValue = "SHARED")
+  val owner: MoneyOwner = MoneyOwner.SHARED,
+  @ColumnInfo(defaultValue = "NORMAL")
+  val dealKind: DealKind = DealKind.NORMAL,
+  /** 더치페이로 나눈 사람 이름 (쉼표로 구분, 나는 빼고). */
+  val splitPeople: String? = null,
+  /** 휴지통에 넣은 시각. null이면 살아 있는 기록. 휴지통 기록은 잔액·합계·통계에서 빠진다. */
+  val deletedAt: Long? = null
+) {
+  val isDeleted: Boolean get() = deletedAt != null
+  val splitPeopleList: List<String> get() = splitPeople?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+}
 
 /** Spending of a record: a purchase counts +amount, a refund -amount, anything else 0. */
 val TransactionEntity.spending: Long

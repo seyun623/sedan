@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.FileDownload
@@ -48,6 +49,7 @@ fun SettingsScreen(
   onOpenFeatureCheck: () -> Unit = {},
   onOpenFamilyShare: () -> Unit = onOpenFamily,
   onOpenPrivacy: () -> Unit = {},
+  onOpenTrash: () -> Unit = {},
   onOpenAccounts: () -> Unit = {},
   viewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -347,6 +349,16 @@ fun SettingsScreen(
           onSelect = { viewModel.setThemeMode(mode) }
         )
       }
+    }
+
+    SettingsSection("휴지통") {
+      SettingsItem(
+        title = "휴지통",
+        subtitle = "지운 내역은 30일 동안 여기서 되살릴 수 있어요",
+        icon = Icons.Filled.Delete,
+        onClick = onOpenTrash,
+        modifier = Modifier.testTag("settings_trash")
+      )
     }
 
     SettingsSection("도움") {

@@ -137,3 +137,13 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     db.execSQL("CREATE INDEX IF NOT EXISTS `index_family_goals_memberId` ON `family_goals` (`memberId`)")
   }
 }
+
+/** v8 -> v9: 누구 돈·무슨 거래·더치페이 사람, 휴지통(deletedAt). */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    db.execSQL("ALTER TABLE `transactions` ADD COLUMN `owner` TEXT NOT NULL DEFAULT 'SHARED'")
+    db.execSQL("ALTER TABLE `transactions` ADD COLUMN `dealKind` TEXT NOT NULL DEFAULT 'NORMAL'")
+    db.execSQL("ALTER TABLE `transactions` ADD COLUMN `splitPeople` TEXT")
+    db.execSQL("ALTER TABLE `transactions` ADD COLUMN `deletedAt` INTEGER")
+  }
+}
