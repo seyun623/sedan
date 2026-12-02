@@ -51,6 +51,7 @@ fun SettingsScreen(
   onOpenPrivacy: () -> Unit = {},
   onOpenTrash: () -> Unit = {},
   onOpenAccounts: () -> Unit = {},
+  onOpenTitles: () -> Unit = {},
   viewModel: SettingsViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -330,6 +331,13 @@ fun SettingsScreen(
     }
 
     SettingsSection("화면") {
+      SettingsItem(
+        title = "칭호 ${settings.titlesUnlocked.size}/${com.moneyflow.domain.Titles.all.size}",
+        subtitle = "꾸미기 보상만 있어요 · 점수 게이지 모양·강조색·테두리 바꾸기",
+        icon = Icons.Filled.AutoAwesome,
+        onClick = onOpenTitles,
+        modifier = Modifier.testTag("settings_titles")
+      )
       SettingsSwitchItem(
         title = "간단 모드",
         subtitle = "글씨를 크게 하고, 첫 화면을 이번 달 쓴 돈과 큰 기록 버튼만으로 보여 줘요 (부모님용)",

@@ -105,7 +105,8 @@ class ScreenshotTest {
     File(dir, "${name}_${if (dark) "dark" else "light"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
 
-  private fun home() = HomeViewModel(ledger, budgets, settings, com.moneyflow.data.repository.CardRepository(db, clock), seeder, stats, bus, clock, recurring)
+  private fun home() = HomeViewModel(ledger, budgets, settings, com.moneyflow.data.repository.CardRepository(db, clock), seeder, stats, bus, clock, recurring, titlesRepo())
+  private fun titlesRepo() = com.moneyflow.data.repository.TitlesRepository(db, ledger, settings, recurring, clock)
   private fun monthStore() = SelectedMonthStore(clock)
 
   @Test fun homeLight() { val vm = home(); shot("01_home", false) { HomeScreen({}, {}, {}, {}, {}, {}, {}, {}, viewModel = vm) } }
@@ -184,6 +185,10 @@ class ScreenshotTest {
   }
   @Test fun cardAccountLight() { seedCard(); val vm = accountVm(); shot("16_cardaccount", false) { com.moneyflow.ui.account.AccountDetailScreen({}, {}, viewModel = vm) } }
   @Test fun cardAccountDark() { seedCard(); val vm = accountVm(); shot("16_cardaccount", true) { com.moneyflow.ui.account.AccountDetailScreen({}, {}, viewModel = vm) } }
+  @Test fun titlesLight() {
+    val vm = com.moneyflow.ui.titles.TitlesViewModel(titlesRepo(), settings)
+    shot("23_titles", false) { com.moneyflow.ui.titles.TitlesScreen({}, viewModel = vm) }
+  }
   @Test fun homeCardGoals() { seedCard(); val vm = home(); shot("17_homecards", false) { HomeScreen({}, {}, {}, {}, {}, {}, {}, {}, viewModel = vm) } }
   @Test fun lockDark() = shot("07_lock", true) { LockScreen(lockSettings, { _, _ -> }, {}) }
   private fun guideShot(dark: Boolean) {

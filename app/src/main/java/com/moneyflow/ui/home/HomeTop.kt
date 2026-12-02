@@ -1,5 +1,6 @@
 package com.moneyflow.ui.home
 
+import com.moneyflow.ui.titles.scoreFrame
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -155,10 +156,18 @@ private fun BudgetBar(ratio: Float, over: Boolean) {
 
 /** 살림 점수 카드: 반원 + 숫자 + 짧은 말 + 다음 할 일. 누르면 근거 시트. */
 @Composable
-internal fun HomeScoreCard(score: HouseholdScoreResult, delta: Int?, onOpen: () -> Unit) {
-  MfCard(onClick = onOpen, modifier = Modifier.testTag("home_score_card")) {
+internal fun HomeScoreCard(
+  score: HouseholdScoreResult,
+  delta: Int?,
+  onOpen: () -> Unit,
+  gauge: com.moneyflow.domain.GaugeStyle = com.moneyflow.domain.GaugeStyle.HALF,
+  accent: com.moneyflow.domain.ScoreAccent = com.moneyflow.domain.ScoreAccent.BLUE,
+  frame: com.moneyflow.domain.CardFrame = com.moneyflow.domain.CardFrame.NONE
+) {
+  MfCard(onClick = onOpen, modifier = Modifier.testTag("home_score_card").then(Modifier.scoreFrame(frame, accent))) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(if (score.preview) 0.6f else 1f)) {
-      ScoreGauge(score.total, Modifier.size(width = 120.dp, height = 72.dp))
+      if (gauge == com.moneyflow.domain.GaugeStyle.HALF && accent == com.moneyflow.domain.ScoreAccent.BLUE) ScoreGauge(score.total, Modifier.size(width = 120.dp, height = 72.dp))
+      else com.moneyflow.ui.titles.StyledScoreGauge(score.total, gauge, accent, Modifier.size(width = 120.dp, height = 72.dp))
       Spacer(Modifier.width(16.dp))
       Column(Modifier.weight(1f)) {
         Text(
@@ -294,7 +303,9 @@ internal fun ScoreSheet(
   emergencyIds: Set<Long>,
   onHiddenChange: (Boolean) -> Unit,
   onToggleEmergency: (Long) -> Unit,
-  onDismiss: () -> Unit
+  onDismiss: () -> Unit,
+  titlesLabel: String? = null,
+  onOpenTitles: () -> Unit = {}
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var pickEmergency by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -369,6 +380,12 @@ internal fun ScoreSheet(
           "· 앱을 연 횟수는 점수에 넣지 않아요"
       )
       MfSwitchRow(title = "홈에서 점수 숨기기", checked = hidden, onCheckedChange = onHiddenChange, modifier = Modifier.testTag("score_hide_switch"))
+      MfListRow(
+        title = "칭호 도감" + (titlesLabel?.let { " $it" } ?: ""),
+        subtitle = "꾸미기 보상만 있어요 · 게이지 모양·강조색 바꾸기",
+        onClick = onOpenTitles,
+        modifier = Modifier.testTag("score_open_titles")
+      )
       Spacer(Modifier.height(12.dp))
     }
   }
@@ -378,4 +395,25 @@ internal fun ScoreSheet(
 @Composable
 private fun RowCard(content: @Composable () -> Unit) {
   Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardSurface).padding(horizontal = 20.dp)) { content() }
+}
+
+
+/** 새 칭호 알림 (한 번만). 놓친 칭호는 알리지 않는다. */
+@Composable
+internal fun NewTitleCard(names: List<String>, onOpen: () -> Unit, onClose: () -> Unit) {
+  MfCard(onClick = onOpen, modifier = Modifier.testTag("home_new_title")) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Column(Modifier.weight(1f)) {
+        Text(
+          if (names.size == 1) "새 칭호를 받았어요" else "새 칭호 ${names.size}개를 받았어요",
+          fontSize = Body, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = Gray900
+        )
+        Text(
+          names.take(3).joinToString(" · ") + (if (names.size > 3) " 외 ${names.size - 3}개" else "") + " · 칭호 도감에서 꾸미기를 골라 보세요",
+          fontSize = Secondary, lineHeight = 20.sp, color = Gray700, maxLines = 2
+        )
+      }
+      IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "새 칭호 알림 닫기", tint = Gray700) }
+    }
+  }
 }

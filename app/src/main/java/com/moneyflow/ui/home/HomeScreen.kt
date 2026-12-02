@@ -72,9 +72,11 @@ fun HomeScreen(
   onOpenBackup: () -> Unit = {},
   onOpenStartStep: (String) -> Unit = {},
   onOpenRecap: (YearMonth) -> Unit = {},
+  onOpenTitles: () -> Unit = {},
   viewModel: HomeViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val titleState by viewModel.titleState.collectAsStateWithLifecycle()
   var showAddAccount by rememberSaveable { mutableStateOf(false) }
   var showTransfer by rememberSaveable { mutableStateOf(false) }
   var transferFromId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -152,11 +154,22 @@ fun HomeScreen(
       state.recapMonth?.let { m ->
         item(key = "recap") { RecapHomeCard(m, onOpen = { onOpenRecap(m) }, onClose = { viewModel.dismissRecap(m) }) }
       }
+      titleState?.unseen?.takeIf { it.isNotEmpty() }?.let { fresh ->
+        item(key = "new_title") {
+          NewTitleCard(fresh.map { it.def.name }, onOpen = { viewModel.markTitlesSeen(fresh.map { it.def.id }); onOpenTitles() }, onClose = { viewModel.markTitlesSeen(fresh.map { it.def.id }) })
+        }
+      }
       item(key = "summary") { HomeSummaryCard(state, onOpenBudget = onNavigateToBudget) }
       state.score?.let { score ->
         item(key = "score") {
+          val st = titleState?.settings
           if (state.scoreHidden) HiddenScoreRow(onOpen = { showScore = true })
-          else HomeScoreCard(score, state.scoreDelta, onOpen = { showScore = true })
+          else HomeScoreCard(
+            score, state.scoreDelta, onOpen = { showScore = true },
+            gauge = st?.scoreGauge ?: com.moneyflow.domain.GaugeStyle.HALF,
+            accent = st?.scoreAccent ?: com.moneyflow.domain.ScoreAccent.BLUE,
+            frame = st?.scoreFrame ?: com.moneyflow.domain.CardFrame.NONE
+          )
         }
       }
       if (state.upcoming.isNotEmpty()) {
@@ -262,7 +275,9 @@ fun HomeScreen(
       emergencyIds = state.emergencyAccountIds,
       onHiddenChange = viewModel::setScoreHidden,
       onToggleEmergency = { viewModel.toggleEmergencyAccount(it) },
-      onDismiss = { showScore = false }
+      onDismiss = { showScore = false },
+      titlesLabel = titleState?.let { "${it.unlockedCount}/${it.statuses.size}" },
+      onOpenTitles = { showScore = false; onOpenTitles() }
     )
   }
 

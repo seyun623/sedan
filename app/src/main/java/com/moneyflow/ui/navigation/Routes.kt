@@ -31,6 +31,7 @@ object Routes {
   const val FAMILY_SHARE = "family/share"
   const val PRIVACY = "settings/privacy"
   const val TRASH = "settings/trash"
+  const val TITLES = "settings/titles"
   const val DRIVE = "settings/drive"
   const val CLEANUP = "settings/cleanup"
   const val YEARLY = "analytics/yearly"

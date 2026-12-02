@@ -103,6 +103,14 @@ data class AppSettings(
   val homeScoreHidden: Boolean = false,
   /** 3.5: "yyyy-MM" of the 월간 결산 whose home card was closed. */
   val recapDismissedMonth: String? = null,
+  /** 3.5 칭호: id → 처음 받은 날. 한 번 저장되면 지우지 않는다. */
+  val titlesUnlocked: Map<Int, java.time.LocalDate> = emptyMap(),
+  /** 3.5 칭호: 홈에서 "새 칭호" 알림을 이미 본 id. */
+  val titlesSeen: Set<Int> = emptySet(),
+  /** 3.5 점수 꾸미기 (칭호 보상). */
+  val scoreGauge: com.moneyflow.domain.GaugeStyle = com.moneyflow.domain.GaugeStyle.HALF,
+  val scoreAccent: com.moneyflow.domain.ScoreAccent = com.moneyflow.domain.ScoreAccent.BLUE,
+  val scoreFrame: com.moneyflow.domain.CardFrame = com.moneyflow.domain.CardFrame.NONE,
   /** 3.4: accounts counted as 비상금 for the 살림 점수 (empty = not entered). */
   val emergencyAccountIds: Set<Long> = emptySet(),
   /** 혼자/가족/부부 (null = not chosen yet; see [effectiveHouseholdMode]). */
@@ -234,6 +242,11 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val START_GUIDE_FORCE = booleanPreferencesKey("start_guide_force")
     val HOME_SCORE_HIDDEN = booleanPreferencesKey("home_score_hidden")
     val RECAP_DISMISSED = stringPreferencesKey("recap_dismissed_month")
+    val TITLES_UNLOCKED = androidx.datastore.preferences.core.stringSetPreferencesKey("titles_unlocked")
+    val TITLES_SEEN = androidx.datastore.preferences.core.stringSetPreferencesKey("titles_seen")
+    val SCORE_GAUGE = stringPreferencesKey("score_gauge")
+    val SCORE_ACCENT = stringPreferencesKey("score_accent")
+    val SCORE_FRAME = stringPreferencesKey("score_frame")
     val EMERGENCY_ACCOUNTS = stringPreferencesKey("emergency_account_ids")
     val HOUSEHOLD_MODE = stringPreferencesKey("household_mode")
     val COUPLE_HOME_COMBINED = booleanPreferencesKey("couple_home_combined")
@@ -339,6 +352,11 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       startGuideForced = p[Keys.START_GUIDE_FORCE] ?: false,
       homeScoreHidden = p[Keys.HOME_SCORE_HIDDEN] ?: false,
       recapDismissedMonth = p[Keys.RECAP_DISMISSED],
+      titlesUnlocked = com.moneyflow.domain.Titles.decode(p[Keys.TITLES_UNLOCKED].orEmpty()),
+      titlesSeen = p[Keys.TITLES_SEEN].orEmpty().mapNotNull { it.toIntOrNull() }.toSet(),
+      scoreGauge = p[Keys.SCORE_GAUGE]?.let { v -> com.moneyflow.domain.GaugeStyle.entries.firstOrNull { it.name == v } } ?: com.moneyflow.domain.GaugeStyle.HALF,
+      scoreAccent = p[Keys.SCORE_ACCENT]?.let { v -> com.moneyflow.domain.ScoreAccent.entries.firstOrNull { it.name == v } } ?: com.moneyflow.domain.ScoreAccent.BLUE,
+      scoreFrame = p[Keys.SCORE_FRAME]?.let { v -> com.moneyflow.domain.CardFrame.entries.firstOrNull { it.name == v } } ?: com.moneyflow.domain.CardFrame.NONE,
       emergencyAccountIds = p[Keys.EMERGENCY_ACCOUNTS].orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }.toSet(),
       householdMode = p[Keys.HOUSEHOLD_MODE]?.let { v -> HouseholdMode.entries.firstOrNull { it.name == v } },
       coupleHomeCombined = p[Keys.COUPLE_HOME_COMBINED] ?: false,
@@ -694,6 +712,19 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
   suspend fun setDeviceLockFingerprint(on: Boolean) = store.edit { it[Keys.DEVICE_LOCK_FINGERPRINT] = on }
   suspend fun setHomeScoreHidden(hidden: Boolean) = store.edit { it[Keys.HOME_SCORE_HIDDEN] = hidden }
   suspend fun setRecapDismissed(month: java.time.YearMonth) = store.edit { it[Keys.RECAP_DISMISSED] = month.toString() }
+
+  /** Adds titles (never removes): an id already saved keeps its first date. */
+  suspend fun addUnlockedTitles(ids: Collection<Int>, on: java.time.LocalDate) = store.edit { p ->
+    val now = com.moneyflow.domain.Titles.decode(p[Keys.TITLES_UNLOCKED].orEmpty())
+    val merged = now + ids.filter { it !in now }.associateWith { on }
+    p[Keys.TITLES_UNLOCKED] = com.moneyflow.domain.Titles.encode(merged)
+  }
+  suspend fun markTitlesSeen(ids: Collection<Int>) = store.edit { p ->
+    p[Keys.TITLES_SEEN] = p[Keys.TITLES_SEEN].orEmpty() + ids.map { it.toString() }
+  }
+  suspend fun setScoreGauge(style: com.moneyflow.domain.GaugeStyle) = store.edit { it[Keys.SCORE_GAUGE] = style.name }
+  suspend fun setScoreAccent(accent: com.moneyflow.domain.ScoreAccent) = store.edit { it[Keys.SCORE_ACCENT] = accent.name }
+  suspend fun setScoreFrame(frame: com.moneyflow.domain.CardFrame) = store.edit { it[Keys.SCORE_FRAME] = frame.name }
   suspend fun setHouseholdMode(mode: HouseholdMode) = store.edit { it[Keys.HOUSEHOLD_MODE] = mode.name }
   suspend fun setCoupleHomeCombined(on: Boolean) = store.edit { it[Keys.COUPLE_HOME_COMBINED] = on }
   suspend fun setEmergencyAccounts(ids: Set<Long>) = store.edit { it[Keys.EMERGENCY_ACCOUNTS] = ids.sorted().joinToString(",") }

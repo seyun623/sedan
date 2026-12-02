@@ -134,8 +134,24 @@ class HomeViewModel @Inject constructor(
   private val stats: MonthlyStatsCalculator,
   private val messages: UserMessageBus,
   private val clock: AppClock,
-  private val recurring: com.moneyflow.data.repository.RecurringRepository
+  private val recurring: com.moneyflow.data.repository.RecurringRepository,
+  private val titles: com.moneyflow.data.repository.TitlesRepository
 ) : ViewModel() {
+
+  /** 칭호 (3.5): 점수 꾸미기와 새로 받은 칭호 알림. 조건을 채운 칭호는 여기서 저장한다(앱 시작·내역 변경 때). */
+  val titleState: StateFlow<com.moneyflow.data.repository.TitlesState?> =
+    titles.state.flowOn(kotlinx.coroutines.Dispatchers.Default)
+      .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+  init {
+    viewModelScope.launch {
+      titleState.collect { st ->
+        if (st != null) runCatching { titles.persistNew(st) }
+      }
+    }
+  }
+
+  fun markTitlesSeen(ids: List<Int>) = viewModelScope.launch { titles.markSeen(ids) }
 
 
   @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
