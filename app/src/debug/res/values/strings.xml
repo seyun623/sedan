@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- 테스트용 빌드 이름: 정식 앱과 홈 화면에서 구분된다. -->
+  <string name="app_name">머니플로우 베타</string>
+</resources>

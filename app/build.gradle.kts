@@ -16,7 +16,7 @@ android {
     targetSdk = 36
     // Overridable from CI: ./gradlew bundleRelease -PversionCode=12 -PversionName=1.2.0
     versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
-    versionName = (project.findProperty("versionName") as String?) ?: "2.9.0"
+    versionName = (project.findProperty("versionName") as String?) ?: "3.4.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -46,6 +46,11 @@ android {
   }
 
   buildTypes {
+    // 테스트용(디버그) 빌드는 "머니플로우 베타"라는 별도 앱으로 설치되어, 가족 키로 서명된 정식 앱과 데이터를 섞지 않는다.
+    debug {
+      applicationIdSuffix = ".beta"
+      versionNameSuffix = "-beta"
+    }
     release {
       isCrunchPngs = false
       isMinifyEnabled = true
