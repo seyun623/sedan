@@ -69,6 +69,8 @@ data class HomeUiState(
   /** Change vs last month's final score, null without last-month records. */
   val scoreDelta: Int? = null,
   val scoreHidden: Boolean = false,
+  /** 3.5: days 1–3, the month whose 결산 card is shown (null = no card). */
+  val recapMonth: YearMonth? = null,
   val emergencyAccountIds: Set<Long> = emptySet(),
   /** Spending last month up to the same day, null when last month had none. */
   val lastMonthSameDayExpense: Long? = null,
@@ -201,6 +203,7 @@ class HomeViewModel @Inject constructor(
       score = score,
       scoreDelta = prevScore?.let { score.total - it.total },
       scoreHidden = s.homeScoreHidden,
+      recapMonth = com.moneyflow.domain.MonthlyRecap.homeCardMonth(today, hasPrevRecords, s.recapDismissedMonth),
       onboardingDone = s.onboardingDone,
       emergencyAccountIds = s.emergencyAccountIds,
       lastMonthSameDayExpense = if (hasPrevRecords) stats.budgetExpense(prevSameDay) else null,
@@ -239,6 +242,8 @@ class HomeViewModel @Inject constructor(
   }
 
   fun dismissStartGuide() = viewModelScope.launch { settings.setStartGuideDismissed() }
+
+  fun dismissRecap(month: YearMonth) = viewModelScope.launch { settings.setRecapDismissed(month) }
 
   fun addAccount(
     name: String, bankName: String, type: AccountType, accountNumber: String,

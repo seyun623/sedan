@@ -1,5 +1,12 @@
 package com.moneyflow.ui.home
 
+import java.time.YearMonth
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +71,7 @@ fun HomeScreen(
   onNavigateToBudget: () -> Unit,
   onOpenBackup: () -> Unit = {},
   onOpenStartStep: (String) -> Unit = {},
+  onOpenRecap: (YearMonth) -> Unit = {},
   viewModel: HomeViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -141,6 +149,9 @@ fun HomeScreen(
         }
       }
     } else {
+      state.recapMonth?.let { m ->
+        item(key = "recap") { RecapHomeCard(m, onOpen = { onOpenRecap(m) }, onClose = { viewModel.dismissRecap(m) }) }
+      }
       item(key = "summary") { HomeSummaryCard(state, onOpenBudget = onNavigateToBudget) }
       state.score?.let { score ->
         item(key = "score") {
@@ -340,4 +351,31 @@ internal fun groupAccounts(accounts: List<AccountEntity>): List<AccountGroup> {
     AccountGroup("투자", assets.filter { it.accountType == AccountType.INVESTMENT }, isDebt = false),
     AccountGroup("카드 · 대출", debts, isDebt = true)
   ).filter { it.accounts.isNotEmpty() }
+}
+
+
+/** 3.5: days 1–3 of a month, "N월 결산이 나왔어요 ›" (closable, remembered per month). */
+@Composable
+private fun RecapHomeCard(month: YearMonth, onOpen: () -> Unit, onClose: () -> Unit) {
+  Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(CardSurface)
+      .heightIn(min = 64.dp).testTag("home_recap_card"),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Row(
+      Modifier.weight(1f).heightIn(min = 64.dp)
+        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
+        .padding(start = 20.dp, top = 12.dp, bottom = 12.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      Column(Modifier.weight(1f)) {
+        Text("${month.monthValue}월 결산이 나왔어요", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = com.moneyflow.ui.theme.Gray900)
+        Text("쓴 돈·남은 돈·어디에 썼는지 한 번에 봐요", fontSize = 14.sp, color = com.moneyflow.ui.theme.Gray700)
+      }
+      com.moneyflow.ui.common.MfChevron()
+    }
+    androidx.compose.material3.IconButton(onClick = onClose, modifier = Modifier.testTag("home_recap_close")) {
+      Icon(Icons.Filled.Close, contentDescription = "결산 알림 닫기", tint = com.moneyflow.ui.theme.Gray700)
+    }
+  }
 }

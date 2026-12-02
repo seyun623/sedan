@@ -167,10 +167,22 @@ internal fun HomeScoreCard(score: HouseholdScoreResult, delta: Int?, onOpen: () 
             if (score.preview) append(" · 미리보기")
             else if (delta != null && delta != 0) { append(" · 지난달보다 "); withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = if (delta > 0) TossBlueText else Gray900)) { append(if (delta > 0) "+$delta" else "−${-delta}") } }
           },
-          fontSize = Secondary, lineHeight = 20.sp, color = Gray700
+          fontSize = Secondary, lineHeight = 20.sp, color = Gray700, maxLines = 1,
+          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
         Text(score.phrase, fontSize = Body, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = Gray900)
-        Text(score.nextStep, fontSize = Secondary, lineHeight = 20.sp, color = Gray700, maxLines = 2)
+        // Korean breaks by phrase (어절) so a word is never split; at most two lines.
+        Text(
+          score.nextStep, fontSize = Secondary, lineHeight = 20.sp, color = Gray700, maxLines = 2,
+          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+          style = androidx.compose.material3.LocalTextStyle.current.copy(
+            lineBreak = androidx.compose.ui.text.style.LineBreak(
+              androidx.compose.ui.text.style.LineBreak.Strategy.Balanced,
+              androidx.compose.ui.text.style.LineBreak.Strictness.Normal,
+              androidx.compose.ui.text.style.LineBreak.WordBreak.Phrase
+            )
+          )
+        )
         score.basisLabel?.let { Text(it, fontSize = Secondary, lineHeight = 20.sp, color = Gray500) }
       }
       MfChevron()

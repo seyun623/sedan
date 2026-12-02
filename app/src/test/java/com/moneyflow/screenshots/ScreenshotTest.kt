@@ -233,4 +233,11 @@ class ScreenshotTest {
     else shot("20_family", false) { com.moneyflow.ui.family.FamilyScreen({}, viewModel = vm) }
     other.close()
   }
+
+  /** 3.5 월간 결산: seen on 12/2 for November (the month just finished), so the leftover choice shows. */
+  @Test fun recapLight() {
+    val dec2 = FakeClock(LocalDateTime.of(2026, 12, 2, 9, 0))
+    val vm = com.moneyflow.ui.analytics.RecapViewModel(SavedStateHandle(), ledger, budgets, settings, dec2, bus)
+    shot("22_recap", false) { com.moneyflow.ui.analytics.RecapScreen({}, viewModel = vm) }
+  }
 }

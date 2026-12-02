@@ -179,7 +179,8 @@ fun MoneyFlowNavHost(
           },
           onNavigateToLedger = { openTab(TopLevelTab.LEDGER) },
           onNavigateToAnalytics = { openTab(TopLevelTab.ANALYTICS) },
-          onNavigateToBudget = { navController.navigate(Routes.BUDGET) }
+          onNavigateToBudget = { navController.navigate(Routes.BUDGET) },
+          onOpenRecap = { m -> navController.navigate(Routes.recap(m)) }
         )
       }
       composable(Routes.LEDGER) {
@@ -194,8 +195,15 @@ fun MoneyFlowNavHost(
           onOpenTransaction = { openTransaction(it) },
           onOpenYearly = { navController.navigate(Routes.YEARLY) },
           onOpenTax = { navController.navigate(Routes.TAX_PREVIEW) },
-          onOpenBudget = { navController.navigate(Routes.BUDGET) }
+          onOpenBudget = { navController.navigate(Routes.BUDGET) },
+          onOpenRecap = { navController.navigate(Routes.recap()) }
         )
+      }
+      composable(
+        Routes.RECAP,
+        arguments = listOf(navArgument(com.moneyflow.ui.analytics.ARG_RECAP_MONTH) { type = NavType.StringType; nullable = true; defaultValue = null })
+      ) {
+        com.moneyflow.ui.analytics.RecapScreen(onBack = { navController.popBackStack() }, onOpenBudget = { navController.navigate(Routes.BUDGET) })
       }
       composable(Routes.TAX_PREVIEW) { com.moneyflow.ui.analytics.TaxPreviewScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.YEARLY) { com.moneyflow.ui.analytics.YearlyReportScreen(onBack = { navController.popBackStack() }) }

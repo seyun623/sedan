@@ -101,6 +101,8 @@ data class AppSettings(
   val startGuideForced: Boolean = false,
   /** 3.4: hide the 살림 점수 card on home. */
   val homeScoreHidden: Boolean = false,
+  /** 3.5: "yyyy-MM" of the 월간 결산 whose home card was closed. */
+  val recapDismissedMonth: String? = null,
   /** 3.4: accounts counted as 비상금 for the 살림 점수 (empty = not entered). */
   val emergencyAccountIds: Set<Long> = emptySet(),
   /** 혼자/가족/부부 (null = not chosen yet; see [effectiveHouseholdMode]). */
@@ -231,6 +233,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val START_GUIDE_DISMISSED = booleanPreferencesKey("start_guide_dismissed")
     val START_GUIDE_FORCE = booleanPreferencesKey("start_guide_force")
     val HOME_SCORE_HIDDEN = booleanPreferencesKey("home_score_hidden")
+    val RECAP_DISMISSED = stringPreferencesKey("recap_dismissed_month")
     val EMERGENCY_ACCOUNTS = stringPreferencesKey("emergency_account_ids")
     val HOUSEHOLD_MODE = stringPreferencesKey("household_mode")
     val COUPLE_HOME_COMBINED = booleanPreferencesKey("couple_home_combined")
@@ -335,6 +338,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       startGuideDismissed = p[Keys.START_GUIDE_DISMISSED] ?: false,
       startGuideForced = p[Keys.START_GUIDE_FORCE] ?: false,
       homeScoreHidden = p[Keys.HOME_SCORE_HIDDEN] ?: false,
+      recapDismissedMonth = p[Keys.RECAP_DISMISSED],
       emergencyAccountIds = p[Keys.EMERGENCY_ACCOUNTS].orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }.toSet(),
       householdMode = p[Keys.HOUSEHOLD_MODE]?.let { v -> HouseholdMode.entries.firstOrNull { it.name == v } },
       coupleHomeCombined = p[Keys.COUPLE_HOME_COMBINED] ?: false,
@@ -689,6 +693,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
   suspend fun setStartGuideDismissed() = store.edit { it[Keys.START_GUIDE_DISMISSED] = true; it[Keys.START_GUIDE_FORCE] = false }
   suspend fun setDeviceLockFingerprint(on: Boolean) = store.edit { it[Keys.DEVICE_LOCK_FINGERPRINT] = on }
   suspend fun setHomeScoreHidden(hidden: Boolean) = store.edit { it[Keys.HOME_SCORE_HIDDEN] = hidden }
+  suspend fun setRecapDismissed(month: java.time.YearMonth) = store.edit { it[Keys.RECAP_DISMISSED] = month.toString() }
   suspend fun setHouseholdMode(mode: HouseholdMode) = store.edit { it[Keys.HOUSEHOLD_MODE] = mode.name }
   suspend fun setCoupleHomeCombined(on: Boolean) = store.edit { it[Keys.COUPLE_HOME_COMBINED] = on }
   suspend fun setEmergencyAccounts(ids: Set<Long>) = store.edit { it[Keys.EMERGENCY_ACCOUNTS] = ids.sorted().joinToString(",") }

@@ -256,24 +256,6 @@ class FeatureCheckViewModel @Inject constructor(
     }
   }
 
-  /** 가족 정산: two test family members with #공동 spending this month. */
-  private suspend fun familyTestData() {
-    val dao = db.familyDao()
-    if (dao.byDevice(TEST_FAMILY_MOM) == null) {
-      val now = clock.nowMillis()
-      val mom = dao.insertMember(com.moneyflow.data.model.FamilyMemberEntity(name = "시험-엄마", deviceId = TEST_FAMILY_MOM, backupCreatedAt = now, importedAt = now))
-      val dad = dao.insertMember(com.moneyflow.data.model.FamilyMemberEntity(name = "시험-아빠", deviceId = TEST_FAMILY_DAD, backupCreatedAt = now, importedAt = now))
-      dao.insertTransactions(listOf(
-        com.moneyflow.data.model.FamilyTransactionEntity(memberId = mom, type = TransactionType.EXPENSE, amount = 90_000, category = "생활/마트", timestamp = now - 3_600_000, memo = "장보기 #공동"),
-        com.moneyflow.data.model.FamilyTransactionEntity(memberId = dad, type = TransactionType.EXPENSE, amount = 30_000, category = "식비", timestamp = now - 7_200_000, memo = "외식 #공동"),
-        com.moneyflow.data.model.FamilyTransactionEntity(memberId = dad, type = TransactionType.EXPENSE, amount = 12_000, category = "교통", timestamp = now - 7_200_000, memo = "주유")
-      ))
-      testPrefs.edit().putBoolean("family", true).apply(); _hasTestData.value = true
-    }
-    _demo.value = "가족 정산 시험 데이터" to "시험 가족 2명(시험-엄마 장보기 90,000원 #공동, 시험-아빠 외식 30,000원 #공동)을 넣었어요.\n\n" +
-      "'가족 합산 열기' → '가족 정산'에서 보낼 돈과 '보냈어요' 체크를 확인해 보세요. 끝나면 맨 아래 '시험 데이터 지우기'로 지울 수 있어요."
-  }
-
   /** Removes everything the trials put in. */
   fun clearTestData() = viewModelScope.launch {
     val dao = db.budgetDao()
@@ -326,15 +308,6 @@ class FeatureCheckViewModel @Inject constructor(
       append("${won(budget.total)} ${if (c >= 0) "+" else "−"} ${won(kotlin.math.abs(c))} = ${won(carried.total)}")
       if (!settings.current().budgetCarryOver) append("\n\n지금은 꺼져 있어요. 예산 탭의 '남은 예산 다음 달로 넘기기'를 켜면 적용돼요.")
     }
-  }
-
-  private fun settleDemo() {
-    val s = com.moneyflow.domain.family.FamilySettlement.settle(listOf("나" to 90_000L, "엄마" to 30_000L, "아빠" to 0L))
-    _demo.value = "가족 정산 예시" to (
-      "같이 쓴 돈에 #공동 을 붙였다고 해 볼게요.\n· 나: 장보기 90,000원 #공동\n· 엄마: 외식 30,000원 #공동\n· 아빠: 없음\n\n" +
-        com.moneyflow.domain.family.FamilySettlement.message("예시", s) { com.moneyflow.util.Formatters.formatCurrency(it) } +
-        "\n\n실제로는 설정 → 가족 합산 → '가족 정산'에 이렇게 나와요."
-      )
   }
 
   private suspend fun familyAlertTest() {

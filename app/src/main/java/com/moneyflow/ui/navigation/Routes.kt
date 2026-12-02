@@ -34,6 +34,8 @@ object Routes {
   const val DRIVE = "settings/drive"
   const val CLEANUP = "settings/cleanup"
   const val YEARLY = "analytics/yearly"
+  const val RECAP = "analytics/recap?month={month}"
+  fun recap(month: java.time.YearMonth? = null) = if (month == null) "analytics/recap" else "analytics/recap?month=$month"
   const val TAX_PREVIEW = "analytics/tax"
   const val REPORT = "settings/report"
   const val FEATURE_CHECK = "settings/feature-check"

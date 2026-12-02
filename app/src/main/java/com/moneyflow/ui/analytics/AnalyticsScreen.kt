@@ -74,6 +74,7 @@ fun AnalyticsScreen(
   onOpenYearly: () -> Unit = {},
   onOpenTax: () -> Unit = {},
   onOpenBudget: () -> Unit = {},
+  onOpenRecap: () -> Unit = {},
   viewModel: AnalyticsViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,7 +86,8 @@ fun AnalyticsScreen(
     onOpenTransaction = onOpenTransaction,
     onOpenYearly = onOpenYearly,
     onOpenTax = onOpenTax,
-    onOpenBudget = onOpenBudget
+    onOpenBudget = onOpenBudget,
+    onOpenRecap = onOpenRecap
   )
 }
 
@@ -98,7 +100,8 @@ private fun AnalyticsContent(
   onOpenTransaction: (Long) -> Unit,
   onOpenYearly: () -> Unit = {},
   onOpenTax: () -> Unit = {},
-  onOpenBudget: () -> Unit = {}
+  onOpenBudget: () -> Unit = {},
+  onOpenRecap: () -> Unit = {}
 ) {
   val monthKey = state.month.toString()
   var selectedCategory by rememberSaveable(monthKey) { mutableStateOf<String?>(null) }
@@ -290,6 +293,16 @@ private fun AnalyticsContent(
 
     if (state.netWorth.isNotEmpty()) {
       item(key = "net_worth") { NetWorthCard(state.netWorth) }
+    }
+    if (state.isCurrentMonth) {
+      item(key = "recap") {
+        MfLinkBox(
+          title = "지난달 결산 보기",
+          subtitle = "${state.month.minusMonths(1).monthValue}월에 쓴 돈, 남은 돈, 어디에 썼는지",
+          onClick = onOpenRecap,
+          modifier = Modifier.background(CardSurface, RoundedCornerShape(16.dp)).testTag("open_recap")
+        )
+      }
     }
     item(key = "yearly") {
       MfLinkBox(
@@ -545,18 +558,21 @@ private fun CategoryRankRow(
       )
       Box(Modifier.size(10.dp).clip(CircleShape).background(color))
       Spacer(Modifier.width(8.dp))
-      Text(
-        text = item.category,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = Gray900,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f, fill = false)
-      )
-      Spacer(Modifier.width(6.dp))
-      Text("${count}건", style = MaterialTheme.typography.labelSmall, color = Gray500, maxLines = 1)
-      Spacer(Modifier.weight(1f))
+      // Name + count take the free space so the % and amount always sit at the row end.
+      Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+          text = item.category,
+          style = MaterialTheme.typography.titleSmall,
+          fontWeight = FontWeight.SemiBold,
+          color = Gray900,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f, fill = false)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("${count}건", style = MaterialTheme.typography.labelSmall, color = Gray500, maxLines = 1)
+      }
+      Spacer(Modifier.width(8.dp))
       Text(
         text = "${(item.percentage * 100).toInt()}%",
         style = MaterialTheme.typography.labelMedium,
