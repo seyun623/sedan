@@ -209,8 +209,14 @@ class HomeViewModel @Inject constructor(
       firstSteps = listOf(
         com.moneyflow.domain.StartStep("first", "첫 내역 적기", "직접 적거나 영수증을 찍어요", txs.isNotEmpty()),
         com.moneyflow.domain.StartStep("capture", "결제 자동 기록 켜기", "무엇을 읽는지 보고 하나씩 켜요", txs.any { it.source.isAutoCaptured }),
-        com.moneyflow.domain.StartStep("budget", "한 달 예산 정하기", "정하면 남은 돈을 매일 알려 드려요", budget.isSet),
-        com.moneyflow.domain.StartStep("family", "가족 초대하기", "가족과 함께 쓰면 생활비를 같이 봐요", s.familySyncEnabled)
+        com.moneyflow.domain.StartStep("budget", "한 달 예산 정하기", "정하면 남은 돈을 매일 알려 드려요", budget.isSet)
+      ) + if (s.effectiveHouseholdMode == com.moneyflow.data.repository.HouseholdMode.SOLO) emptyList() else listOf(
+        com.moneyflow.domain.StartStep(
+          "family",
+          if (s.effectiveHouseholdMode == com.moneyflow.data.repository.HouseholdMode.COUPLE) "배우자 초대하기" else "가족 초대하기",
+          "함께 쓰면 생활비를 같이 봐요",
+          s.familySyncEnabled
+        )
       )
     )
   } }

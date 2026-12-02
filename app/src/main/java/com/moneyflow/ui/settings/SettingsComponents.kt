@@ -57,6 +57,7 @@ import com.moneyflow.ui.theme.TossBlue
 internal fun SettingsScaffold(
   title: String,
   onBack: (() -> Unit)?,
+  actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
   content: @Composable ColumnScope.() -> Unit
 ) {
   Scaffold(
@@ -69,6 +70,7 @@ internal fun SettingsScaffold(
         navigationIcon = {
           if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기") }
         },
+        actions = actions,
         windowInsets = WindowInsets(0, 0, 0, 0),
         colors = TopAppBarDefaults.topAppBarColors(
           containerColor = Gray100,
@@ -127,7 +129,7 @@ internal fun SettingsItem(
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .heightIn(min = 56.dp)
+      .heightIn(min = 64.dp)
       .then(if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick) else Modifier)
       .padding(horizontal = 16.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically
@@ -171,7 +173,7 @@ internal fun SettingsSwitchItem(
   Row(
     modifier = modifier
       .fillMaxWidth()
-      .heightIn(min = 56.dp)
+      .heightIn(min = 64.dp)
       .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
       .padding(horizontal = 16.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically

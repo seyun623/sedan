@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -122,6 +125,9 @@ class FamilyViewModel @Inject constructor(
 
   fun moveMonth(delta: Long) { _month.value = _month.value.plusMonths(delta) }
 
+  fun setHouseholdMode(mode: com.moneyflow.data.repository.HouseholdMode) = viewModelScope.launch { settingsRepository.setHouseholdMode(mode) }
+  fun setCoupleHomeCombined(on: Boolean) = viewModelScope.launch { settingsRepository.setCoupleHomeCombined(on) }
+
   fun import(uri: Uri, password: String, name: String) = viewModelScope.launch {
     if (_busy.value) return@launch
     _busy.value = true
@@ -149,28 +155,41 @@ class FamilyViewModel @Inject constructor(
   }
 }
 
-/** 가족 합산: this phone + each family member's latest backup, month by month. */
+/** 가족 탭: 이번 달 가족 합산, 정산, 함께 모으는 목표. 구성원·초대·모드는 [FamilyShareScreen] 한 곳에서. */
 @Composable
-fun FamilyScreen(onBack: (() -> Unit)?, onOpenDrive: () -> Unit = {}, viewModel: FamilyViewModel = hiltViewModel()) {
+fun FamilyScreen(
+  onBack: (() -> Unit)?,
+  onOpenDrive: () -> Unit = {},
+  onOpenShare: () -> Unit = {},
+  viewModel: FamilyViewModel = hiltViewModel()
+) {
   val appSettings by viewModel.settings.collectAsStateWithLifecycle()
   val month by viewModel.month.collectAsStateWithLifecycle()
   val summary by viewModel.summary.collectAsStateWithLifecycle()
   val members by viewModel.members.collectAsStateWithLifecycle()
   val busy by viewModel.busy.collectAsStateWithLifecycle()
   val sharedGoals by viewModel.sharedGoals.collectAsStateWithLifecycle()
-  var pickedUri by rememberSaveable { mutableStateOf<String?>(null) }
-  /** Name suggested when updating an existing member. */
-  var suggestedName by rememberSaveable { mutableStateOf("") }
   var error by rememberSaveable { mutableStateOf<String?>(null) }
-  var deleting by remember { mutableStateOf<FamilyMemberEntity?>(null) }
-  var managing by remember { mutableStateOf<FamilyMemberEntity?>(null) }
   var editBudget by rememberSaveable { mutableStateOf(false) }
-
-  val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pickedUri = uri.toString() }
   LaunchedEffect(viewModel) { viewModel.errors.collect { error = it } }
 
-  SettingsScaffold(title = "가족", onBack = onBack) {
+  SettingsScaffold(
+    title = "가족",
+    onBack = onBack,
+    actions = { FamilyMemberChip(members.map { it.name }, onClick = onOpenShare) }
+  ) {
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = TossBlue)
+    val mode = appSettings?.householdModeWith(members.isNotEmpty())
+    if (members.isEmpty() && appSettings?.familySyncEnabled != true) {
+      com.moneyflow.ui.common.MfCard(modifier = Modifier.testTag("family_intro")) {
+        com.moneyflow.ui.common.MfCardTitle(if (mode == com.moneyflow.data.repository.HouseholdMode.COUPLE) "배우자와 함께 써 보세요" else "가족과 함께 써 보세요")
+        Text(
+          "각자 기록하면 이번 달 함께 쓴 돈, 누가 얼마 썼는지, 함께 모으는 목표를 여기서 봐요.",
+          style = MaterialTheme.typography.bodyMedium, color = Gray600, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+        )
+        com.moneyflow.ui.common.MfLinkBox(title = "가족 공유 시작하기", subtitle = "구성원 · 초대 · 함께 보는 범위", onClick = onOpenShare, modifier = Modifier.testTag("family_open_share"))
+      }
+    }
     MonthSwitcher(
       label = Formatters.formatMonth(month),
       onPrevious = { viewModel.moveMonth(-1) },
@@ -196,70 +215,24 @@ fun FamilyScreen(onBack: (() -> Unit)?, onOpenDrive: () -> Unit = {}, viewModel:
       sharedGoals.forEach { g -> SharedGoalRow(g) }
     }
 
-    SettingsSection("가족 기록") {
-      val st = appSettings
-      if (st?.familySyncEnabled == true) {
-        SettingsItem(
-          title = "구글 드라이브로 자동 합산 중",
-          subtitle = (if (st.familySyncLastAt > 0) "마지막 합산 ${Formatters.formatDateTime(st.familySyncLastAt)}" else "곧 첫 합산을 해요") +
-            (st.familySyncError?.let { " · ⚠ 확인 필요" } ?: "") + " · 눌러서 지금 합산",
-          icon = Icons.Filled.FamilyRestroom,
-          enabled = !busy,
-          showChevron = false,
-          onClick = viewModel::syncNow,
-          modifier = Modifier.testTag("family_sync_status")
-        )
-        st.familySyncError?.let {
-          Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRed, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        }
-      } else {
-        SettingsItem(
-          title = "구글 드라이브로 자동 합산",
-          subtitle = "백업 파일을 일일이 보내지 않아도 가족 기록이 자동으로 모여요",
-          icon = Icons.Filled.FamilyRestroom,
-          onClick = onOpenDrive,
-          modifier = Modifier.testTag("family_sync_open")
-        )
-      }
-      members.forEach { m ->
-        SettingsItem(
-          title = m.name,
-          subtitle = "${Formatters.formatDateTime(m.backupCreatedAt)} 백업 기준",
-          icon = Icons.Filled.FamilyRestroom,
-          onClick = { managing = m }
-        )
-      }
+    val st = appSettings
+    if (st?.familySyncEnabled == true) SettingsSection(null) {
       SettingsItem(
-        title = "가족 백업 파일 불러오기",
-        subtitle = "가족이 자기 휴대폰에서 만든 백업 파일(.mfbackup)을 골라요",
-        icon = Icons.Filled.PersonAdd,
+        title = "가족 기록 지금 합산하기",
+        subtitle = (if (st.familySyncLastAt > 0) "마지막 합산 ${Formatters.formatDateTime(st.familySyncLastAt)}" else "곧 첫 합산을 해요") +
+          (st.familySyncError?.let { " · ⚠ 확인 필요" } ?: ""),
+        icon = Icons.Filled.FamilyRestroom,
         enabled = !busy,
         showChevron = false,
-        onClick = { suggestedName = ""; openFile.launch(arrayOf("*/*")) },
-        modifier = Modifier.testTag("family_add")
+        onClick = viewModel::syncNow,
+        modifier = Modifier.testTag("family_sync_status")
       )
-    }
-
-    SettingsSection("알아 두세요") {
-      Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        listOf(
-          "구글 드라이브 자동 합산을 켜면 각자 기록이 바뀔 때마다 공유 폴더의 가족 파일이 새로 바뀌고, 몇 시간마다 서로의 기록을 받아 와요.",
-          "자동 합산 없이도 가족이 '백업 파일 보내기'로 보내 준 파일과 그 비밀번호로 직접 불러올 수 있어요.",
-          "불러온 가족 기록은 보기 전용이에요. 이 휴대폰의 가계부·잔액에는 섞이지 않아요.",
-          "가족 기록은 불러온 백업 시점까지예요. 같은 사람의 새 백업을 불러오면 바뀌어요.",
-          "계좌 사이 이체는 빼고 수입·지출만 합쳐요."
-        ).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, color = Gray600, modifier = Modifier.padding(vertical = 3.dp)) }
+      st.familySyncError?.let {
+        Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRed, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
       }
     }
   }
 
-  pickedUri?.let { uri ->
-    FamilyImportDialog(
-      initialName = suggestedName,
-      onDismiss = { pickedUri = null },
-      onSubmit = { pw, name -> pickedUri = null; viewModel.import(Uri.parse(uri), pw, name) }
-    )
-  }
   if (editBudget) {
     var value by rememberSaveable { mutableStateOf(summary?.budget?.takeIf { it > 0 }?.toString() ?: "") }
     AlertDialog(
@@ -272,26 +245,6 @@ fun FamilyScreen(onBack: (() -> Unit)?, onOpenDrive: () -> Unit = {}, viewModel:
       dismissButton = { TextButton(onClick = { editBudget = false }) { Text("취소") } }
     )
   }
-  managing?.let { m ->
-    AlertDialog(
-      onDismissRequest = { managing = null },
-      title = { Text(m.name, fontWeight = FontWeight.Bold) },
-      text = { Text("${Formatters.formatDateTime(m.backupCreatedAt)}에 만든 백업을 보고 있어요. 새 백업 파일을 받았다면 바꿔 주세요.") },
-      confirmButton = {
-        TextButton(onClick = { managing = null; suggestedName = m.name; openFile.launch(arrayOf("*/*")) }) { Text("새 백업으로 바꾸기", fontWeight = FontWeight.Bold) }
-      },
-      dismissButton = { TextButton(onClick = { managing = null; deleting = m }) { Text("기록 지우기", color = AccentRed) } }
-    )
-  }
-  deleting?.let { m ->
-    ConfirmDialog(
-      title = "${m.name}님의 기록을 지울까요?",
-      message = "이 휴대폰에 불러온 가족 기록만 지워져요. 가족의 휴대폰에는 영향이 없어요.",
-      confirmLabel = "지우기",
-      onConfirm = { deleting = null; viewModel.delete(m) },
-      onDismiss = { deleting = null }
-    )
-  }
   error?.let { msg ->
     AlertDialog(
       onDismissRequest = { error = null },
@@ -299,6 +252,27 @@ fun FamilyScreen(onBack: (() -> Unit)?, onOpenDrive: () -> Unit = {}, viewModel:
       text = { Text(msg) },
       confirmButton = { TextButton(onClick = { error = null }) { Text("확인") } }
     )
+  }
+}
+
+/** 제목 옆 구성원 묶음 "나·지수 ›" — 누르면 가족 공유(구성원·초대). */
+@Composable
+private fun FamilyMemberChip(names: List<String>, onClick: () -> Unit) {
+  val label = if (names.isEmpty()) "함께 쓰기" else "나·" + names.first() + if (names.size > 1) " 외 ${names.size - 1}명" else ""
+  androidx.compose.material3.Surface(
+    onClick = onClick,
+    shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+    color = com.moneyflow.ui.theme.CardSurface,
+    border = androidx.compose.foundation.BorderStroke(1.dp, Gray200),
+    modifier = Modifier
+      .padding(end = 8.dp)
+      .heightIn(min = 48.dp)
+      .semantics { contentDescription = "가족 공유 열기, $label" }
+      .testTag("family_member_chip")
+  ) {
+    Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+      Text("$label ›", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = 1)
+    }
   }
 }
 
@@ -374,7 +348,7 @@ private fun FamilySummary(s: FamilyMonth, onEditBudget: () -> Unit) {
 }
 
 @Composable
-private fun FamilyImportDialog(initialName: String, onDismiss: () -> Unit, onSubmit: (password: String, name: String) -> Unit) {
+internal fun FamilyImportDialog(initialName: String, onDismiss: () -> Unit, onSubmit: (password: String, name: String) -> Unit) {
   var name by rememberSaveable { mutableStateOf(initialName) }
   var pw by remember { mutableStateOf("") }
   AlertDialog(

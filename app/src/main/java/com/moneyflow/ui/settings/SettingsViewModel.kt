@@ -27,7 +27,9 @@ import javax.inject.Inject
 data class SettingsUiState(
   val settings: AppSettings = AppSettings(),
   val accounts: List<AccountEntity> = emptyList(),
-  val canLoadSampleData: Boolean = false
+  val canLoadSampleData: Boolean = false,
+  /** 불러온 가족 수 (나 빼고). */
+  val familyMembers: Int = 0
 )
 
 @HiltViewModel
@@ -37,11 +39,12 @@ class SettingsViewModel @Inject constructor(
   private val lock: AppLockManager,
   private val capture: AutoCaptureProcessor,
   private val seeder: SampleDataSeeder,
-  private val messages: UserMessageBus
+  private val messages: UserMessageBus,
+  private val family: com.moneyflow.data.repository.FamilyRepository
 ) : ViewModel() {
 
-  val uiState: StateFlow<SettingsUiState> = combine(settingsRepo.settings, ledger.accounts) { s, accounts ->
-    SettingsUiState(s, accounts, canLoadSampleData = accounts.isEmpty())
+  val uiState: StateFlow<SettingsUiState> = combine(settingsRepo.settings, ledger.accounts, family.members) { s, accounts, members ->
+    SettingsUiState(s, accounts, canLoadSampleData = accounts.isEmpty(), familyMembers = members.size)
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
   // ---- Lock / PIN ----

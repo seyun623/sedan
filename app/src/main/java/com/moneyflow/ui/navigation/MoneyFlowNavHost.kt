@@ -172,7 +172,7 @@ fun MoneyFlowNavHost(
             when (step) {
               "capture" -> navController.navigate(Routes.AUTO_CAPTURE)
               "budget" -> navController.navigate(Routes.BUDGET)
-              "family" -> openTab(TopLevelTab.FAMILY)
+              "family" -> navController.navigate(Routes.FAMILY_SHARE)
               "backup" -> navController.navigate(Routes.BACKUP)
               else -> {}
             }
@@ -223,6 +223,9 @@ fun MoneyFlowNavHost(
           onOpenReleaseHistory = { navController.navigate(Routes.RELEASE_HISTORY) },
           onOpenRules = { navController.navigate(Routes.RULES) },
           onOpenFamily = { navController.navigate(Routes.FAMILY) },
+          onOpenFamilyShare = { navController.navigate(Routes.FAMILY_SHARE) },
+          onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+          onOpenAccounts = { openTab(TopLevelTab.HOME) },
           onOpenDrive = { navController.navigate(Routes.DRIVE) },
           onOpenCleanup = { navController.navigate(Routes.CLEANUP) },
           onOpenReport = { navController.navigate(Routes.REPORT) },
@@ -253,9 +256,13 @@ fun MoneyFlowNavHost(
         )
       }
       composable(Routes.REPORT) { com.moneyflow.ui.settings.ProblemReportScreen(onBack = { navController.popBackStack() }) }
+      composable(Routes.FAMILY_SHARE) {
+        com.moneyflow.ui.family.FamilyShareScreen(onBack = { navController.popBackStack() }, onOpenDrive = { navController.navigate(Routes.DRIVE) })
+      }
+      composable(Routes.PRIVACY) { com.moneyflow.ui.settings.PrivacyScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.DRIVE) { com.moneyflow.ui.settings.DriveSettingsScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.FAMILY) {
-        com.moneyflow.ui.family.FamilyScreen(onBack = if (simpleMode) ({ navController.popBackStack() }) else null, onOpenDrive = { navController.navigate(Routes.DRIVE) })
+        com.moneyflow.ui.family.FamilyScreen(onBack = if (simpleMode) ({ navController.popBackStack() }) else null, onOpenDrive = { navController.navigate(Routes.DRIVE) }, onOpenShare = { navController.navigate(Routes.FAMILY_SHARE) })
       }
       composable(Routes.RULES) { com.moneyflow.ui.settings.RulesScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.SECURITY) { SecuritySettingsScreen(onBack = { navController.popBackStack() }) }

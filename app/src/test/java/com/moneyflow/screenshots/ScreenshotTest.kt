@@ -130,7 +130,7 @@ class ScreenshotTest {
     AutoCaptureProcessor(db, ledger, settings, clock, object : com.moneyflow.domain.capture.CaptureNotifier { override fun foreignPayment(prompt: com.moneyflow.domain.capture.ForeignPaymentPrompt) {} }),
     com.moneyflow.domain.capture.CaptureLog(androidx.test.core.app.ApplicationProvider.getApplicationContext())
   )
-  private fun settingsVm() = SettingsViewModel(settings, ledger, AppLockManager(settings, clock), AutoCaptureProcessor(db, ledger, settings, clock, object : com.moneyflow.domain.capture.CaptureNotifier { override fun foreignPayment(prompt: com.moneyflow.domain.capture.ForeignPaymentPrompt) {} }), seeder, bus)
+  private fun settingsVm() = SettingsViewModel(settings, ledger, AppLockManager(settings, clock), AutoCaptureProcessor(db, ledger, settings, clock, object : com.moneyflow.domain.capture.CaptureNotifier { override fun foreignPayment(prompt: com.moneyflow.domain.capture.ForeignPaymentPrompt) {} }), seeder, bus, com.moneyflow.data.repository.FamilyRepository(db, com.moneyflow.data.repository.BackupRepository(db, settings, clock), settings, clock))
   @Test fun settingsLight() { val vm = settingsVm(); shot("06_settings", false) { SettingsScreen({}, {}, {}, viewModel = vm) } }
   @Test fun settingsDark() { val vm = settingsVm(); shot("06_settings", true) { SettingsScreen({}, {}, {}, viewModel = vm) } }
 
@@ -211,7 +211,9 @@ class ScreenshotTest {
     val vm = com.moneyflow.ui.settings.RulesViewModel(com.moneyflow.data.repository.RuleRepository(db), bus)
     shot("19_rules", false) { com.moneyflow.ui.settings.RulesScreen({}, viewModel = vm) }
   }
-  @Test fun family() {
+  @Test fun family() = familyShot(share = false)
+  @Test fun familyShare() = familyShot(share = true)
+  private fun familyShot(share: Boolean) {
     val other = com.moneyflow.testing.inMemoryDb()
     val otherSettings = com.moneyflow.testing.testSettingsRepository()
     val repo = com.moneyflow.data.repository.FamilyRepository(db, com.moneyflow.data.repository.BackupRepository(db, settings, clock), settings, clock)
@@ -227,7 +229,8 @@ class ScreenshotTest {
     val sync = com.moneyflow.data.repository.FamilySyncRepository(
       com.moneyflow.data.repository.DriveRepository(settings, com.moneyflow.testing.PlainSecretStore, clock), backups, repo, settings, com.moneyflow.testing.PlainSecretStore, clock)
     val vm = com.moneyflow.ui.family.FamilyViewModel(androidx.test.core.app.ApplicationProvider.getApplicationContext(), repo, sync, settings, bus, clock)
-    shot("20_family", false) { com.moneyflow.ui.family.FamilyScreen({}, viewModel = vm) }
+    if (share) shot("21_family_share", false) { com.moneyflow.ui.family.FamilyShareScreen({}, {}, viewModel = vm) }
+    else shot("20_family", false) { com.moneyflow.ui.family.FamilyScreen({}, viewModel = vm) }
     other.close()
   }
 }

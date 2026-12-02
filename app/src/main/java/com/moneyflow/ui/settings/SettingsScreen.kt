@@ -46,6 +46,9 @@ fun SettingsScreen(
   onOpenCleanup: () -> Unit = {},
   onOpenReport: () -> Unit = {},
   onOpenFeatureCheck: () -> Unit = {},
+  onOpenFamilyShare: () -> Unit = onOpenFamily,
+  onOpenPrivacy: () -> Unit = {},
+  onOpenAccounts: () -> Unit = {},
   viewModel: SettingsViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -53,8 +56,56 @@ fun SettingsScreen(
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   var exporting by remember { mutableStateOf(false) }
+  /** 버전을 7번 누르면 '새 기능 확인하기'(점검용)가 보인다. */
+  var devTaps by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
 
   SettingsScaffold(title = "전체", onBack = onBack) {
+    SettingsSection("연결") {
+      SettingsItem(
+        title = "계좌·카드",
+        subtitle = "${state.accounts.size}개 · 잔액과 카드 실적은 홈에서 봐요",
+        icon = Icons.Filled.CreditCard,
+        onClick = onOpenAccounts,
+        modifier = Modifier.testTag("settings_accounts")
+      )
+      SettingsItem(
+        title = "카드사에서 가져오기",
+        subtitle = "카드사 홈페이지에 로그인해 이용내역·실적을 불러와요",
+        icon = Icons.Filled.CreditCard,
+        onClick = onOpenCardImport,
+        modifier = Modifier.testTag("settings_card_import")
+      )
+      if (com.moneyflow.BuildConfig.AUTO_CAPTURE_AVAILABLE) {
+      // Saved switches alone can say "사용 중" while Android has taken the access away: check it too.
+      val access = androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+      val on = listOfNotNull(
+        "알림".takeIf { settings.notificationCaptureEnabled && access },
+        "문자".takeIf { settings.smsCaptureEnabled }
+      )
+      SettingsItem(
+        title = "결제 자동 기록",
+        subtitle = when {
+          settings.notificationCaptureEnabled && !access -> "⚠ 알림 접근 권한이 꺼져 있어요. 눌러서 점검해 주세요"
+          on.isEmpty() -> "꺼져 있어요"
+          else -> "${on.joinToString(", ")} 자동 등록 사용 중"
+        },
+        icon = Icons.Filled.NotificationsActive,
+        onClick = onOpenAutoCapture,
+        modifier = Modifier.testTag("settings_auto_capture")
+      )
+      }
+    }
+
+    SettingsSection("함께 쓰기") {
+      SettingsItem(
+        title = "가족 공유",
+        subtitle = "${settings.householdModeWith(state.familyMembers > 0).label} · 구성원 ${state.familyMembers + 1}명 · 초대 · 함께 보는 범위",
+        icon = Icons.Filled.FamilyRestroom,
+        onClick = onOpenFamilyShare,
+        modifier = Modifier.testTag("settings_family")
+      )
+    }
+
     SettingsSection("기록 도구") {
       val receiptContext = androidx.compose.ui.platform.LocalContext.current
       val photoPermission = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -77,13 +128,6 @@ fun SettingsScreen(
           } else viewModel.setReceiptAuto(receiptContext, on)
         },
         modifier = Modifier.testTag("settings_receipt_auto")
-      )
-      SettingsItem(
-        title = "카드사에서 가져오기",
-        subtitle = "카드사 홈페이지에 로그인해 이용내역·실적을 불러와요",
-        icon = Icons.Filled.CreditCard,
-        onClick = onOpenCardImport,
-        modifier = Modifier.testTag("settings_card_import")
       )
       SettingsItem(
         title = "자동 분류 규칙",
@@ -138,27 +182,8 @@ fun SettingsScreen(
       }
     }
 
-    if (com.moneyflow.BuildConfig.AUTO_CAPTURE_AVAILABLE) SettingsSection("결제 알림 자동 등록") {
-      // Saved switches alone can say "사용 중" while Android has taken the access away: check it too.
-      val access = androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
-      val on = listOfNotNull(
-        "알림".takeIf { settings.notificationCaptureEnabled && access },
-        "문자".takeIf { settings.smsCaptureEnabled }
-      )
-      SettingsItem(
-        title = "카드·은행 알림으로 자동 기록",
-        subtitle = when {
-          settings.notificationCaptureEnabled && !access -> "⚠ 알림 접근 권한이 꺼져 있어요. 눌러서 점검해 주세요"
-          on.isEmpty() -> "꺼져 있어요"
-          else -> "${on.joinToString(", ")} 자동 등록 사용 중"
-        },
-        icon = Icons.Filled.NotificationsActive,
-        onClick = onOpenAutoCapture,
-        modifier = Modifier.testTag("settings_auto_capture")
-      )
-    }
 
-    SettingsSection("백업·가족") {
+    SettingsSection("설정") {
       val lastBackup = state.settings.lastBackupAt
       SettingsItem(
         title = "백업 및 복원",
@@ -168,18 +193,26 @@ fun SettingsScreen(
         modifier = Modifier.testTag("settings_backup")
       )
       SettingsItem(
-        title = "가족 가계부 보기",
-        subtitle = "가족이 함께 쓴 돈과 예산, 함께 모으는 목표를 봐요",
-        icon = Icons.Filled.FamilyRestroom,
-        onClick = onOpenFamily,
-        modifier = Modifier.testTag("settings_family")
+        title = "앱 잠금 및 보안",
+        subtitle = when {
+          settings.usesDeviceLock -> "휴대폰 잠금으로 여는 중"
+          settings.isLockEnabled -> if (settings.biometricEnabled) "PIN · 생체 인증 사용 중" else "PIN 잠금 사용 중"
+          else -> "잠금이 꺼져 있어요"
+        },
+        icon = Icons.Filled.Lock,
+        onClick = onOpenSecurity,
+        modifier = Modifier.testTag("settings_security")
       )
       SettingsItem(
-        title = "가족 자동 합산 설정 (구글 드라이브)",
-        subtitle = "처음 한 번만: 연결 파일 불러오기, 내 이름·가족 비밀번호 정하기",
-        icon = Icons.Filled.FamilyRestroom,
-        onClick = onOpenDrive,
-        modifier = Modifier.testTag("settings_drive")
+        title = "AI 카테고리 추천",
+        subtitle = when {
+          settings.isAiReady -> "사용 중 · ${settings.aiModel}"
+          settings.hasAiKey -> "API 키 등록됨 · 꺼져 있어요"
+          else -> "내 Gemini API 키를 등록해서 사용해요"
+        },
+        icon = Icons.Filled.AutoAwesome,
+        onClick = onOpenAi,
+        modifier = Modifier.testTag("settings_ai")
       )
     }
 
@@ -270,7 +303,7 @@ fun SettingsScreen(
         ) { granted -> if (granted) viewModel.setBillReminders(true) }
         SettingsSwitchItem(
           title = "결제일 미리 알림",
-          subtitle = "카드 결제일·대출 상환일 3일 전, 고정 지출 하루 전에 알려 드려요 (결제일은 자산 탭 → 카드를 눌러 수정에서 넣어 주세요)",
+          subtitle = "카드 결제일·대출 상환일 3일 전, 고정 지출 하루 전에 알려 드려요 (결제일은 홈 → 카드를 눌러 수정에서 넣어 주세요)",
           icon = Icons.Filled.NotificationsActive,
           checked = settings.billRemindersEnabled,
           onCheckedChange = { on ->
@@ -316,47 +349,7 @@ fun SettingsScreen(
       }
     }
 
-    SettingsSection("보안") {
-      SettingsItem(
-        title = "앱 잠금 및 보안",
-        subtitle = when {
-          settings.usesDeviceLock -> "휴대폰 잠금으로 여는 중"
-          settings.isLockEnabled -> if (settings.biometricEnabled) "PIN · 생체 인증 사용 중" else "PIN 잠금 사용 중"
-          else -> "잠금이 꺼져 있어요"
-        },
-        icon = Icons.Filled.Lock,
-        onClick = onOpenSecurity,
-        modifier = Modifier.testTag("settings_security")
-      )
-    }
-
-    SettingsSection("AI") {
-      SettingsItem(
-        title = "AI 카테고리 추천",
-        subtitle = when {
-          settings.isAiReady -> "사용 중 · ${settings.aiModel}"
-          settings.hasAiKey -> "API 키 등록됨 · 꺼져 있어요"
-          else -> "내 Gemini API 키를 등록해서 사용해요"
-        },
-        icon = Icons.Filled.AutoAwesome,
-        onClick = onOpenAi,
-        modifier = Modifier.testTag("settings_ai")
-      )
-    }
-
-    SettingsSection("앱 정보") {
-      SettingsItem(
-        title = "새 기능 확인하기",
-        subtitle = "확인이 필요한 기능을 시험하고, 결과를 복사해 보낼 수 있어요",
-        onClick = onOpenFeatureCheck,
-        modifier = Modifier.testTag("settings_feature_check")
-      )
-      SettingsItem(
-        title = "버전",
-        icon = Icons.Filled.Info,
-        trailing = BuildConfig.VERSION_NAME,
-        showChevron = false
-      )
+    SettingsSection("도움") {
       SettingsItem(
         title = "업데이트 내역",
         subtitle = "버전마다 바뀐 점을 볼 수 있어요",
@@ -370,9 +363,24 @@ fun SettingsScreen(
         modifier = Modifier.testTag("settings_report")
       )
       SettingsItem(
-        title = "데이터 보관",
-        subtitle = "거래와 계좌 기록은 이 기기 안에 암호화되어 저장돼요. 휴대폰을 바꿀 때는 백업 파일을 이용하세요. AI 추천을 켜면 메모만 선택한 AI 서비스로 전송돼요.",
-        showChevron = false
+        title = "개인정보 처리방침",
+        subtitle = "무엇을 어디에 저장하고 무엇을 보내는지",
+        onClick = onOpenPrivacy,
+        modifier = Modifier.testTag("settings_privacy")
+      )
+      if (BuildConfig.DEBUG || devTaps >= 7) SettingsItem(
+        title = "새 기능 확인하기",
+        subtitle = "확인이 필요한 기능을 시험하고, 결과를 복사해 보낼 수 있어요",
+        onClick = onOpenFeatureCheck,
+        modifier = Modifier.testTag("settings_feature_check")
+      )
+      SettingsItem(
+        title = "버전",
+        icon = Icons.Filled.Info,
+        trailing = BuildConfig.VERSION_NAME,
+        showChevron = false,
+        onClick = { devTaps++ },
+        modifier = Modifier.testTag("settings_version")
       )
     }
     Spacer(Modifier.height(24.dp))

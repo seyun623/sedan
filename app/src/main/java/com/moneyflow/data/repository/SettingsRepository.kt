@@ -103,6 +103,10 @@ data class AppSettings(
   val homeScoreHidden: Boolean = false,
   /** 3.4: accounts counted as 비상금 for the 살림 점수 (empty = not entered). */
   val emergencyAccountIds: Set<Long> = emptySet(),
+  /** 혼자/가족/부부 (null = not chosen yet; see [effectiveHouseholdMode]). */
+  val householdMode: HouseholdMode? = null,
+  /** 부부 모드에서 홈에서 볼 기준: false = 내 예산, true = 부부 합산. */
+  val coupleHomeCombined: Boolean = false,
   /** Split installment purchases (auto-captured / imported) into monthly parts. */
   val splitInstallments: Boolean = false,
   /** Google Drive bot (service account) key, encrypted with the Keystore. */
@@ -148,6 +152,13 @@ data class AppSettings(
 ) {
   val familySyncEnabled: Boolean get() =
     familySyncPasswordEncrypted != null && familySyncFileName != null && driveKeyEncrypted != null && driveFolderId != null
+
+  /** The chosen mode, or 가족 when family sync is already set up, otherwise 혼자. */
+  val effectiveHouseholdMode: HouseholdMode get() = householdModeWith(hasFamilyMembers = false)
+
+  /** Like [effectiveHouseholdMode], but also 가족 when family records were imported by hand. */
+  fun householdModeWith(hasFamilyMembers: Boolean): HouseholdMode =
+    householdMode ?: if (familySyncEnabled || hasFamilyMembers) HouseholdMode.FAMILY else HouseholdMode.SOLO
 
   val autoBackupEnabled: Boolean get() = autoBackupFolder != null && autoBackupPasswordEncrypted != null
   val aiApiKeyEncrypted: String? get() = aiKeysEncrypted[aiProvider]
@@ -221,6 +232,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val START_GUIDE_FORCE = booleanPreferencesKey("start_guide_force")
     val HOME_SCORE_HIDDEN = booleanPreferencesKey("home_score_hidden")
     val EMERGENCY_ACCOUNTS = stringPreferencesKey("emergency_account_ids")
+    val HOUSEHOLD_MODE = stringPreferencesKey("household_mode")
+    val COUPLE_HOME_COMBINED = booleanPreferencesKey("couple_home_combined")
     val DEVICE_LOCK_FINGERPRINT = booleanPreferencesKey("device_lock_fingerprint")
     val AI_BACKUP = booleanPreferencesKey("ai_backup")
     val VISION_KEY = stringPreferencesKey("vision_key_enc")
@@ -323,6 +336,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       startGuideForced = p[Keys.START_GUIDE_FORCE] ?: false,
       homeScoreHidden = p[Keys.HOME_SCORE_HIDDEN] ?: false,
       emergencyAccountIds = p[Keys.EMERGENCY_ACCOUNTS].orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }.toSet(),
+      householdMode = p[Keys.HOUSEHOLD_MODE]?.let { v -> HouseholdMode.entries.firstOrNull { it.name == v } },
+      coupleHomeCombined = p[Keys.COUPLE_HOME_COMBINED] ?: false,
       widgetShowAmountsWhenLocked = p[Keys.WIDGET_SHOW_LOCKED] ?: false,
       splitInstallments = p[Keys.SPLIT_INSTALLMENTS] ?: false,
       cardSavedPages = com.moneyflow.domain.cardimport.SavedPages.decode(p[Keys.CARD_SAVED_PAGES]),
@@ -674,6 +689,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
   suspend fun setStartGuideDismissed() = store.edit { it[Keys.START_GUIDE_DISMISSED] = true; it[Keys.START_GUIDE_FORCE] = false }
   suspend fun setDeviceLockFingerprint(on: Boolean) = store.edit { it[Keys.DEVICE_LOCK_FINGERPRINT] = on }
   suspend fun setHomeScoreHidden(hidden: Boolean) = store.edit { it[Keys.HOME_SCORE_HIDDEN] = hidden }
+  suspend fun setHouseholdMode(mode: HouseholdMode) = store.edit { it[Keys.HOUSEHOLD_MODE] = mode.name }
+  suspend fun setCoupleHomeCombined(on: Boolean) = store.edit { it[Keys.COUPLE_HOME_COMBINED] = on }
   suspend fun setEmergencyAccounts(ids: Set<Long>) = store.edit { it[Keys.EMERGENCY_ACCOUNTS] = ids.sorted().joinToString(",") }
   suspend fun resetStartGuide() = store.edit { it[Keys.START_GUIDE_DISMISSED] = false; it[Keys.START_GUIDE_FORCE] = true }
   suspend fun setWeeklyReport(enabled: Boolean) = store.edit { it[Keys.WEEKLY_REPORT] = enabled }
@@ -697,3 +714,6 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     if (id == null) it.remove(Keys.DEFAULT_ACCOUNT) else it[Keys.DEFAULT_ACCOUNT] = id
   }
 }
+
+/** 가계부를 누구와 쓰는지. 홈의 '가족 초대하기'와 가족 화면 문구가 이것에 따라 달라진다. */
+enum class HouseholdMode(val label: String) { SOLO("혼자"), FAMILY("가족"), COUPLE("부부") }

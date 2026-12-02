@@ -28,6 +28,8 @@ object Routes {
   const val RELEASE_HISTORY = "settings/release-history"
   const val RULES = "settings/rules"
   const val FAMILY = "family"
+  const val FAMILY_SHARE = "family/share"
+  const val PRIVACY = "settings/privacy"
   const val DRIVE = "settings/drive"
   const val CLEANUP = "settings/cleanup"
   const val YEARLY = "analytics/yearly"
