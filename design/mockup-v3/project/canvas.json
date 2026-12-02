@@ -1,411 +1,429 @@
 {
-  "v": 3,
-  "attachments": {},
-  "boards": {
-    "AccountDetail.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "계좌·카드 상세 (실적·혜택 ✓/⚠·포인트)",
-      "w": 390,
-      "x": 940,
-      "y": 2008
-    },
-    "Add.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "내역 추가 (숫자 키패드)",
-      "w": 390,
-      "x": 0,
-      "y": 1004
-    },
-    "AiSettings.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "AI 설정 (기본·예비·비전)",
-      "w": 390,
-      "x": 2350,
-      "y": 3012
-    },
-    "Analysis.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "③ 분석",
-      "w": 390,
-      "x": 1880,
-      "y": 0
-    },
-    "AutoCapture.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "결제 알림 자동 기록·진단",
-      "w": 390,
-      "x": 940,
-      "y": 3012
-    },
-    "Backup.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "백업·구글 드라이브·복원",
-      "w": 390,
-      "x": 1880,
-      "y": 3012
-    },
-    "Budget.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "예산 (이월·카테고리·알림)",
-      "w": 390,
-      "x": 1410,
-      "y": 2008
-    },
-    "CardImport.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "카드사 가져오기",
-      "w": 390,
-      "x": 940,
-      "y": 1004
-    },
-    "CardList.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "카드사 목록 (BC 묶음·다른 방법)",
-      "w": 390,
-      "x": 2820,
-      "y": 2008
-    },
-    "CharLab.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "캐릭터 로고 3안 (뚝딱이 · 흐름이 · 집도깨비)",
-      "w": 390,
-      "x": 470,
-      "y": 2008
-    },
-    "Empty.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "빈 화면 · 오류",
-      "w": 390,
-      "x": 2350,
-      "y": 1004
-    },
-    "Family.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "④ 가족 (생활비·받을 돈·경조사)",
-      "w": 390,
-      "x": 2350,
-      "y": 0
-    },
-    "FeatureCheck.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "기능 점검",
-      "w": 390,
-      "x": 3290,
-      "y": 3012
-    },
-    "FileImport.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "파일 가져오기 (칸 맞추기)",
-      "w": 390,
-      "x": 0,
-      "y": 3012
-    },
-    "Filter.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "가계부 상세 필터·저장한 필터",
-      "w": 390,
-      "x": 2350,
-      "y": 2008
-    },
-    "IconLab.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "앱 아이콘 후보 8개 (실제 앱 비교)",
-      "w": 390,
-      "x": 3290,
-      "y": 1004
-    },
-    "Icons.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "앱 아이콘",
-      "w": 390,
-      "x": 0,
-      "y": 2008
-    },
-    "ImportPreview.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "가져오기 미리보기 (카드별·중복 건너뛰기)",
-      "w": 390,
-      "x": 3290,
-      "y": 2008
-    },
-    "Ledger.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "② 가계부 (목록·달력·밀어서 삭제)",
-      "w": 390,
-      "x": 1410,
-      "y": 0
-    },
-    "Lock.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "잠금 화면 (지문)",
-      "w": 390,
-      "x": 470,
-      "y": 4016
-    },
-    "Main.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "① 홈",
-      "w": 390,
-      "x": 470,
-      "y": 0
-    },
-    "MainDark.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "홈 · 다크",
-      "w": 390,
-      "x": 2820,
-      "y": 1004
-    },
-    "More.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "⑤ 전체",
-      "w": 390,
-      "x": 2820,
-      "y": 0
-    },
-    "Onboarding.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "0 시작하기 (권한 단계 포함)",
-      "w": 390,
-      "x": 0,
-      "y": 0
-    },
-    "OrderLink.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "쇼핑몰 주문 연동",
-      "w": 390,
-      "x": 470,
-      "y": 3012
-    },
-    "Recap.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "월간 결산",
-      "w": 390,
-      "x": 1880,
-      "y": 1004
-    },
-    "Report.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "문제 보고·업데이트 내역",
-      "w": 390,
-      "x": 0,
-      "y": 4016
-    },
-    "Rules.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "분류 규칙 (추천 규칙)",
-      "w": 390,
-      "x": 2820,
-      "y": 3012
-    },
-    "ScoreSheet.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "① 살림 점수 근거",
-      "w": 390,
-      "x": 940,
-      "y": 0
-    },
-    "Security.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "보안·잠금",
-      "w": 390,
-      "x": 1410,
-      "y": 3012
-    },
-    "Sheet.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "카테고리 고르기",
-      "w": 390,
-      "x": 470,
-      "y": 1004
-    },
-    "Success.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "성공 순간",
-      "w": 390,
-      "x": 1410,
-      "y": 1004
-    },
-    "TxDetail.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "내역 상세·수정 (할부·환불·외화·상품)",
-      "w": 390,
-      "x": 1880,
-      "y": 2008
-    },
-    "Widgets.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "위젯 4종",
-      "w": 390,
-      "x": 940,
-      "y": 4016
-    },
-    "Yearly.dc.html": {
-      "h": 844,
-      "is_interactive": true,
-      "title": "연간 결산·연말정산 미리보기",
-      "w": 390,
-      "x": 1410,
-      "y": 4016
-    },
-    "Benefits.dc.html": {
-      "x": 1880,
-      "y": 4016,
-      "w": 390,
-      "h": 844,
-      "title": "카드 혜택 현황 (실적 가능·받았는지)",
-      "is_interactive": true
-    },
-    "Titles.dc.html": {
-      "x": 2350,
-      "y": 4016,
-      "w": 390,
-      "h": 844,
-      "title": "칭호 도감 (조건·진행·보상)",
-      "is_interactive": true
-    },
-    "Subscriptions.dc.html": {
-      "x": 2820,
-      "y": 4016,
-      "w": 390,
-      "h": 844,
-      "title": "정기 결제 (중복·이용 적은 구독)",
-      "is_interactive": true
-    },
-    "NotifySettings.dc.html": {
-      "x": 3290,
-      "y": 4016,
-      "w": 390,
-      "h": 844,
-      "title": "알림 설정",
-      "is_interactive": true
-    },
-    "Display.dc.html": {
-      "x": 0,
-      "y": 5020,
-      "w": 390,
-      "h": 844,
-      "title": "화면 · 간단 모드",
-      "is_interactive": true
-    },
-    "Accounts.dc.html": {
-      "x": 470,
-      "y": 5020,
-      "w": 390,
-      "h": 844,
-      "title": "계좌·카드 목록",
-      "is_interactive": true
-    },
-    "FamilyShare.dc.html": {
-      "x": 940,
-      "y": 5020,
-      "w": 390,
-      "h": 844,
-      "title": "가족 공유 (구성원·초대·보는 범위)",
-      "is_interactive": true
-    }
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "AccountDetail.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "계좌·카드 상세 (실적·혜택 ✓/⚠·포인트)",
+   "w": 390,
+   "x": 940,
+   "y": 2008
   },
-  "createdOnFiles": {
-    "at": "2026-11-30T09:00:00Z",
-    "v": 1
+  "Add.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "내역 추가 (숫자 키패드)",
+   "w": 390,
+   "x": 0,
+   "y": 1004
   },
-  "designSystems": [],
-  "launch": {
-    "view": "canvas"
+  "AiSettings.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "AI 설정 (기본·예비·비전)",
+   "w": 390,
+   "x": 2350,
+   "y": 3012
   },
-  "notes": {
-    "t1": {
-      "kind": "title1",
-      "maxW": 3200,
-      "text": "머니플로우 시안 v3 — 디자인 토큰 통일 · Pretendard · 대비 4.5:1 · 터치 48 · 분석/결산/권한/오류 추가",
-      "w": 240,
-      "x": 0,
-      "y": -300
-    }
+  "Analysis.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "③ 분석",
+   "w": 390,
+   "x": 1880,
+   "y": 0
   },
-  "order": [
-    "Onboarding.dc.html",
-    "Main.dc.html",
-    "ScoreSheet.dc.html",
-    "Ledger.dc.html",
-    "Analysis.dc.html",
-    "Family.dc.html",
-    "More.dc.html",
-    "Add.dc.html",
-    "Sheet.dc.html",
-    "CardImport.dc.html",
-    "Success.dc.html",
-    "Recap.dc.html",
-    "Empty.dc.html",
-    "MainDark.dc.html",
-    "Icons.dc.html",
-    "IconLab.dc.html",
-    "CharLab.dc.html",
-    "AccountDetail.dc.html",
-    "Budget.dc.html",
-    "TxDetail.dc.html",
-    "Filter.dc.html",
-    "CardList.dc.html",
-    "ImportPreview.dc.html",
-    "FileImport.dc.html",
-    "OrderLink.dc.html",
-    "AutoCapture.dc.html",
-    "Security.dc.html",
-    "Backup.dc.html",
-    "AiSettings.dc.html",
-    "Rules.dc.html",
-    "FeatureCheck.dc.html",
-    "Report.dc.html",
-    "Lock.dc.html",
-    "Widgets.dc.html",
-    "Yearly.dc.html",
-    "Benefits.dc.html",
-    "Titles.dc.html",
-    "Subscriptions.dc.html",
-    "NotifySettings.dc.html",
-    "Display.dc.html",
-    "Accounts.dc.html",
-    "FamilyShare.dc.html"
-  ],
-  "pages": [
-    {
-      "id": "page-1",
-      "name": "Page 1"
-    }
-  ],
-  "title": "머니플로우 시안"
+  "AutoCapture.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "결제 알림 자동 기록·진단",
+   "w": 390,
+   "x": 940,
+   "y": 3012
+  },
+  "Backup.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "백업·구글 드라이브·복원",
+   "w": 390,
+   "x": 1880,
+   "y": 3012
+  },
+  "Budget.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "예산 (이월·카테고리·알림)",
+   "w": 390,
+   "x": 1410,
+   "y": 2008
+  },
+  "CardImport.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "카드사 가져오기",
+   "w": 390,
+   "x": 940,
+   "y": 1004
+  },
+  "CardList.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "카드사 목록 (BC 묶음·다른 방법)",
+   "w": 390,
+   "x": 2820,
+   "y": 2008
+  },
+  "CharLab.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "캐릭터 로고 3안 (뚝딱이 · 흐름이 · 집도깨비)",
+   "w": 390,
+   "x": 470,
+   "y": 2008
+  },
+  "Empty.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "빈 화면 · 오류",
+   "w": 390,
+   "x": 2350,
+   "y": 1004
+  },
+  "Family.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "④ 가족 (생활비·받을 돈·경조사)",
+   "w": 390,
+   "x": 2350,
+   "y": 0
+  },
+  "FeatureCheck.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "기능 점검",
+   "w": 390,
+   "x": 3290,
+   "y": 3012
+  },
+  "FileImport.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "파일 가져오기 (칸 맞추기)",
+   "w": 390,
+   "x": 0,
+   "y": 3012
+  },
+  "Filter.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "가계부 상세 필터·저장한 필터",
+   "w": 390,
+   "x": 2350,
+   "y": 2008
+  },
+  "IconLab.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "앱 아이콘 후보 8개 (실제 앱 비교)",
+   "w": 390,
+   "x": 3290,
+   "y": 1004
+  },
+  "Icons.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "앱 아이콘",
+   "w": 390,
+   "x": 0,
+   "y": 2008
+  },
+  "ImportPreview.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "가져오기 미리보기 (카드별·중복 건너뛰기)",
+   "w": 390,
+   "x": 3290,
+   "y": 2008
+  },
+  "Ledger.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "② 가계부 (목록·달력·밀어서 삭제)",
+   "w": 390,
+   "x": 1410,
+   "y": 0
+  },
+  "Lock.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "잠금 화면 (지문)",
+   "w": 390,
+   "x": 470,
+   "y": 4016
+  },
+  "Main.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "① 홈",
+   "w": 390,
+   "x": 470,
+   "y": 0
+  },
+  "MainDark.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "홈 · 다크",
+   "w": 390,
+   "x": 2820,
+   "y": 1004
+  },
+  "More.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "⑤ 전체",
+   "w": 390,
+   "x": 2820,
+   "y": 0
+  },
+  "Onboarding.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "0 시작하기 (권한 단계 포함)",
+   "w": 390,
+   "x": 0,
+   "y": 0
+  },
+  "OrderLink.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "쇼핑몰 주문 연동",
+   "w": 390,
+   "x": 470,
+   "y": 3012
+  },
+  "Recap.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "월간 결산",
+   "w": 390,
+   "x": 1880,
+   "y": 1004
+  },
+  "Report.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "문제 보고·업데이트 내역",
+   "w": 390,
+   "x": 0,
+   "y": 4016
+  },
+  "Rules.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "분류 규칙 (추천 규칙)",
+   "w": 390,
+   "x": 2820,
+   "y": 3012
+  },
+  "ScoreSheet.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "① 살림 점수 근거",
+   "w": 390,
+   "x": 940,
+   "y": 0
+  },
+  "Security.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "보안·잠금",
+   "w": 390,
+   "x": 1410,
+   "y": 3012
+  },
+  "Sheet.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "카테고리 고르기",
+   "w": 390,
+   "x": 470,
+   "y": 1004
+  },
+  "Success.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "성공 순간",
+   "w": 390,
+   "x": 1410,
+   "y": 1004
+  },
+  "TxDetail.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "내역 상세·수정 (할부·환불·외화·상품)",
+   "w": 390,
+   "x": 1880,
+   "y": 2008
+  },
+  "Widgets.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "위젯 4종",
+   "w": 390,
+   "x": 940,
+   "y": 4016
+  },
+  "Yearly.dc.html": {
+   "h": 844,
+   "is_interactive": true,
+   "title": "연간 결산·연말정산 미리보기",
+   "w": 390,
+   "x": 1410,
+   "y": 4016
+  },
+  "Benefits.dc.html": {
+   "x": 1880,
+   "y": 4016,
+   "w": 390,
+   "h": 844,
+   "title": "카드 혜택 현황 (실적 가능·받았는지)",
+   "is_interactive": true
+  },
+  "Titles.dc.html": {
+   "x": 2350,
+   "y": 4016,
+   "w": 390,
+   "h": 844,
+   "title": "칭호 도감 (조건·진행·보상)",
+   "is_interactive": true
+  },
+  "Subscriptions.dc.html": {
+   "x": 2820,
+   "y": 4016,
+   "w": 390,
+   "h": 844,
+   "title": "정기 결제 (중복·이용 적은 구독)",
+   "is_interactive": true
+  },
+  "NotifySettings.dc.html": {
+   "x": 3290,
+   "y": 4016,
+   "w": 390,
+   "h": 844,
+   "title": "알림 설정",
+   "is_interactive": true
+  },
+  "Display.dc.html": {
+   "x": 0,
+   "y": 5020,
+   "w": 390,
+   "h": 844,
+   "title": "화면 · 간단 모드",
+   "is_interactive": true
+  },
+  "Accounts.dc.html": {
+   "x": 470,
+   "y": 5020,
+   "w": 390,
+   "h": 844,
+   "title": "계좌·카드 목록",
+   "is_interactive": true
+  },
+  "FamilyShare.dc.html": {
+   "x": 940,
+   "y": 5020,
+   "w": 390,
+   "h": 844,
+   "title": "가족 공유 (구성원·초대·보는 범위)",
+   "is_interactive": true
+  },
+  "MainNew.dc.html": {
+   "x": 1410,
+   "y": 5020,
+   "w": 390,
+   "h": 844,
+   "title": "홈 · 처음 쓰는 사람 (빈 홈·처음 할 일)",
+   "is_interactive": true
+  },
+  "CaptureStart.dc.html": {
+   "x": 1880,
+   "y": 5020,
+   "w": 390,
+   "h": 844,
+   "title": "자동 기록 시작하기 (출처별 안내·권한 상태)",
+   "is_interactive": true
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-30T09:00:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "notes": {
+  "t1": {
+   "kind": "title1",
+   "maxW": 3200,
+   "text": "머니플로우 시안 v3 — 디자인 토큰 통일 · Pretendard · 대비 4.5:1 · 터치 48 · 분석/결산/권한/오류 추가",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  }
+ },
+ "order": [
+  "Onboarding.dc.html",
+  "Main.dc.html",
+  "ScoreSheet.dc.html",
+  "Ledger.dc.html",
+  "Analysis.dc.html",
+  "Family.dc.html",
+  "More.dc.html",
+  "Add.dc.html",
+  "Sheet.dc.html",
+  "CardImport.dc.html",
+  "Success.dc.html",
+  "Recap.dc.html",
+  "Empty.dc.html",
+  "MainDark.dc.html",
+  "Icons.dc.html",
+  "IconLab.dc.html",
+  "CharLab.dc.html",
+  "AccountDetail.dc.html",
+  "Budget.dc.html",
+  "TxDetail.dc.html",
+  "Filter.dc.html",
+  "CardList.dc.html",
+  "ImportPreview.dc.html",
+  "FileImport.dc.html",
+  "OrderLink.dc.html",
+  "AutoCapture.dc.html",
+  "Security.dc.html",
+  "Backup.dc.html",
+  "AiSettings.dc.html",
+  "Rules.dc.html",
+  "FeatureCheck.dc.html",
+  "Report.dc.html",
+  "Lock.dc.html",
+  "Widgets.dc.html",
+  "Yearly.dc.html",
+  "Benefits.dc.html",
+  "Titles.dc.html",
+  "Subscriptions.dc.html",
+  "NotifySettings.dc.html",
+  "Display.dc.html",
+  "Accounts.dc.html",
+  "FamilyShare.dc.html",
+  "MainNew.dc.html",
+  "CaptureStart.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "page-1",
+   "name": "Page 1"
+  }
+ ],
+ "title": "머니플로우 시안"
 }

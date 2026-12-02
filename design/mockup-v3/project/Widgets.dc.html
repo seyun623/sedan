@@ -66,7 +66,15 @@ button{font-family:inherit;letter-spacing:inherit}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  mfB = this.mfBoot('Widgets.dc.html', 'Main.dc.html', false);
+  mfGet(k) { try { const t = window.top.__mf; if (t && t[k] != null) return t[k]; } catch (e) {} try { const s = sessionStorage.getItem('mf_' + k); if (s != null) return s; } catch (e) {} try { const o = JSON.parse(window.name || '{}'); if (o[k] != null) return o[k]; } catch (e) {} return null; }
+  mfSet(k, v) { try { (window.top.__mf = window.top.__mf || {})[k] = v; } catch (e) {} try { sessionStorage.setItem('mf_' + k, v); } catch (e) {} try { const o = JSON.parse(window.name || '{}'); o[k] = v; window.name = JSON.stringify(o); } catch (e) {} }
+  mfGo(to, v) { this.mfSet('intent', JSON.stringify({ to: to, v: v })); }
+  mfBoot(me, def, tab) { let s = []; try { s = JSON.parse(this.mfGet('stack') || '[]') || []; } catch (e) { s = []; } if (tab) s = [me]; else if (s.length > 1 && s[s.length - 2] === me) s.pop(); else if (s[s.length - 1] !== me) s.push(me); this.mfSet('stack', JSON.stringify(s.slice(-12))); this.mfBack = s.length > 1 ? s[s.length - 2] : def; let it = null; try { const r = JSON.parse(this.mfGet('intent') || 'null'); if (r && r.to === me) it = r.v; else if (r) this.mfSet('intent', 'null'); } catch (e) {} this.mfIntent = it; return true; }
+
+  renderVals() { return Object.assign({ back: this.mfBack || 'Main.dc.html' }, this._rv()); }
+
+  _rv() { return {}; }
 }
 </script>
 </body>
