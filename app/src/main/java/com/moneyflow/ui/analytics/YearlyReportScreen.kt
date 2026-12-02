@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
@@ -127,14 +128,14 @@ fun YearlyReportScreen(onBack: () -> Unit, viewModel: YearlyReportViewModel = hi
     SettingsSection(null) {
       Column(Modifier.padding(16.dp).testTag("yearly_summary")) {
         Text("${report.year}년에 쓴 돈", style = MaterialTheme.typography.bodyMedium, color = Gray600)
-        Text(Formatters.formatCurrency(report.expense), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = Gray900)
+        com.moneyflow.ui.common.MfAmount(report.expense)
         Text("번 돈 ${Formatters.formatCurrency(report.income)} · " +
           (report.savingRate?.let { "남긴 돈 ${Formatters.formatCurrency(report.saved)} (${it}%)" } ?: "남긴 돈 ${Formatters.formatCurrency(report.saved)}"),
           style = MaterialTheme.typography.bodySmall, color = Gray600)
         Text("한 달 평균 지출 ${Formatters.formatCurrency(report.monthlyAverage)}", style = MaterialTheme.typography.bodySmall, color = Gray600)
         report.previousExpense?.let { prev ->
           val diff = report.expense - prev
-          Text(if (diff >= 0) "${report.year - 1}년보다 ${Formatters.formatCurrency(diff)} 더 썼어요" else "${report.year - 1}년보다 ${Formatters.formatCurrency(-diff)} 덜 썼어요",
+          Text(if (diff >= 0) "${report.year - 1}년보다 ▲ ${Formatters.formatCurrency(diff)}" else "${report.year - 1}년보다 ▼ ${Formatters.formatCurrency(-diff)}",
             style = MaterialTheme.typography.bodySmall, color = Gray600)
         }
       }
@@ -161,7 +162,7 @@ fun YearlyReportScreen(onBack: () -> Unit, viewModel: YearlyReportViewModel = hi
     }
     SettingsSection("카테고리") {
       report.categories.take(6).forEach { c ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
           Box(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(c.colorHex)))
           Text(c.category, modifier = Modifier.padding(start = 8.dp).weight(1f), color = Gray900)
           Text("${Formatters.formatCurrency(c.amount)} · ${(c.percentage * 100).toInt()}%", color = Gray600, style = MaterialTheme.typography.bodySmall)
@@ -170,7 +171,7 @@ fun YearlyReportScreen(onBack: () -> Unit, viewModel: YearlyReportViewModel = hi
     }
     SettingsSection("가장 많이 쓴 곳") {
       report.places.forEachIndexed { i, p ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
           Text("${i + 1}. ${p.name}", modifier = Modifier.weight(1f), color = Gray900)
           Text("${p.count}번 · ${Formatters.formatCurrency(p.amount)}", color = Gray600, style = MaterialTheme.typography.bodySmall)
         }

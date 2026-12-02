@@ -114,8 +114,8 @@ class ScreenshotTest {
   @Test fun ledgerLight() { val vm = LedgerViewModel(ledger, monthStore(), stats, bus, clock, settings); shot("02_ledger", false) { LedgerScreen({}, {}, viewModel = vm) } }
   @Test fun ledgerDark() { val vm = LedgerViewModel(ledger, monthStore(), stats, bus, clock, settings); shot("02_ledger", true) { LedgerScreen({}, {}, viewModel = vm) } }
 
-  @Test fun analyticsLight() { val vm = AnalyticsViewModel(ledger, monthStore(), stats, clock); shot("03_analytics", false) { AnalyticsScreen({}, viewModel = vm) } }
-  @Test fun analyticsDark() { val vm = AnalyticsViewModel(ledger, monthStore(), stats, clock); shot("03_analytics", true) { AnalyticsScreen({}, viewModel = vm) } }
+  @Test fun analyticsLight() { val vm = AnalyticsViewModel(ledger, monthStore(), stats, clock, budgets, settings); shot("03_analytics", false) { AnalyticsScreen({}, viewModel = vm) } }
+  @Test fun analyticsDark() { val vm = AnalyticsViewModel(ledger, monthStore(), stats, clock, budgets, settings); shot("03_analytics", true) { AnalyticsScreen({}, viewModel = vm) } }
 
   private fun budgetVm() = BudgetViewModel(ledger, budgets, recurring, monthStore(), stats, bus, clock, settings)
   @Test fun budgetLight() { val vm = budgetVm(); shot("04_budget", false) { BudgetScreen({}, viewModel = vm) } }

@@ -1,6 +1,5 @@
 package com.moneyflow.ui.analytics
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,20 +21,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,13 +52,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.moneyflow.data.model.TransactionType
 import com.moneyflow.domain.CategorySpend
-import com.moneyflow.domain.MonthlyTrendItem
 import com.moneyflow.ui.common.EmptyState
 import com.moneyflow.ui.common.MonthSwitcher
 import com.moneyflow.ui.common.TransactionRow
-import com.moneyflow.ui.theme.AccentGreen
-import com.moneyflow.ui.theme.AccentOrange
-import com.moneyflow.ui.theme.AccentRed
+import com.moneyflow.ui.common.MfLinkBox
+import com.moneyflow.ui.common.formatManWon
+import androidx.compose.ui.semantics.heading
 import com.moneyflow.ui.theme.CardSurface
 import com.moneyflow.ui.theme.Gray100
 import com.moneyflow.ui.theme.Gray200
@@ -73,13 +67,13 @@ import com.moneyflow.ui.theme.Gray900
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.ui.theme.TossBlueContainer
 import com.moneyflow.util.Formatters
-import kotlin.math.abs
 
 @Composable
 fun AnalyticsScreen(
   onOpenTransaction: (Long) -> Unit,
   onOpenYearly: () -> Unit = {},
   onOpenTax: () -> Unit = {},
+  onOpenBudget: () -> Unit = {},
   viewModel: AnalyticsViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -90,7 +84,8 @@ fun AnalyticsScreen(
     onCurrentMonth = viewModel::goToCurrentMonth,
     onOpenTransaction = onOpenTransaction,
     onOpenYearly = onOpenYearly,
-    onOpenTax = onOpenTax
+    onOpenTax = onOpenTax,
+    onOpenBudget = onOpenBudget
   )
 }
 
@@ -102,7 +97,8 @@ private fun AnalyticsContent(
   onCurrentMonth: () -> Unit,
   onOpenTransaction: (Long) -> Unit,
   onOpenYearly: () -> Unit = {},
-  onOpenTax: () -> Unit = {}
+  onOpenTax: () -> Unit = {},
+  onOpenBudget: () -> Unit = {}
 ) {
   val monthKey = state.month.toString()
   var selectedCategory by rememberSaveable(monthKey) { mutableStateOf<String?>(null) }
@@ -134,10 +130,12 @@ private fun AnalyticsContent(
     item(key = "header") {
       Column {
         Text(
-          text = "소비 분석",
-          style = MaterialTheme.typography.headlineMedium,
-          fontWeight = FontWeight.Black,
-          color = Gray900
+          text = "분석",
+          fontSize = 22.sp,
+          lineHeight = 30.sp,
+          fontWeight = FontWeight.Bold,
+          color = Gray900,
+          modifier = Modifier.semantics { heading() }
         )
         MonthSwitcher(
           label = state.monthLabel,
@@ -171,12 +169,12 @@ private fun AnalyticsContent(
       }
     } else {
       item(key = "summary") {
-        SummaryCard(state = state, periodLabel = periodLabel, expenseCount = expenses.size)
+        SummaryCard(state = state, periodLabel = periodLabel, expenseCount = expenses.size, onOpenBudget = onOpenBudget)
       }
 
       item(key = "category") {
         SectionCard {
-          SectionTitle("카테고리별 지출", "그래프나 항목을 누르면 해당 카테고리 내역을 볼 수 있어요")
+          SectionTitle("어디에 썼나", "항목을 누르면 그 카테고리 내역을 볼 수 있어요")
           Spacer(Modifier.height(16.dp))
           if (categories.isEmpty()) {
             EmptyState(icon = Icons.Default.BarChart, title = "$periodLabel 지출이 없어요")
@@ -233,12 +231,6 @@ private fun AnalyticsContent(
             InsightPill("${peak.first}요일에 가장 많이 썼어요 (${Formatters.formatCurrency(peak.second)})")
           }
         }
-      }
-    }
-
-    if (state.monthlyTrends.any { it.totalExpense > 0 }) {
-      item(key = "trend") {
-        TrendCard(trends = state.monthlyTrends, average = state.averageMonthlyExpense, monthKey = monthKey)
       }
     }
 
@@ -300,14 +292,20 @@ private fun AnalyticsContent(
       item(key = "net_worth") { NetWorthCard(state.netWorth) }
     }
     item(key = "yearly") {
-      SectionCard(modifier = Modifier.clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onOpenYearly).testTag("open_yearly_report")) {
-        SectionTitle("${state.month.year}년 결산 보기 →", "1년 동안 번 돈·쓴 돈, 가장 많이 쓴 곳을 한눈에 보고 이미지로 공유해요")
-      }
+      MfLinkBox(
+        title = "월별 흐름은 연간 결산에서",
+        subtitle = "${state.month.year}년 번 돈·쓴 돈, 가장 많이 쓴 곳, 이미지로 공유",
+        onClick = onOpenYearly,
+        modifier = Modifier.background(CardSurface, RoundedCornerShape(16.dp)).testTag("open_yearly_report")
+      )
     }
     item(key = "tax") {
-      SectionCard(modifier = Modifier.clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onOpenTax).testTag("open_tax_preview")) {
-        SectionTitle("연말정산 카드 소득공제 미리보기 →", "올해 신용·체크카드, 전통시장·대중교통 사용액으로 공제 예상액과 어떤 결제가 유리한지 알려 줘요")
-      }
+      MfLinkBox(
+        title = "연말정산 카드 소득공제 미리보기",
+        subtitle = "공제 예상액과 어떤 결제가 유리한지 알려 줘요",
+        onClick = onOpenTax,
+        modifier = Modifier.background(CardSurface, RoundedCornerShape(16.dp)).testTag("open_tax_preview")
+      )
     }
   }
 }
@@ -321,15 +319,15 @@ private fun NetWorthCard(points: List<com.moneyflow.domain.report.NetWorthPoint>
     Text(
       Formatters.formatCurrency(last.netWorth),
       style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black,
-      color = if (last.netWorth < 0) com.moneyflow.ui.theme.AccentRedText else Gray900,
+      color = Gray900,
       maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
       modifier = Modifier.padding(top = 8.dp)
     )
     prev?.let { p ->
       val diff = last.netWorth - p.netWorth
       Text(
-        (if (diff >= 0) "지난달보다 +" else "지난달보다 -") + Formatters.formatCurrency(kotlin.math.abs(diff)),
-        style = MaterialTheme.typography.bodySmall, color = if (diff >= 0) com.moneyflow.ui.theme.AccentGreenText else com.moneyflow.ui.theme.AccentRedText
+        "지난달보다 " + (if (diff >= 0) "▲ " else "▼ ") + Formatters.formatCurrency(kotlin.math.abs(diff)),
+        style = MaterialTheme.typography.bodySmall, color = Gray600
       )
     }
     if (points.size >= 2) {
@@ -361,7 +359,7 @@ private fun NetWorthCard(points: List<com.moneyflow.domain.report.NetWorthPoint>
     }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       Text("자산 ${Formatters.formatCurrency(last.assets)}", style = MaterialTheme.typography.bodySmall, color = Gray600, modifier = Modifier.weight(1f))
-      Text("부채 ${Formatters.formatCurrency(last.debts)}", style = MaterialTheme.typography.bodySmall, color = com.moneyflow.ui.theme.AccentRedText)
+      Text("부채 ${Formatters.formatCurrency(last.debts)}", style = MaterialTheme.typography.bodySmall, color = Gray600)
     }
   }
 }
@@ -369,18 +367,36 @@ private fun NetWorthCard(points: List<com.moneyflow.domain.report.NetWorthPoint>
 // ------------------------------------------------------------------------------------------------
 
 @Composable
-private fun SummaryCard(state: AnalyticsUiState, periodLabel: String, expenseCount: Int) {
+private fun SummaryCard(state: AnalyticsUiState, periodLabel: String, expenseCount: Int, onOpenBudget: () -> Unit) {
+  val pace = state.pace
   SectionCard(modifier = Modifier.testTag("monthly_expense_summary_card")) {
-    Text("$periodLabel 총 지출", style = MaterialTheme.typography.labelLarge, color = Gray600)
-    Spacer(Modifier.height(4.dp))
-    Text(
-      text = Formatters.formatCurrency(state.monthlyExpense),
-      style = MaterialTheme.typography.headlineLarge,
-      fontWeight = FontWeight.Black,
-      color = Gray900,
-      maxLines = 1
-    )
-    Spacer(Modifier.height(16.dp))
+    if (pace != null) {
+      val range = if (pace.isCurrentMonth) "${state.month.monthValue}월 1일~${state.elapsedDays}일 기준" else "${state.month.monthValue}월 결과"
+      Text(range, fontSize = 14.sp, lineHeight = 20.sp, color = Gray600)
+      Text(
+        pace.conclusion,
+        fontSize = 18.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
+        // Red only when the budget is (or will be) exceeded.
+        color = if (pace.overBudget) com.moneyflow.ui.theme.AccentRedText else Gray900,
+        modifier = Modifier.padding(top = 2.dp).testTag("analysis_conclusion")
+      )
+      if (pace.hasBudget) {
+        Spacer(Modifier.height(16.dp))
+        if (pace.isCurrentMonth) PaceBar("날짜", pace.dateRatio, Gray500)
+        PaceBar("예산", pace.budgetRatio, if (pace.budgetRatio > 1f) com.moneyflow.ui.theme.AccentRedText else TossBlue)
+        pace.detail?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = Gray600, modifier = Modifier.padding(top = 4.dp)) }
+      }
+      Spacer(Modifier.height(12.dp))
+      MfLinkBox(
+        title = if (pace.hasBudget) "예산 쓴 비율 ${Math.round(pace.budgetRatio * 100)}%" else "예산 정하기",
+        subtitle = if (pace.hasBudget) "${formatManWon(pace.budget)} 중 ${formatManWon(pace.spent)}" else "예산을 정하면 넘을지 미리 알려 드려요",
+        onClick = onOpenBudget,
+        modifier = Modifier.testTag("analysis_open_budget")
+      )
+      Spacer(Modifier.height(12.dp))
+    }
     Row(
       modifier = Modifier
         .fillMaxWidth()
@@ -388,16 +404,32 @@ private fun SummaryCard(state: AnalyticsUiState, periodLabel: String, expenseCou
         .background(Gray100)
         .padding(vertical = 14.dp, horizontal = 8.dp)
     ) {
-      StatItem("수입", Formatters.formatCurrency(state.monthlyIncome), AccentGreen, Modifier.weight(1f))
+      StatItem("수입", formatManWon(state.monthlyIncome), Gray900, Modifier.weight(1f))
       StatItem(
-        label = "일평균 지출",
-        value = Formatters.formatCurrency(state.dailyAverageExpense),
+        label = "하루 평균",
+        value = formatManWon(state.dailyAverageExpense),
         valueColor = Gray900,
         modifier = Modifier.weight(1f),
         caption = "${state.elapsedDays}일 기준"
       )
-      StatItem("지출 건수", "${expenseCount}건", Gray900, Modifier.weight(1f))
+      StatItem("$periodLabel 지출", "${expenseCount}건", Gray900, Modifier.weight(1f))
     }
+  }
+}
+
+/** "날짜 ▬▬▬▬▭ 67%" — 8dp bar, label 14sp. */
+@Composable
+private fun PaceBar(label: String, ratio: Float, color: Color) {
+  val pct = Math.round(ratio * 100)
+  Row(
+    Modifier.fillMaxWidth().heightIn(min = 32.dp).clearAndSetSemantics { contentDescription = "$label ${pct}%" },
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Text(label, fontSize = 14.sp, color = Gray600, modifier = Modifier.width(40.dp))
+    Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Gray200)) {
+      Box(Modifier.fillMaxWidth(ratio.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
+    }
+    Text("${pct}%", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Gray900, modifier = Modifier.width(52.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
   }
 }
 
@@ -451,7 +483,7 @@ private fun CategorySection(
           overflow = TextOverflow.Ellipsis
         )
         Text(
-          text = Formatters.formatCurrency(selected?.amount ?: total),
+          text = formatManWon(selected?.amount ?: total),
           style = MaterialTheme.typography.titleMedium,
           fontWeight = FontWeight.Black,
           color = Gray900,
@@ -496,7 +528,7 @@ private fun CategoryRankRow(
   Column(
     modifier = Modifier
       .fillMaxWidth()
-      .heightIn(min = 48.dp)
+      .heightIn(min = 64.dp)
       .clip(RoundedCornerShape(12.dp))
       .background(if (isSelected) TossBlueContainer else Color.Transparent)
       .clickable(role = Role.Button, onClickLabel = "${item.category} 내역 보기", onClick = onClick)
@@ -559,121 +591,6 @@ private fun CategoryRankRow(
     }
   }
 }
-
-@Composable
-private fun TrendCard(trends: List<MonthlyTrendItem>, average: Long, monthKey: String) {
-  // Default selection = the selected month (last bar).
-  var selectedIndex by rememberSaveable(monthKey) { mutableIntStateOf(trends.lastIndex) }
-  val active = trends.getOrNull(selectedIndex) ?: trends.last()
-
-  SectionCard(modifier = Modifier.testTag("monthly_spending_trend_card")) {
-    SectionTitle("최근 6개월 지출 추이", "막대를 누르면 그 달의 지출을 자세히 볼 수 있어요")
-    Spacer(Modifier.height(14.dp))
-
-    Surface(
-      shape = RoundedCornerShape(14.dp),
-      color = Gray100,
-      border = BorderStroke(1.dp, Gray200),
-      modifier = Modifier.fillMaxWidth()
-    ) {
-      Column(Modifier.padding(14.dp)) {
-        Text(
-          text = active.fullDisplay + if (active.isCurrentMonth) " (진행 중)" else "",
-          style = MaterialTheme.typography.labelLarge,
-          fontWeight = FontWeight.Bold,
-          color = Gray900,
-          maxLines = 1
-        )
-        Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
-          Column(Modifier.weight(1f)) {
-            Text(
-              text = Formatters.formatCurrency(active.totalExpense),
-              style = MaterialTheme.typography.headlineSmall,
-              fontWeight = FontWeight.Black,
-              color = Gray900,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-            Text(
-              text = "지출 ${active.transactionCount}건",
-              style = MaterialTheme.typography.bodySmall,
-              color = Gray600
-            )
-          }
-          ChangeBadge(active.changeVsPrevPct)
-        }
-        if (average > 0) {
-          Spacer(Modifier.height(6.dp))
-          val diff = active.totalExpense - average
-          Text(
-            text = when {
-              diff > 0 -> "월평균보다 ${Formatters.formatCurrency(diff)} 더 썼어요"
-              diff < 0 -> "월평균보다 ${Formatters.formatCurrency(-diff)} 덜 썼어요"
-              else -> "월평균과 같아요"
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = if (diff > 0) AccentRed else AccentGreen,
-            fontWeight = FontWeight.SemiBold
-          )
-        }
-      }
-    }
-
-    Spacer(Modifier.height(16.dp))
-    MonthlyTrendChart(
-      trends = trends,
-      average = average,
-      selectedIndex = selectedIndex,
-      onSelect = { selectedIndex = it },
-      modifier = Modifier.fillMaxWidth()
-    )
-    Spacer(Modifier.height(8.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(TossBlue))
-      Spacer(Modifier.width(5.dp))
-      Text("월 지출", fontSize = 11.sp, color = Gray600)
-      if (average > 0) {
-        Spacer(Modifier.width(14.dp))
-        Box(Modifier.width(14.dp).height(2.dp).background(AccentOrange))
-        Spacer(Modifier.width(5.dp))
-        Text(
-          text = "월평균 ${Formatters.formatCurrency(average)}",
-          fontSize = 11.sp,
-          color = Gray600,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
-        )
-      }
-    }
-  }
-}
-
-/** Change vs previous month; "-" when unknown. */
-@Composable
-private fun ChangeBadge(pct: Float?) {
-  val (text, color, icon) = when {
-    pct == null -> Triple("전월 대비 -", Gray600, null)
-    pct > 0f -> Triple("전월 대비 +${formatPct(pct)}%", AccentRed, Icons.AutoMirrored.Filled.TrendingUp)
-    pct < 0f -> Triple("전월 대비 -${formatPct(pct)}%", AccentGreen, Icons.AutoMirrored.Filled.TrendingDown)
-    else -> Triple("전월과 같아요", Gray600, null)
-  }
-  Row(
-    verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier
-      .clip(RoundedCornerShape(8.dp))
-      .background(color.copy(alpha = 0.12f))
-      .padding(horizontal = 8.dp, vertical = 4.dp)
-  ) {
-    if (icon != null) {
-      Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
-      Spacer(Modifier.width(3.dp))
-    }
-    Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
-  }
-}
-
-private fun formatPct(pct: Float): String = String.format(java.util.Locale.KOREA, "%.1f", abs(pct))
 
 @Composable
 private fun InsightPill(text: String) {

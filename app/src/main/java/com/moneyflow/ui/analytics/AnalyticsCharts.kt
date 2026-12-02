@@ -237,7 +237,7 @@ internal fun MonthlyTrendChart(
   }
 
   val niceMax = niceAxisMax(maxOf(trends.maxOf { it.totalExpense }, average))
-  val ticks = listOf(1f, 0.5f, 0f).map { (niceMax * it).toLong() }
+  val ticks = listOf(1f, 0f).map { (niceMax * it).toLong() }
 
   // Theme colors must be read here: DrawScope is not composable.
   val gridColor = Gray200
@@ -256,13 +256,13 @@ internal fun MonthlyTrendChart(
     ) {
       Column(
         modifier = Modifier
-          .width(40.dp)
+          .width(52.dp)
           .fillMaxHeight(),
         verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.End
       ) {
         ticks.forEach {
-          Text(compactAmount(it), fontSize = 10.sp, color = Gray500, maxLines = 1)
+          Text(compactAmount(it), fontSize = 14.sp, color = Gray500, maxLines = 1)
         }
       }
       Spacer(Modifier.width(6.dp))
@@ -339,7 +339,7 @@ internal fun MonthlyTrendChart(
       }
     }
     Spacer(Modifier.height(4.dp))
-    Row(Modifier.fillMaxWidth().padding(start = 46.dp)) {
+    Row(Modifier.fillMaxWidth().padding(start = 58.dp)) {
       trends.forEachIndexed { index, item ->
         val isSelected = index == selectedIndex
         Column(
@@ -353,7 +353,7 @@ internal fun MonthlyTrendChart(
         ) {
           Text(
             text = item.monthLabel,
-            fontSize = 12.sp,
+            fontSize = 14.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) TossBlue else Gray700,
             textAlign = TextAlign.Center,

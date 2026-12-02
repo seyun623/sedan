@@ -193,7 +193,8 @@ fun MoneyFlowNavHost(
         AnalyticsScreen(
           onOpenTransaction = { openTransaction(it) },
           onOpenYearly = { navController.navigate(Routes.YEARLY) },
-          onOpenTax = { navController.navigate(Routes.TAX_PREVIEW) }
+          onOpenTax = { navController.navigate(Routes.TAX_PREVIEW) },
+          onOpenBudget = { navController.navigate(Routes.BUDGET) }
         )
       }
       composable(Routes.TAX_PREVIEW) { com.moneyflow.ui.analytics.TaxPreviewScreen(onBack = { navController.popBackStack() }) }

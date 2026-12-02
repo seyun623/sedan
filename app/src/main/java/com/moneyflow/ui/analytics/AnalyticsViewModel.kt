@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import java.time.YearMonth
@@ -47,6 +48,8 @@ data class AnalyticsUiState(
   val tags: List<com.moneyflow.util.TagSpend> = emptyList(),
   /** Month-end net worth for up to 12 months ending this month, oldest first. */
   val netWorth: List<com.moneyflow.domain.report.NetWorthPoint> = emptyList(),
+  /** 첫 카드 결론 (null for a future month). */
+  val pace: com.moneyflow.domain.AnalysisPace? = null,
   val isLoading: Boolean = true
 )
 
@@ -56,10 +59,17 @@ class AnalyticsViewModel @Inject constructor(
   ledger: LedgerRepository,
   private val monthStore: SelectedMonthStore,
   private val stats: MonthlyStatsCalculator,
-  private val clock: AppClock
+  private val clock: AppClock,
+  private val budgets: com.moneyflow.data.repository.BudgetRepository,
+  private val settings: com.moneyflow.data.repository.SettingsRepository
 ) : ViewModel() {
 
-  val uiState: StateFlow<AnalyticsUiState> = combine(ledger.transactions, ledger.accounts, monthStore.month) { all, accounts, month ->
+  @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+  private val budgetTotal = monthStore.month.flatMapLatest { month ->
+    combine(budgets.observeBudget(month), settings.settings) { b, st -> budgets.withCarry(b, st.budgetCarryOver, clock.zone).total }
+  }
+
+  val uiState: StateFlow<AnalyticsUiState> = combine(ledger.transactions, ledger.accounts, monthStore.month, budgetTotal) { all, accounts, month, budgetTotal ->
     val monthTxs = stats.inMonth(all, month)
     val expense = stats.totalExpense(monthTxs)
     val elapsed = stats.elapsedDays(month, clock.today())
@@ -81,6 +91,7 @@ class AnalyticsViewModel @Inject constructor(
       monthTransactions = monthTxs,
       tags = com.moneyflow.util.Tags.summarize(monthTxs),
       netWorth = com.moneyflow.domain.report.NetWorthHistory.monthly(accounts, all, clock.currentMonth(), 12, clock.zone, clock.nowMillis()),
+      pace = com.moneyflow.domain.AnalysisPace.compute(month, clock.today(), budgetTotal, stats.budgetExpense(monthTxs)),
       isLoading = false
     )
   }.flowOn(Dispatchers.Default)

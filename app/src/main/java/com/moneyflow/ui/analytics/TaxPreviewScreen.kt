@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -70,8 +71,8 @@ class TaxPreviewViewModel @Inject constructor(
 @Composable
 fun TaxPreviewScreen(onBack: () -> Unit, viewModel: TaxPreviewViewModel = hiltViewModel()) {
   val s by viewModel.state.collectAsStateWithLifecycle()
-  SettingsScaffold(title = "${s.year}년 카드 소득공제 미리보기", onBack = onBack) {
-    SettingsSection("총급여 (세전 연봉)") {
+  SettingsScaffold(title = "카드 소득공제 미리보기", onBack = onBack) {
+    SettingsSection("${s.year}년 총급여 (세전 연봉)") {
       Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         var text by androidx.compose.runtime.saveable.rememberSaveable(s.salary > 0) { androidx.compose.runtime.mutableStateOf(if (s.salary > 0) s.salary.toString() else "") }
         KrwAmountField(
@@ -98,7 +99,7 @@ fun TaxPreviewScreen(onBack: () -> Unit, viewModel: TaxPreviewViewModel = hiltVi
             fontWeight = FontWeight.SemiBold, color = Gray900
           )
           DeductionKind.entries.forEach { k ->
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
               Text("${k.label} (${(k.rate * 100).toInt()}%)", color = Gray600, modifier = Modifier.weight(1f))
               Text(Formatters.formatCurrency(r.byKind[k] ?: 0), color = Gray900)
             }
