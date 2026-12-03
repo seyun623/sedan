@@ -144,7 +144,7 @@ fun HomeScreen(
     }
 
     if (state.isNewUser) {
-      item(key = "summary") { HomeSummaryCard(state, onOpenBudget = onNavigateToBudget) }
+      item(key = "summary") { HomeSummaryCard(state, onOpenBudget = onNavigateToBudget, onOpenFamily = { onOpenStartStep("family") }) }
       item(key = "first_steps") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
           FirstStepsCard(state.firstSteps) { id -> if (id == "first") onAddTransaction() else onOpenStartStep(id) }
@@ -159,7 +159,7 @@ fun HomeScreen(
           NewTitleCard(fresh.map { it.def.name }, onOpen = { viewModel.markTitlesSeen(fresh.map { it.def.id }); onOpenTitles() }, onClose = { viewModel.markTitlesSeen(fresh.map { it.def.id }) })
         }
       }
-      item(key = "summary") { HomeSummaryCard(state, onOpenBudget = onNavigateToBudget) }
+      item(key = "summary") { HomeSummaryCard(state, onOpenBudget = onNavigateToBudget, onOpenFamily = { onOpenStartStep("family") }) }
       state.score?.let { score ->
         item(key = "score") {
           val st = titleState?.settings
@@ -277,7 +277,8 @@ fun HomeScreen(
       onToggleEmergency = { viewModel.toggleEmergencyAccount(it) },
       onDismiss = { showScore = false },
       titlesLabel = titleState?.let { "${it.unlockedCount}/${it.statuses.size}" },
-      onOpenTitles = { showScore = false; onOpenTitles() }
+      onOpenTitles = { showScore = false; onOpenTitles() },
+      coupleCombined = state.coupleLabel != null
     )
   }
 

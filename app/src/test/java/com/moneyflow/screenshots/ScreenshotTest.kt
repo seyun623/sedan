@@ -105,7 +105,7 @@ class ScreenshotTest {
     File(dir, "${name}_${if (dark) "dark" else "light"}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
 
-  private fun home() = HomeViewModel(ledger, budgets, settings, com.moneyflow.data.repository.CardRepository(db, clock), seeder, stats, bus, clock, recurring, titlesRepo())
+  private fun home() = HomeViewModel(ledger, budgets, settings, com.moneyflow.data.repository.CardRepository(db, clock), seeder, stats, bus, clock, recurring, titlesRepo(), db)
   private fun titlesRepo() = com.moneyflow.data.repository.TitlesRepository(db, ledger, settings, recurring, clock)
   private fun monthStore() = SelectedMonthStore(clock)
 

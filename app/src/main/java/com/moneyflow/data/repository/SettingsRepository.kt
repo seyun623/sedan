@@ -728,6 +728,24 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
   suspend fun setHouseholdMode(mode: HouseholdMode) = store.edit { it[Keys.HOUSEHOLD_MODE] = mode.name }
   suspend fun setCoupleHomeCombined(on: Boolean) = store.edit { it[Keys.COUPLE_HOME_COMBINED] = on }
   suspend fun setEmergencyAccounts(ids: Set<Long>) = store.edit { it[Keys.EMERGENCY_ACCOUNTS] = ids.sorted().joinToString(",") }
+
+  /** 백업에서 사람의 설정을 되살린다. [accountIds]: 복원된 계좌 (없는 비상금 계좌는 뺀다). */
+  suspend fun restoreUserPrefs(p: UserPrefs, accountIds: Set<Long>) {
+    val now = current()
+    val titles = UserPrefs.mergeTitles(now.titlesUnlocked, p.titlesUnlocked)
+    store.edit {
+      if (p.householdMode != null) it[Keys.HOUSEHOLD_MODE] = p.householdMode.name
+      it[Keys.COUPLE_HOME_COMBINED] = p.coupleHomeCombined
+      it[Keys.HOME_SCORE_HIDDEN] = p.homeScoreHidden
+      p.recapDismissedMonth?.let { m -> it[Keys.RECAP_DISMISSED] = m }
+      it[Keys.EMERGENCY_ACCOUNTS] = p.emergencyAccountIds.filter { id -> id in accountIds }.sorted().joinToString(",")
+      it[Keys.TITLES_UNLOCKED] = com.moneyflow.domain.Titles.encode(titles)
+      it[Keys.TITLES_SEEN] = (now.titlesSeen + p.titlesSeen).map { id -> id.toString() }.toSet()
+      it[Keys.SCORE_GAUGE] = p.scoreGauge.name
+      it[Keys.SCORE_ACCENT] = p.scoreAccent.name
+      it[Keys.SCORE_FRAME] = p.scoreFrame.name
+    }
+  }
   suspend fun resetStartGuide() = store.edit { it[Keys.START_GUIDE_DISMISSED] = false; it[Keys.START_GUIDE_FORCE] = true }
   suspend fun setWeeklyReport(enabled: Boolean) = store.edit { it[Keys.WEEKLY_REPORT] = enabled }
   suspend fun setWidgetShowAmountsWhenLocked(enabled: Boolean) = store.edit { it[Keys.WIDGET_SHOW_LOCKED] = enabled }
@@ -753,3 +771,31 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
 
 /** 가계부를 누구와 쓰는지. 홈의 '가족 초대하기'와 가족 화면 문구가 이것에 따라 달라진다. */
 enum class HouseholdMode(val label: String) { SOLO("혼자"), FAMILY("가족"), COUPLE("부부") }
+
+/**
+ * 3.5: 백업에 함께 넣는 "사람의" 설정 (기기 설정 PIN·테마·자동 기록 스위치는 넣지 않는다).
+ * 칭호는 복원할 때 합친다(이미 받은 칭호는 빼지 않고, 더 이른 날을 남긴다).
+ */
+data class UserPrefs(
+  val householdMode: HouseholdMode? = null,
+  val coupleHomeCombined: Boolean = false,
+  val homeScoreHidden: Boolean = false,
+  val recapDismissedMonth: String? = null,
+  val emergencyAccountIds: Set<Long> = emptySet(),
+  val titlesUnlocked: Map<Int, java.time.LocalDate> = emptyMap(),
+  val titlesSeen: Set<Int> = emptySet(),
+  val scoreGauge: com.moneyflow.domain.GaugeStyle = com.moneyflow.domain.GaugeStyle.HALF,
+  val scoreAccent: com.moneyflow.domain.ScoreAccent = com.moneyflow.domain.ScoreAccent.BLUE,
+  val scoreFrame: com.moneyflow.domain.CardFrame = com.moneyflow.domain.CardFrame.NONE
+) {
+  companion object {
+    fun of(s: AppSettings) = UserPrefs(
+      s.householdMode, s.coupleHomeCombined, s.homeScoreHidden, s.recapDismissedMonth, s.emergencyAccountIds,
+      s.titlesUnlocked, s.titlesSeen, s.scoreGauge, s.scoreAccent, s.scoreFrame
+    )
+
+    /** 받은 칭호 합치기: 둘 중 하나라도 받았으면 받은 것, 날짜는 더 이른 날. */
+    fun mergeTitles(a: Map<Int, java.time.LocalDate>, b: Map<Int, java.time.LocalDate>): Map<Int, java.time.LocalDate> =
+      (a.keys + b.keys).associateWith { id -> listOfNotNull(a[id], b[id]).min() }
+  }
+}

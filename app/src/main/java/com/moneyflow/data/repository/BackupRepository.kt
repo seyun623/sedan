@@ -48,7 +48,9 @@ class BackupContent internal constructor(
   internal val recurring: List<RecurringTransactionEntity>,
   internal val cardProfiles: List<CardProfileEntity> = emptyList(),
   internal val cardBenefits: List<CardBenefitEntity> = emptyList(),
-  internal val categoryRules: List<com.moneyflow.data.model.CategoryRuleEntity> = emptyList()
+  internal val categoryRules: List<com.moneyflow.data.model.CategoryRuleEntity> = emptyList(),
+  /** 3.5: 사람의 설정 (칭호·점수 꾸미기·혼자/가족/부부 등). 그 전 백업은 null. */
+  internal val userPrefs: UserPrefs? = null
 )
 
 /**
@@ -57,7 +59,8 @@ class BackupContent internal constructor(
  * Everything (accounts with their balances, transactions, budgets, goals, recurring items) is
  * copied as-is with original ids, so relationships and balances are restored exactly; no balance
  * effects are re-applied. App settings (PIN, theme, auto-capture switches) are device-specific
- * and are not part of the backup.
+ * and are not part of the backup; the person's own choices (3.5: 칭호, 점수 꾸미기, 혼자/가족/부부,
+ * 비상금 계좌) are, see [UserPrefs].
  */
 @Singleton
 class BackupRepository @Inject constructor(
@@ -98,6 +101,7 @@ class BackupRepository @Inject constructor(
         .put("categoryRules", JSONArray(db.ruleDao().getAll().map {
           JSONObject().put("id", it.id).put("keyword", it.keyword).put("action", it.action.name).put("category", it.category)
         }))
+        .put("userPrefs", userPrefsJson(UserPrefs.of(settings.current())))
     }
     val bytes = withContext(Dispatchers.Default) {
       BackupCrypto.encrypt(json.toString().toByteArray(Charsets.UTF_8), password)
@@ -161,6 +165,9 @@ class BackupRepository @Inject constructor(
         )
       }
 
+      // Added in 3.5; older backups have none (settings on this phone stay as they are).
+      val userPrefs = root.optJSONObject("userPrefs")?.let(::parseUserPrefs)
+
       val accountIds = accounts.map { it.id }.toSet()
       if (transactions.any { it.accountId !in accountIds || (it.toAccountId != null && it.toAccountId !in accountIds) }) {
         throw BackupFormatException("백업 파일의 거래와 계좌 정보가 맞지 않아요.")
@@ -183,7 +190,8 @@ class BackupRepository @Inject constructor(
         recurring = recurring,
         cardProfiles = cardProfiles,
         cardBenefits = cardBenefits,
-        categoryRules = categoryRules
+        categoryRules = categoryRules,
+        userPrefs = userPrefs
       )
     } catch (e: BackupFormatException) {
       throw e
@@ -228,6 +236,35 @@ class BackupRepository @Inject constructor(
     // The default auto-capture account may not exist in the restored data.
     val defaultId = settings.current().autoCaptureDefaultAccountId
     if (defaultId != null && content.accounts.none { it.id == defaultId }) settings.setDefaultCaptureAccount(null)
+    content.userPrefs?.let { settings.restoreUserPrefs(it, content.accounts.map { a -> a.id }.toSet()) }
+  }
+
+  private fun userPrefsJson(p: UserPrefs) = JSONObject()
+    .put("householdMode", p.householdMode?.name ?: JSONObject.NULL)
+    .put("coupleHomeCombined", p.coupleHomeCombined)
+    .put("homeScoreHidden", p.homeScoreHidden)
+    .put("recapDismissedMonth", p.recapDismissedMonth ?: JSONObject.NULL)
+    .put("emergencyAccountIds", JSONArray(p.emergencyAccountIds.sorted()))
+    .put("titlesUnlocked", JSONArray(com.moneyflow.domain.Titles.encode(p.titlesUnlocked).sorted()))
+    .put("titlesSeen", JSONArray(p.titlesSeen.sorted()))
+    .put("scoreGauge", p.scoreGauge.name)
+    .put("scoreAccent", p.scoreAccent.name)
+    .put("scoreFrame", p.scoreFrame.name)
+
+  private fun parseUserPrefs(o: JSONObject): UserPrefs {
+    fun strings(key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.get(it).toString() } }.orEmpty()
+    return UserPrefs(
+      householdMode = o.optStringOrNull("householdMode")?.let { v -> HouseholdMode.entries.firstOrNull { it.name == v } },
+      coupleHomeCombined = o.optBoolean("coupleHomeCombined", false),
+      homeScoreHidden = o.optBoolean("homeScoreHidden", false),
+      recapDismissedMonth = o.optStringOrNull("recapDismissedMonth"),
+      emergencyAccountIds = strings("emergencyAccountIds").mapNotNull { it.toLongOrNull() }.toSet(),
+      titlesUnlocked = com.moneyflow.domain.Titles.decode(strings("titlesUnlocked").toSet()),
+      titlesSeen = strings("titlesSeen").mapNotNull { it.toIntOrNull() }.toSet(),
+      scoreGauge = enumOf(o.optString("scoreGauge", "HALF"), com.moneyflow.domain.GaugeStyle.HALF),
+      scoreAccent = enumOf(o.optString("scoreAccent", "BLUE"), com.moneyflow.domain.ScoreAccent.BLUE),
+      scoreFrame = enumOf(o.optString("scoreFrame", "NONE"), com.moneyflow.domain.CardFrame.NONE)
+    )
   }
 
   // ---- JSON mapping ------------------------------------------------------------------------

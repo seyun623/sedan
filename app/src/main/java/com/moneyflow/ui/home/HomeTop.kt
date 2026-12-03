@@ -84,10 +84,24 @@ private val Body = 16.sp
 
 /** "N월에 쓴 돈" + 지난달 같은 날 비교 + 예산 막대 + 예산 줄(→ 예산 화면) + 하루 금액. */
 @Composable
-internal fun HomeSummaryCard(state: HomeUiState, onOpenBudget: () -> Unit) {
+internal fun HomeSummaryCard(state: HomeUiState, onOpenBudget: () -> Unit, onOpenFamily: () -> Unit = {}) {
   MfCard(modifier = Modifier.testTag("home_spending_card")) {
     Text("${state.month.monthValue}월에 쓴 돈", fontSize = Secondary, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = Gray700)
+    state.coupleLabel?.let { label ->
+      Text(label, fontSize = Secondary, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = TossBlueText, modifier = Modifier.testTag("home_couple_label"))
+    }
     MfAmount(state.monthlyExpense, modifier = Modifier.testTag("monthly_spending_amount_text"))
+    state.coupleFreshness?.let { Text(it, fontSize = Secondary, lineHeight = 20.sp, color = Gray700) }
+    if (state.coupleHint) {
+      Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
+          .clickable(role = Role.Button, onClick = onOpenFamily).testTag("home_couple_hint"),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Text("배우자 기록을 불러오면 합산돼요", fontSize = Secondary, lineHeight = 20.sp, color = Gray700, modifier = Modifier.weight(1f))
+        MfChevron()
+      }
+    }
     state.lastMonthSameDayExpense?.let { prev ->
       val diff = state.budgetExpense - prev
       Text(
@@ -305,7 +319,8 @@ internal fun ScoreSheet(
   onToggleEmergency: (Long) -> Unit,
   onDismiss: () -> Unit,
   titlesLabel: String? = null,
-  onOpenTitles: () -> Unit = {}
+  onOpenTitles: () -> Unit = {},
+  coupleCombined: Boolean = false
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var pickEmergency by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -377,7 +392,8 @@ internal fun ScoreSheet(
           "· 소득은 최근 3개월 평균이에요\n" +
           "· 기록 습관은 최근 28일 중 기록한 날로 봐요. 연속일 필요 없어요\n" +
           "· 입력하지 않은 항목은 빼고 100점으로 바꿔요\n" +
-          "· 앱을 연 횟수는 점수에 넣지 않아요"
+          "· 앱을 연 횟수는 점수에 넣지 않아요" +
+          (if (coupleCombined) "\n· 홈은 부부 합산이지만, 점수는 내 기록으로만 계산해요" else "")
       )
       MfSwitchRow(title = "홈에서 점수 숨기기", checked = hidden, onCheckedChange = onHiddenChange, modifier = Modifier.testTag("score_hide_switch"))
       MfListRow(

@@ -25,6 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -173,7 +175,7 @@ internal fun RecapContent(
 
     // ---- 한 줄 결론 + 쓴 돈 ----
     MfCard(Modifier.testTag("recap_summary")) {
-      Text(headline(d, state.monthLabel), fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, color = Gray900)
+      Text(headline(d, state.monthLabel), fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, color = Gray900, modifier = Modifier.semantics { heading() })
       Text("${state.monthLabel}에 쓴 돈", fontSize = 14.sp, color = Gray700, modifier = Modifier.padding(top = 12.dp))
       MfAmount(d.spent)
       if (d.hasBudget) {

@@ -82,6 +82,12 @@ data class HomeUiState(
   val weekExpense: Long = 0,
   val prevWeekExpense: Long = 0,
   val hasTransactions: Boolean = false,
+  /** 3.5 부부 합산: 카드 위 작은 이름 ("부부 합산" / "부부 합산 · 예산은 내 예산 기준"), null = 내 숫자. */
+  val coupleLabel: String? = null,
+  /** "지수 기록 · 어제 오후 3시 기준". */
+  val coupleFreshness: String? = null,
+  /** 부부 합산을 골랐지만 배우자 기록이 아직 없음 → "배우자 기록을 불러오면 합산돼요 ›". */
+  val coupleHint: Boolean = false,
   /** "처음 할 일" for a user with no records yet. */
   val firstSteps: List<com.moneyflow.domain.StartStep> = emptyList(),
   /** 3.4 질문형 시작하기를 마쳤는지 (true while loading so it never flashes). */
@@ -135,7 +141,8 @@ class HomeViewModel @Inject constructor(
   private val messages: UserMessageBus,
   private val clock: AppClock,
   private val recurring: com.moneyflow.data.repository.RecurringRepository,
-  private val titles: com.moneyflow.data.repository.TitlesRepository
+  private val titles: com.moneyflow.data.repository.TitlesRepository,
+  private val db: com.moneyflow.data.local.AppDatabase
 ) : ViewModel() {
 
   /** 칭호 (3.5): 점수 꾸미기와 새로 받은 칭호 알림. 조건을 채운 칭호는 여기서 저장한다(앱 시작·내역 변경 때). */
@@ -166,18 +173,22 @@ class HomeViewModel @Inject constructor(
     ledger.transactions,
     ledger.goals,
     combine(budgets.observeBudget(month), settings.settings) { b, st -> budgets.withCarry(b, st.budgetCarryOver, clock.zone) },
-    combine(settings.settings, cards.statuses, cards.guide, recurring.items) { s, c, g, r -> Extras(s, c, g, r) }
-  ) { accounts, txs, goals, budget, (s, cardStatuses, cardGuide, recurringItems) ->
+    combine(settings.settings, cards.statuses, cards.guide, recurring.items, familyMonth(month)) { s, c, g, r, f -> Extras(s, c, g, r, f) }
+  ) { accounts, txs, goals, myBudget, (s, cardStatuses, cardGuide, recurringItems, family) ->
     val assets = accounts.filter { !it.isDebt }.sumOf { it.balance }
     val debts = accounts.filter { it.isDebt }.sumOf { it.balance }
     val monthTxs = stats.inMonth(txs, month)
-    val budgetExpense = stats.budgetExpense(monthTxs)
+    val couple = if (s.effectiveHouseholdMode == com.moneyflow.data.repository.HouseholdMode.COUPLE && s.coupleHomeCombined)
+      com.moneyflow.domain.CoupleHome.summarize(monthTxs, family.second, family.first, myBudget.total, s.familyBudget) else null
+    val coupleWanted = s.effectiveHouseholdMode == com.moneyflow.data.repository.HouseholdMode.COUPLE && s.coupleHomeCombined
+    val budget = if (couple != null) myBudget.copy(total = couple.budget) else myBudget
+    val budgetExpense = couple?.budgetExpense ?: stats.budgetExpense(monthTxs)
     val trends = stats.monthlyTrends(txs, month, month)
     val zone = clock.zone
-    val score = com.moneyflow.domain.HouseholdScore.compute(today, month, txs, accounts, budget.total, s.emergencyAccountIds, zone)
+    val score = com.moneyflow.domain.HouseholdScore.compute(today, month, txs, accounts, myBudget.total, s.emergencyAccountIds, zone)
     val prevMonth = month.minusMonths(1)
     val hasPrevRecords = stats.inMonth(txs, prevMonth).isNotEmpty()
-    val prevScore = if (hasPrevRecords) com.moneyflow.domain.HouseholdScore.compute(today, prevMonth, txs, accounts, budget.total, s.emergencyAccountIds, zone) else null
+    val prevScore = if (hasPrevRecords) com.moneyflow.domain.HouseholdScore.compute(today, prevMonth, txs, accounts, myBudget.total, s.emergencyAccountIds, zone) else null
     fun dateOf(t: TransactionEntity) = java.time.Instant.ofEpochMilli(t.timestamp).atZone(zone).toLocalDate()
     val prevSameDay = stats.inMonth(txs, prevMonth).filter { dateOf(it).dayOfMonth <= today.dayOfMonth }
     val daysLeft = month.lengthOfMonth() - today.dayOfMonth + 1
@@ -193,7 +204,10 @@ class HomeViewModel @Inject constructor(
       month = month,
       monthLabel = Formatters.formatMonth(month),
       monthlyIncome = stats.totalIncome(monthTxs),
-      monthlyExpense = stats.totalExpense(monthTxs),
+      monthlyExpense = couple?.expense ?: stats.totalExpense(monthTxs),
+      coupleLabel = couple?.let { if (it.usesFamilyBudget) "부부 합산" else "부부 합산 · 예산은 내 예산 기준" },
+      coupleFreshness = couple?.let { com.moneyflow.domain.CoupleHome.freshness(it.partnerNames, it.partnerAsOf, today, zone) },
+      coupleHint = coupleWanted && couple == null,
       budget = budget,
       budgetExpense = budgetExpense,
       budgetSpentRatio = if (budget.total > 0) (budgetExpense.toFloat() / budget.total).coerceIn(0f, 1f) else 0f,
@@ -211,18 +225,18 @@ class HomeViewModel @Inject constructor(
         hasAccounts = accounts.isNotEmpty(),
         autoCaptureAvailable = com.moneyflow.BuildConfig.AUTO_CAPTURE_AVAILABLE,
         hasAutoRecords = txs.any { it.source == com.moneyflow.data.model.TransactionSource.NOTIFICATION || it.source == com.moneyflow.data.model.TransactionSource.SMS },
-        budgetSet = budget.isSet,
+        budgetSet = myBudget.isSet,
         familyOn = s.familySyncEnabled,
         backupOn = s.autoBackupEnabled || s.lastBackupAt > 0
       ).takeIf { com.moneyflow.domain.StartGuide.visible(it, s.startGuideDismissed, s.startGuideForced) }.orEmpty(),
       cardPoints = s.cardPoints.filterKeys { id -> accounts.any { it.id == id } }.filterValues { it.amount > 0 },
-      score = score,
+      score = score,  // 점수는 부부 합산이어도 내 기록 기준
       scoreDelta = prevScore?.let { score.total - it.total },
       scoreHidden = s.homeScoreHidden,
       recapMonth = com.moneyflow.domain.MonthlyRecap.homeCardMonth(today, hasPrevRecords, s.recapDismissedMonth),
       onboardingDone = s.onboardingDone,
       emergencyAccountIds = s.emergencyAccountIds,
-      lastMonthSameDayExpense = if (hasPrevRecords) stats.budgetExpense(prevSameDay) else null,
+      lastMonthSameDayExpense = if (hasPrevRecords && couple == null) stats.budgetExpense(prevSameDay) else null,
       dailyAllowance = if (budget.total > 0 && daysLeft > 0) ((budget.total - budgetExpense).coerceAtLeast(0) / daysLeft) else 0,
       upcoming = upcomingWithin7Days(today, accounts, recurringItems),
       weekExpense = spentBetween(today.minusDays(6), today),
@@ -231,7 +245,7 @@ class HomeViewModel @Inject constructor(
       firstSteps = listOf(
         com.moneyflow.domain.StartStep("first", "첫 내역 적기", "직접 적거나 영수증을 찍어요", txs.isNotEmpty()),
         com.moneyflow.domain.StartStep("capture", "결제 자동 기록 켜기", "무엇을 읽는지 보고 하나씩 켜요", txs.any { it.source.isAutoCaptured }),
-        com.moneyflow.domain.StartStep("budget", "한 달 예산 정하기", "정하면 남은 돈을 매일 알려 드려요", budget.isSet)
+        com.moneyflow.domain.StartStep("budget", "한 달 예산 정하기", "정하면 남은 돈을 매일 알려 드려요", myBudget.isSet)
       ) + if (s.effectiveHouseholdMode == com.moneyflow.data.repository.HouseholdMode.SOLO) emptyList() else listOf(
         com.moneyflow.domain.StartStep(
           "family",
@@ -247,8 +261,18 @@ class HomeViewModel @Inject constructor(
     val s: com.moneyflow.data.repository.AppSettings,
     val statuses: List<com.moneyflow.domain.card.CardStatus>,
     val guide: List<com.moneyflow.domain.card.CardGuideRow>,
-    val recurring: List<com.moneyflow.data.model.RecurringTransactionEntity>
+    val recurring: List<com.moneyflow.data.model.RecurringTransactionEntity>,
+    val family: Pair<List<com.moneyflow.data.model.FamilyMemberEntity>, List<com.moneyflow.data.model.FamilyTransactionEntity>>
   )
+
+  /** 이번 달 불러온 가족 기록 (부부 합산 홈). */
+  private fun familyMonth(month: YearMonth) = combine(
+    db.familyDao().observeMembers(),
+    db.familyDao().observeBetween(
+      com.moneyflow.domain.MonthKeys.startMillis(month, clock.zone),
+      com.moneyflow.domain.MonthKeys.endMillis(month, clock.zone)
+    )
+  ) { m, t -> m to t }
 
   fun setScoreHidden(hidden: Boolean) = viewModelScope.launch { settings.setHomeScoreHidden(hidden) }
 

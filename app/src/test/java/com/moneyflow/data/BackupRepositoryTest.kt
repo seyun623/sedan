@@ -141,4 +141,50 @@ class BackupRepositoryTest {
     assertTrue(runCatching { BackupRepository(target, settings, clock).readBackup(file, pw) }.exceptionOrNull() is BackupFormatException)
     assertEquals(1, target.accountDao().count())
   }
+
+  @Test fun userPrefsTravelWithTheBackupAndTitlesAreMerged() = runBlocking {
+    seedSource()
+    val cardId = LedgerRepository(source, clock).getAccounts().first().id
+    settings.setHouseholdMode(com.moneyflow.data.repository.HouseholdMode.COUPLE)
+    settings.setCoupleHomeCombined(true)
+    settings.setHomeScoreHidden(true)
+    settings.setEmergencyAccounts(setOf(cardId, 9_999L))
+    settings.addUnlockedTitles(listOf(1, 2), java.time.LocalDate.of(2026, 11, 1))
+    settings.setScoreGauge(com.moneyflow.domain.GaugeStyle.BAR)
+    settings.setScoreAccent(com.moneyflow.domain.ScoreAccent.MINT)
+    settings.setScoreFrame(com.moneyflow.domain.CardFrame.DOTTED)
+    val file = BackupRepository(source, settings, clock).createBackup(pw, "3.5.0")
+
+    // Another phone: already earned title 2 earlier and title 5; different look.
+    val other = testSettingsRepository()
+    other.addUnlockedTitles(listOf(2), java.time.LocalDate.of(2026, 10, 1))
+    other.addUnlockedTitles(listOf(5), java.time.LocalDate.of(2026, 12, 1))
+    val repo = BackupRepository(target, other, clock)
+    repo.restore(repo.readBackup(file, pw))
+
+    val s = other.current()
+    assertEquals(com.moneyflow.data.repository.HouseholdMode.COUPLE, s.householdMode)
+    assertTrue(s.coupleHomeCombined)
+    assertTrue(s.homeScoreHidden)
+    assertEquals(setOf(cardId), s.emergencyAccountIds) // unknown account dropped
+    assertEquals(setOf(1, 2, 5), s.titlesUnlocked.keys) // never revoked
+    assertEquals(java.time.LocalDate.of(2026, 10, 1), s.titlesUnlocked[2]) // earlier date kept
+    assertEquals(com.moneyflow.domain.GaugeStyle.BAR, s.scoreGauge)
+    assertEquals(com.moneyflow.domain.ScoreAccent.MINT, s.scoreAccent)
+    assertEquals(com.moneyflow.domain.CardFrame.DOTTED, s.scoreFrame)
+  }
+
+  @Test fun olderBackupWithoutUserPrefsLeavesSettingsAlone() = runBlocking {
+    seedSource()
+    val json = org.json.JSONObject(String(BackupCrypto.decrypt(BackupRepository(source, settings, clock).createBackup(pw, "3.4.0"), pw)))
+    json.remove("userPrefs")
+    val old = BackupCrypto.encrypt(json.toString().toByteArray(), pw)
+    val other = testSettingsRepository()
+    other.setHouseholdMode(com.moneyflow.data.repository.HouseholdMode.FAMILY)
+    other.addUnlockedTitles(listOf(3), java.time.LocalDate.of(2026, 12, 1))
+    val repo = BackupRepository(target, other, clock)
+    repo.restore(repo.readBackup(old, pw))
+    assertEquals(com.moneyflow.data.repository.HouseholdMode.FAMILY, other.current().householdMode)
+    assertEquals(setOf(3), other.current().titlesUnlocked.keys)
+  }
 }
