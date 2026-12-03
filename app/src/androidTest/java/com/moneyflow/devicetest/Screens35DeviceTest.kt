@@ -145,8 +145,10 @@ class Screens35DeviceTest {
         composable("recap") { RecapScreen(onBack = { nav.popBackStack() }, viewModel = recap) }
       }
     }
-    rule.waitUntil(10_000) { rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() }
-    rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("open_recap"))
+    // 분석 목록은 데이터를 읽은 뒤 길어진다: 찾을 때까지 다시 스크롤해 본다.
+    rule.waitUntil(15_000) {
+      runCatching { rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("open_recap")) }.isSuccess
+    }
     rule.onNodeWithTag("open_recap").performClick()
     rule.waitTag("recap_carry")
     rule.onNodeWithTag("recap_summary").assertIsDisplayed()
@@ -169,12 +171,12 @@ class Screens35DeviceTest {
       }
     }
     waitText("칭호 ", substring = true)
-    rule.onAllNodesWithText("칭호 ", substring = true).onFirst().performScrollTo().performClick()
+    rule.onNode(hasText("칭호 ", substring = true) and androidx.compose.ui.test.hasClickAction()).performScrollTo().performClick()
     rule.waitTag("titles_summary")
     // 쉬움 필터: 쉬운 칭호 '첫 장'(1번)은 보이고, 어려운 칭호(18번)는 안 보인다.
-    rule.onAllNodesWithText("쉬움").onFirst().performScrollTo().performClick()
+    rule.onNode(hasText("쉬움") and androidx.compose.ui.test.isSelectable()).performScrollTo().performClick()
     rule.waitTag("title_1")
-    assertTrue(rule.onAllNodes(hasTestTag("title_18")).fetchSemanticsNodes().isEmpty())
+    rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("title_18")).fetchSemanticsNodes().isEmpty() }
     // '첫 장'은 내역이 있으니 받은 상태: 상세 시트에서 강조색 '민트'를 적용한다.
     rule.onNodeWithTag("title_1").performScrollTo().performClick()
     rule.waitTag("title_sheet")
@@ -186,7 +188,7 @@ class Screens35DeviceTest {
     // 시트를 닫고 점수 꾸미기에서 게이지 '반원'을 고른다(기본으로 늘 열려 있는 모양).
     rule.onNodeWithContentDescriptionFirst("닫기")
     rule.onNodeWithTag("titles_decor").performScrollTo()
-    rule.onAllNodesWithText("반원").onFirst().performClick()
+    rule.onAllNodes(hasText("반원") and androidx.compose.ui.test.isSelectable()).onFirst().performScrollTo().performClick()
     assertEquals(com.moneyflow.domain.GaugeStyle.HALF, eventually(read = { settings.current().scoreGauge }) { it == com.moneyflow.domain.GaugeStyle.HALF })
   }
 
@@ -300,7 +302,8 @@ class Screens35DeviceTest {
       }
     }
     waitText("휴지통")
-    rule.onAllNodesWithText("휴지통").onFirst().performScrollTo().performClick()
+    // "휴지통"은 묶음 제목과 줄에 모두 있다: 누를 수 있는 줄을 누른다.
+    rule.onNode(hasText("휴지통") and androidx.compose.ui.test.hasClickAction()).performScrollTo().performClick()
     rule.waitTag("trash_row_$id")
     rule.onNodeWithTag("trash_restore_$id").performClick()
     val back = eventually(read = { ledger.transactions.first() }) { list -> list.any { it.memo == "쿠팡 세탁세제" } }
