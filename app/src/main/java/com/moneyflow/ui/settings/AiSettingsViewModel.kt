@@ -131,6 +131,7 @@ class AiSettingsViewModel @Inject constructor(
   }
 
   fun setEnabled(enabled: Boolean) = viewModelScope.launch { settingsRepo.setAiEnabled(enabled) }
+  fun setAnalysisPolish(on: Boolean) = viewModelScope.launch { settingsRepo.setAnalysisAiPolish(on) }
   fun setModel(model: String) = viewModelScope.launch { settingsRepo.setAiModel(model) }
 
   companion object {

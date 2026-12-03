@@ -75,10 +75,23 @@ fun AnalyticsScreen(
   onOpenTax: () -> Unit = {},
   onOpenBudget: () -> Unit = {},
   onOpenRecap: () -> Unit = {},
+  onOpenCard: (Long) -> Unit = {},
+  onOpenHome: () -> Unit = {},
   viewModel: AnalyticsViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val polished by viewModel.polished.collectAsStateWithLifecycle()
   AnalyticsContent(
+    polished = polished,
+    onRequestPolish = viewModel::requestPolish,
+    onAction = { a ->
+      when (a) {
+        is com.moneyflow.domain.AnalysisAction.Budget -> onOpenBudget()
+        is com.moneyflow.domain.AnalysisAction.Card -> onOpenCard(a.accountId)
+        is com.moneyflow.domain.AnalysisAction.Home -> onOpenHome()
+        is com.moneyflow.domain.AnalysisAction.Yearly -> onOpenYearly()
+      }
+    },
     state = state,
     onPrevMonth = viewModel::previousMonth,
     onNextMonth = viewModel::nextMonth,
@@ -94,6 +107,9 @@ fun AnalyticsScreen(
 @Composable
 private fun AnalyticsContent(
   state: AnalyticsUiState,
+  polished: Map<String, com.moneyflow.ai.PolishedAnswer> = emptyMap(),
+  onRequestPolish: (com.moneyflow.domain.AnalysisQuestion) -> Unit = {},
+  onAction: (com.moneyflow.domain.AnalysisAction) -> Unit = {},
   onPrevMonth: () -> Unit,
   onNextMonth: () -> Unit,
   onCurrentMonth: () -> Unit,
@@ -158,6 +174,10 @@ private fun AnalyticsContent(
         }
       }
       return@LazyColumn
+    }
+
+    state.insights?.let { insights ->
+      item(key = "analyst") { AnalystCard(insights, polished, onRequestPolish, onAction) }
     }
 
     if (state.monthTransactions.isEmpty()) {

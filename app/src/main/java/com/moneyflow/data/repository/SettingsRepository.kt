@@ -113,6 +113,8 @@ data class AppSettings(
   val scoreFrame: com.moneyflow.domain.CardFrame = com.moneyflow.domain.CardFrame.NONE,
   /** 3.4: accounts counted as 비상금 for the 살림 점수 (empty = not entered). */
   val emergencyAccountIds: Set<Long> = emptySet(),
+  /** 분석 탭 문장을 AI로 다듬기 (합계 숫자만 보냄, 기본 꺼짐). */
+  val analysisAiPolish: Boolean = false,
   /** 혼자/가족/부부 (null = not chosen yet; see [effectiveHouseholdMode]). */
   val householdMode: HouseholdMode? = null,
   /** 부부 모드에서 홈에서 볼 기준: false = 내 예산, true = 부부 합산. */
@@ -254,6 +256,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val SCORE_ACCENT = stringPreferencesKey("score_accent")
     val SCORE_FRAME = stringPreferencesKey("score_frame")
     val EMERGENCY_ACCOUNTS = stringPreferencesKey("emergency_account_ids")
+    val ANALYSIS_AI_POLISH = booleanPreferencesKey("analysis_ai_polish")
     val HOUSEHOLD_MODE = stringPreferencesKey("household_mode")
     val COUPLE_HOME_COMBINED = booleanPreferencesKey("couple_home_combined")
     val FAMILY_SHARE_SCOPE = stringPreferencesKey("family_share_scope")
@@ -367,6 +370,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       scoreAccent = p[Keys.SCORE_ACCENT]?.let { v -> com.moneyflow.domain.ScoreAccent.entries.firstOrNull { it.name == v } } ?: com.moneyflow.domain.ScoreAccent.BLUE,
       scoreFrame = p[Keys.SCORE_FRAME]?.let { v -> com.moneyflow.domain.CardFrame.entries.firstOrNull { it.name == v } } ?: com.moneyflow.domain.CardFrame.NONE,
       emergencyAccountIds = p[Keys.EMERGENCY_ACCOUNTS].orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }.toSet(),
+      analysisAiPolish = p[Keys.ANALYSIS_AI_POLISH] ?: false,
       householdMode = p[Keys.HOUSEHOLD_MODE]?.let { v -> HouseholdMode.entries.firstOrNull { it.name == v } },
       coupleHomeCombined = p[Keys.COUPLE_HOME_COMBINED] ?: false,
       familyShareScope = p[Keys.FAMILY_SHARE_SCOPE]?.let { v -> FamilyShareScope.entries.firstOrNull { it.name == v } } ?: FamilyShareScope.SHARED_ONLY,
@@ -749,6 +753,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     it[Keys.FAMILY_SYNC_GEN] = (it[Keys.FAMILY_SYNC_GEN] ?: 1L) + 1
   }
   suspend fun excludeFamilyFile(name: String) = store.edit { it[Keys.FAMILY_SYNC_EXCLUDED] = it[Keys.FAMILY_SYNC_EXCLUDED].orEmpty() + name }
+  suspend fun setAnalysisAiPolish(on: Boolean) = store.edit { it[Keys.ANALYSIS_AI_POLISH] = on }
   suspend fun setEmergencyAccounts(ids: Set<Long>) = store.edit { it[Keys.EMERGENCY_ACCOUNTS] = ids.sorted().joinToString(",") }
 
   /** 백업에서 사람의 설정을 되살린다. [accountIds]: 복원된 계좌 (없는 비상금 계좌는 뺀다). */

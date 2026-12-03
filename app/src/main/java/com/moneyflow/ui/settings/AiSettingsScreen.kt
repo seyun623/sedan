@@ -84,6 +84,19 @@ fun AiSettingsScreen(
       )
     }
 
+    SettingsSection("분석 문장") {
+      SettingsSwitchItem(
+        title = "분석 문장을 AI로 다듬기",
+        subtitle = (if (s.isAiReady) "" else "먼저 위에서 AI 추천을 켜 주세요.\n") +
+          "분석 탭의 답을 AI가 더 자연스러운 문장으로 써요. 합계 숫자와 카테고리 이름만 보내고, 가게 이름·메모는 보내지 않아요. 질문마다 하루 3번까지만 물어봐요. 끄면 같은 내용을 '자동 분석'으로 보여 드려요.",
+        checked = s.analysisAiPolish && s.isAiReady,
+        enabled = s.isAiReady,
+        icon = Icons.Filled.AutoAwesome,
+        onCheckedChange = { viewModel.setAnalysisPolish(it) },
+        modifier = Modifier.testTag("ai_analysis_polish_switch")
+      )
+    }
+
     SettingsSection("AI 서비스 선택") {
       AiProvider.entries.forEach { p ->
         SettingsRadioItem(

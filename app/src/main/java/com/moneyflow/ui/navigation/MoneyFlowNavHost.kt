@@ -198,7 +198,9 @@ fun MoneyFlowNavHost(
           onOpenYearly = { navController.navigate(Routes.YEARLY) },
           onOpenTax = { navController.navigate(Routes.TAX_PREVIEW) },
           onOpenBudget = { navController.navigate(Routes.BUDGET) },
-          onOpenRecap = { navController.navigate(Routes.recap()) }
+          onOpenRecap = { navController.navigate(Routes.recap()) },
+          onOpenCard = openAccount,
+          onOpenHome = { openTab(TopLevelTab.HOME) }
         )
       }
       composable(
