@@ -124,6 +124,9 @@ class SpendingWidgetProvider : AppWidgetProvider() {
   override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: android.os.Bundle) =
     refresh(context, intArrayOf(id))
 
+  /** The widget was removed: forget its 위젯 설정. */
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) = WidgetConfigStore.remove(context, appWidgetIds)
+
   private fun refresh(context: Context, ids: IntArray) {
     val pending = goAsync()
     scope.launch {
@@ -156,17 +159,35 @@ object SpendingWidget {
       WidgetContent.of(txs, clock.today(), clock.zone, ep.budgets().withCarry(ep.budgets().observeBudget(month).first(), s.budgetCarryOver, clock.zone).total, hidden = false)
     }
     val manager = AppWidgetManager.getInstance(context)
+    val configs = ids.associateWith { WidgetConfigStore.get(context, it) }
+    val wanted = configs.values.flatMap { it.items }.toSet()
+    // 살림 점수 · 다가오는 결제 are read only when some widget shows them.
+    val score = if (!content.hidden && WidgetItem.SCORE in wanted && !s.homeScoreHidden) {
+      runCatching {
+        val all = ep.db().transactionDao().observeAll().first()
+        val accounts = ep.db().accountDao().getAll()
+        val budget = ep.budgets().withCarry(ep.budgets().observeBudget(month).first(), s.budgetCarryOver, clock.zone).total
+        com.moneyflow.domain.HouseholdScore.compute(clock.today(), month, all, accounts, budget, s.emergencyAccountIds, clock.zone).total
+      }.getOrNull()
+    } else null
+    val upcoming = if (!content.hidden && WidgetItem.UPCOMING in wanted) {
+      runCatching {
+        com.moneyflow.ui.home.upcomingWithin7Days(clock.today(), ep.db().accountDao().getAll(), ep.db().recurringTransactionDao().getActive())
+          .firstOrNull()?.let { WidgetUpcoming(it.title, it.amount, it.daysLeft) }
+      }.getOrNull()
+    } else null
     ids.forEach { id ->
+      val display = WidgetDisplay.build(configs.getValue(id), content, score, s.homeScoreHidden, upcoming)
       val rv = if (android.os.Build.VERSION.SDK_INT >= 31) {
         // The launcher picks the layout that fits as the widget is resized.
         RemoteViews(mapOf(
-          android.util.SizeF(110f, 40f) to views(context, content, WidgetSize.SMALL),
-          android.util.SizeF(180f, 110f) to views(context, content, WidgetSize.MEDIUM),
-          android.util.SizeF(180f, 200f) to views(context, content, WidgetSize.LARGE)
+          android.util.SizeF(110f, 40f) to views(context, content, display, configs.getValue(id), WidgetSize.SMALL),
+          android.util.SizeF(180f, 110f) to views(context, content, display, configs.getValue(id), WidgetSize.MEDIUM),
+          android.util.SizeF(180f, 200f) to views(context, content, display, configs.getValue(id), WidgetSize.LARGE)
         ))
       } else {
         val o = manager.getAppWidgetOptions(id)
-        views(context, content, WidgetSize.of(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)))
+        views(context, content, display, configs.getValue(id), WidgetSize.of(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)))
       }
       manager.updateAppWidget(id, rv)
     }
@@ -185,7 +206,7 @@ object SpendingWidget {
     }
   }
 
-  private fun views(context: Context, c: WidgetContent, size: WidgetSize): RemoteViews {
+  private fun views(context: Context, c: WidgetContent, d: WidgetDisplay, config: WidgetConfig, size: WidgetSize): RemoteViews {
     val open = PendingIntent.getActivity(
       context, 100,
       Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -200,24 +221,39 @@ object SpendingWidget {
     )
     if (size == WidgetSize.SMALL) {
       return RemoteViews(context.packageName, R.layout.widget_spending_small).apply {
-        setTextViewText(R.id.widget_today, c.todayText)
+        setTextViewText(R.id.widget_today, if (config.maskAmounts && !c.hidden) WidgetDisplay.MASK else c.todayText)
+        setViewVisibility(R.id.widget_add, if (config.showAddButton) android.view.View.VISIBLE else android.view.View.GONE)
         setOnClickPendingIntent(R.id.widget_root, open)
         setOnClickPendingIntent(R.id.widget_add, add)
       }
     }
     return RemoteViews(context.packageName, R.layout.widget_spending).apply {
-      setTextViewText(R.id.widget_today, c.todayText)
-      setTextViewText(R.id.widget_headline_label, c.headlineLabel)
-      setTextViewText(R.id.widget_headline, c.headlineText)
-      setTextColor(R.id.widget_headline, context.getColor(if (c.isOverBudget) R.color.widget_expense else R.color.widget_text))
-      setTextViewText(R.id.widget_month, c.headlineSub)
+      val gone = android.view.View.GONE
+      val visible = android.view.View.VISIBLE
+      setTextViewText(R.id.widget_headline_label, d.headlineLabel)
+      setTextViewText(R.id.widget_headline, d.headlineText)
+      setTextColor(R.id.widget_headline, context.getColor(if (d.headlineIsWarning) R.color.widget_expense else R.color.widget_text))
+      setTextViewText(R.id.widget_month, d.headlineSub)
+      setViewVisibility(R.id.widget_month, if (d.headlineSub.isEmpty()) gone else visible)
       setTextViewText(R.id.widget_budget, c.budgetText)
-      setViewVisibility(R.id.widget_budget, android.view.View.GONE)
+      setViewVisibility(R.id.widget_budget, gone)
+      // Rows: with two rows the first goes to row1; the last row shares its line with "+ 기록".
+      val rows = d.rows
+      setViewVisibility(R.id.widget_row1, if (rows.size == 2) visible else gone)
+      if (rows.size == 2) {
+        setTextViewText(R.id.widget_row1_label, rows[0].first)
+        setTextViewText(R.id.widget_row1_value, rows[0].second)
+      }
+      val last = rows.lastOrNull()
+      setTextViewText(R.id.widget_today_label, last?.first ?: "")
+      setTextViewText(R.id.widget_today, last?.second ?: "")
+      setViewVisibility(R.id.widget_add, if (d.showAddButton) visible else gone)
+      setViewVisibility(R.id.widget_row2_box, if (last != null || d.showAddButton) visible else gone)
       val large = size == WidgetSize.LARGE
-      val percent = c.budgetPercent
+      val percent = d.barPercent
       setViewVisibility(R.id.widget_budget_bar, if (percent != null) android.view.View.VISIBLE else android.view.View.GONE)
       percent?.let { setProgressBar(R.id.widget_budget_bar, 100, it, false) }
-      setViewVisibility(R.id.widget_categories, if (large && c.categoriesText.isNotEmpty()) android.view.View.VISIBLE else android.view.View.GONE)
+      setViewVisibility(R.id.widget_categories, if (large && !config.maskAmounts && c.categoriesText.isNotEmpty()) android.view.View.VISIBLE else android.view.View.GONE)
       setTextViewText(R.id.widget_categories, c.categoriesText)
       setOnClickPendingIntent(R.id.widget_root, open)
       setOnClickPendingIntent(R.id.widget_add, add)

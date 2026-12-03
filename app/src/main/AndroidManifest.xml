@@ -64,6 +64,17 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+        <!-- 위젯 설정: the launcher opens it when the widget is placed (must be exported for the launcher). -->
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:label="위젯 설정"
+            android:theme="@style/Theme.MyApplication">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.SpendingWidgetProvider"
             android:exported="true"

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Science
@@ -337,6 +338,14 @@ fun SettingsScreen(
         icon = Icons.Filled.AutoAwesome,
         onClick = onOpenTitles,
         modifier = Modifier.testTag("settings_titles")
+      )
+      val widgetContext = androidx.compose.ui.platform.LocalContext.current
+      SettingsItem(
+        title = "위젯 설정",
+        subtitle = "홈 화면 위젯에 보일 항목(최대 3개)·기록 버튼·금액 가리기",
+        icon = Icons.Filled.Widgets,
+        onClick = { widgetContext.startActivity(android.content.Intent(widgetContext, com.moneyflow.widget.WidgetConfigActivity::class.java)) },
+        modifier = Modifier.testTag("settings_widget")
       )
       SettingsSwitchItem(
         title = "간단 모드",
