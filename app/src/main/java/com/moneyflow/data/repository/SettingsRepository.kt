@@ -117,6 +117,10 @@ data class AppSettings(
   val householdMode: HouseholdMode? = null,
   /** 부부 모드에서 홈에서 볼 기준: false = 내 예산, true = 부부 합산. */
   val coupleHomeCombined: Boolean = false,
+  /** 3.5: 가족 파일에 무엇을 담아 올리는지 (가족 공유 화면에서만 정한다). */
+  val familyShareScope: FamilyShareScope = FamilyShareScope.SHARED_ONLY,
+  /** 3.5: 내보낸 가족의 파일 이름 (합산할 때 열지 않고 건너뛴다). */
+  val familySyncExcluded: Set<String> = emptySet(),
   /** Split installment purchases (auto-captured / imported) into monthly parts. */
   val splitInstallments: Boolean = false,
   /** Google Drive bot (service account) key, encrypted with the Keystore. */
@@ -252,6 +256,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val EMERGENCY_ACCOUNTS = stringPreferencesKey("emergency_account_ids")
     val HOUSEHOLD_MODE = stringPreferencesKey("household_mode")
     val COUPLE_HOME_COMBINED = booleanPreferencesKey("couple_home_combined")
+    val FAMILY_SHARE_SCOPE = stringPreferencesKey("family_share_scope")
+    val FAMILY_SYNC_EXCLUDED = androidx.datastore.preferences.core.stringSetPreferencesKey("family_sync_excluded")
     val DEVICE_LOCK_FINGERPRINT = booleanPreferencesKey("device_lock_fingerprint")
     val AI_BACKUP = booleanPreferencesKey("ai_backup")
     val VISION_KEY = stringPreferencesKey("vision_key_enc")
@@ -363,6 +369,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       emergencyAccountIds = p[Keys.EMERGENCY_ACCOUNTS].orEmpty().split(',').mapNotNull { it.trim().toLongOrNull() }.toSet(),
       householdMode = p[Keys.HOUSEHOLD_MODE]?.let { v -> HouseholdMode.entries.firstOrNull { it.name == v } },
       coupleHomeCombined = p[Keys.COUPLE_HOME_COMBINED] ?: false,
+      familyShareScope = p[Keys.FAMILY_SHARE_SCOPE]?.let { v -> FamilyShareScope.entries.firstOrNull { it.name == v } } ?: FamilyShareScope.SHARED_ONLY,
+      familySyncExcluded = p[Keys.FAMILY_SYNC_EXCLUDED].orEmpty(),
       widgetShowAmountsWhenLocked = p[Keys.WIDGET_SHOW_LOCKED] ?: false,
       splitInstallments = p[Keys.SPLIT_INSTALLMENTS] ?: false,
       cardSavedPages = com.moneyflow.domain.cardimport.SavedPages.decode(p[Keys.CARD_SAVED_PAGES]),
@@ -735,6 +743,12 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
   suspend fun setScoreFrame(frame: com.moneyflow.domain.CardFrame) = store.edit { it[Keys.SCORE_FRAME] = frame.name }
   suspend fun setHouseholdMode(mode: HouseholdMode) = store.edit { it[Keys.HOUSEHOLD_MODE] = mode.name }
   suspend fun setCoupleHomeCombined(on: Boolean) = store.edit { it[Keys.COUPLE_HOME_COMBINED] = on }
+  /** 가족 파일 범위를 바꾼다. 다음 합산 때 새 범위로 다시 올라간다. */
+  suspend fun setFamilyShareScope(scope: FamilyShareScope) = store.edit {
+    it[Keys.FAMILY_SHARE_SCOPE] = scope.name
+    it[Keys.FAMILY_SYNC_GEN] = (it[Keys.FAMILY_SYNC_GEN] ?: 1L) + 1
+  }
+  suspend fun excludeFamilyFile(name: String) = store.edit { it[Keys.FAMILY_SYNC_EXCLUDED] = it[Keys.FAMILY_SYNC_EXCLUDED].orEmpty() + name }
   suspend fun setEmergencyAccounts(ids: Set<Long>) = store.edit { it[Keys.EMERGENCY_ACCOUNTS] = ids.sorted().joinToString(",") }
 
   /** 백업에서 사람의 설정을 되살린다. [accountIds]: 복원된 계좌 (없는 비상금 계좌는 뺀다). */
@@ -780,6 +794,9 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
 
 /** 가계부를 누구와 쓰는지. 홈의 '가족 초대하기'와 가족 화면 문구가 이것에 따라 달라진다. */
 enum class HouseholdMode(val label: String) { SOLO("혼자"), FAMILY("가족"), COUPLE("부부") }
+
+/** 가족에게 올리는 내 파일의 범위. 거르는 일은 올리는 휴대폰에서 한다 (서버가 없으므로). */
+enum class FamilyShareScope(val label: String) { SHARED_ONLY("생활비만"), ALL("모두 함께") }
 
 /**
  * 3.5: 백업에 함께 넣는 "사람의" 설정 (기기 설정 PIN·테마·자동 기록 스위치는 넣지 않는다).

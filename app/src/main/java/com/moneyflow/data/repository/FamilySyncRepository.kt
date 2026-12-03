@@ -52,7 +52,43 @@ class FamilySyncRepository @Inject constructor(
   }
 
   /** Contents for my family file (written once through the save screen, later by the bot). */
-  suspend fun familyFileBytes(): ByteArray = backups.createBackup(password(), BuildConfig.VERSION_NAME)
+  suspend fun familyFileBytes(): ByteArray = familyBytes(password())
+
+  /** 내 가족 파일: 가족 공유 화면에서 정한 범위만 담는다 (거르는 일은 올리는 이 휴대폰에서). */
+  private suspend fun familyBytes(pw: CharArray): ByteArray {
+    val scope = settings.current().familyShareScope
+    // '생활비만' 파일은 전체 백업이 아니므로 마지막 백업 시각으로 세지 않는다.
+    return backups.createBackup(pw, BuildConfig.VERSION_NAME, recordAsBackup = scope == com.moneyflow.data.repository.FamilyShareScope.ALL, familyScope = scope)
+  }
+
+  /**
+   * 가족 비밀번호 바꾸기 (구성원 내보내기). 새 비밀번호로 내 파일을 다시 암호화해 올리고,
+   * 내보낸 사람의 파일은 앞으로 열지 않는다. 내보낸 사람은 폴더의 파일 목록은 볼 수 있어도
+   * 새 비밀번호 없이는 내용을 열 수 없다. 남은 가족에게는 새 비밀번호를 직접 알려야 한다.
+   * @return 새 비밀번호 (화면에서 한 번 보여 주고 공유한다).
+   */
+  suspend fun rotatePassword(removedFileName: String?, newPassword: String = generatePassword()): String {
+    require(newPassword.length >= MIN_PASSWORD) { "가족 비밀번호는 ${MIN_PASSWORD}자 이상으로 정해 주세요." }
+    val name = settings.current().familySyncName ?: throw IllegalStateException("가족 자동 합산을 먼저 설정해 주세요.")
+    removedFileName?.let { settings.excludeFamilyFile(it) }
+    settings.setFamilySync(name, secrets.encrypt(newPassword))
+    settings.markFamilyDataChanged()
+    return newPassword
+  }
+
+  /** 나가기: 이 휴대폰에서 합산을 끈다 (내 기록은 그대로). 폴더의 내 파일은 지울 수 있으면 지운다. */
+  suspend fun leave(deleteMyFile: Boolean): Boolean {
+    val myName = settings.current().familySyncFileName
+    var deleted = false
+    if (deleteMyFile && myName != null) {
+      deleted = runCatching {
+        drive.folderFiles().filter { it.name == myName }.forEach { drive.delete(it.id) }
+        true
+      }.getOrDefault(false)
+    }
+    turnOff()
+    return deleted
+  }
 
   /** Records the file the user just saved into the Drive folder. */
   suspend fun fileCreated(displayName: String, generation: Long) = settings.setFamilySyncFile(displayName, clock.nowMillis(), generation)
@@ -121,7 +157,7 @@ class FamilySyncRepository @Inject constructor(
             "같은 이름의 가족이 있다면 한 사람의 이름을 바꿔 주세요. 이 휴대폰의 기록으로 덮어쓰려면 '지금 합산'을 누르세요."
         } else if (forceUpload || generation != uploadedGeneration || now - s.familySyncLastUploadAt >= DAY_MS) {
           // The version is read before the snapshot: a change made meanwhile stays "to upload".
-          val written = drive.overwrite(mine.id, backups.createBackup(pw, BuildConfig.VERSION_NAME))
+          val written = drive.overwrite(mine.id, familyBytes(pw))
           uploadedGen = generation
           settings.setFamilySyncMyModified(written)
           // Kept even if a download below fails (otherwise every run uploads again).
@@ -133,7 +169,8 @@ class FamilySyncRepository @Inject constructor(
       val failed = settings.familySyncFailed().toMutableMap()
       val myIds = mineAll.map { it.id }.toSet()
       // Newest first, so a stale duplicate of someone's file can't replace newer records.
-      val others = files.filter { it.id !in myIds && isFamilyFile(it.name) }.sortedByDescending { it.modifiedTime }
+      val excluded = s.familySyncExcluded
+      val others = files.filter { it.id !in myIds && isFamilyFile(it.name) && it.name !in excluded }.sortedByDescending { it.modifiedTime }
       for (f in others) {
         if (seen[f.id] == f.modifiedTime) continue
         // A file that couldn't be opened is retried only when it changes (or on "지금 합산").
@@ -190,6 +227,12 @@ class FamilySyncRepository @Inject constructor(
   companion object {
     const val PREFIX = "moneyflow-family-"
     const val MIN_PASSWORD = 8
+
+    /** 헷갈리는 글자(0·O·1·l·I)를 뺀 12자 새 가족 비밀번호. */
+    fun generatePassword(random: java.security.SecureRandom = java.security.SecureRandom()): String {
+      val chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+      return (1..12).map { chars[random.nextInt(chars.length)] }.joinToString("").chunked(4).joinToString("-")
+    }
     private const val DAY_MS = 24L * 3_600_000
 
     fun fileNameFor(name: String): String =

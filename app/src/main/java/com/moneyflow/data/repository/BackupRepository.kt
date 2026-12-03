@@ -50,8 +50,22 @@ class BackupContent internal constructor(
   internal val cardBenefits: List<CardBenefitEntity> = emptyList(),
   internal val categoryRules: List<com.moneyflow.data.model.CategoryRuleEntity> = emptyList(),
   /** 3.5: 사람의 설정 (칭호·점수 꾸미기·혼자/가족/부부 등). 그 전 백업은 null. */
-  internal val userPrefs: UserPrefs? = null
+  internal val userPrefs: UserPrefs? = null,
+  /** 3.5: 가족 공유용으로 걸러 만든 파일이면 그 범위 (전체 백업은 null). 이 파일로 복원하면 빠진 기록이 있다. */
+  val familyScope: FamilyShareScope? = null
 )
+
+/**
+ * 가족 파일에 담을 내역 (올리는 휴대폰에서 거른다). 휴지통은 언제나 빼고,
+ * [FamilyShareScope.SHARED_ONLY]면 '내 돈' 내역을 빼고 남은 내역의 함께한 사람 이름도 지운다.
+ */
+internal fun familyShareTransactions(all: List<TransactionEntity>, scope: FamilyShareScope): List<TransactionEntity> {
+  val live = all.filter { it.deletedAt == null }
+  return when (scope) {
+    FamilyShareScope.ALL -> live
+    FamilyShareScope.SHARED_ONLY -> live.filter { it.owner != com.moneyflow.data.model.MoneyOwner.PERSONAL }.map { it.copy(splitPeople = null) }
+  }
+}
 
 /**
  * Full backup / restore of the ledger as a single password-encrypted file.
@@ -71,7 +85,15 @@ class BackupRepository @Inject constructor(
   private val dao = db.backupDao()
 
   /** Creates the encrypted backup file contents. */
-  suspend fun createBackup(password: CharArray, appVersion: String, recordAsBackup: Boolean = true): ByteArray {
+  /**
+   * @param familyScope 가족 공유 파일로 만들 때의 범위 ([familyShareTransactions]). null = 전체 백업.
+   */
+  suspend fun createBackup(
+    password: CharArray,
+    appVersion: String,
+    recordAsBackup: Boolean = true,
+    familyScope: FamilyShareScope? = null
+  ): ByteArray {
     val deviceId = settings.installId()
     val json = db.withTransaction {
       JSONObject()
@@ -82,7 +104,7 @@ class BackupRepository @Inject constructor(
         .put("appVersion", appVersion)
         .put("createdAt", clock.nowMillis())
         .put("accounts", JSONArray(dao.accounts().map(::accountJson)))
-        .put("transactions", JSONArray(dao.transactions().map(::transactionJson)))
+        .put("transactions", JSONArray(dao.transactions().let { all -> familyScope?.let { familyShareTransactions(all, it) } ?: all }.map(::transactionJson)))
         .put("budgets", JSONArray(dao.budgets().map { JSONObject().put("id", it.id).put("monthKey", it.monthKey).put("totalBudget", it.totalBudget) }))
         .put("categoryBudgets", JSONArray(dao.categoryBudgets().map {
           JSONObject().put("monthKey", it.monthKey).put("category", it.category).put("limitAmount", it.limitAmount)
@@ -101,7 +123,11 @@ class BackupRepository @Inject constructor(
         .put("categoryRules", JSONArray(db.ruleDao().getAll().map {
           JSONObject().put("id", it.id).put("keyword", it.keyword).put("action", it.action.name).put("category", it.category)
         }))
-        .put("userPrefs", userPrefsJson(UserPrefs.of(settings.current())))
+        .put("userPrefs", userPrefsJson(UserPrefs.of(settings.current()).let { p ->
+          // 받을 돈 표시는 사람 이름이 들어 있어 '생활비만'일 때는 올리지 않는다.
+          if (familyScope == FamilyShareScope.SHARED_ONLY) p.copy(receivedDebts = emptySet()) else p
+        }))
+        .apply { familyScope?.let { put("familyScope", it.name) } }
     }
     val bytes = withContext(Dispatchers.Default) {
       BackupCrypto.encrypt(json.toString().toByteArray(Charsets.UTF_8), password)
@@ -191,7 +217,8 @@ class BackupRepository @Inject constructor(
         cardProfiles = cardProfiles,
         cardBenefits = cardBenefits,
         categoryRules = categoryRules,
-        userPrefs = userPrefs
+        userPrefs = userPrefs,
+        familyScope = root.optString("familyScope").takeIf { it.isNotEmpty() }?.let { v -> FamilyShareScope.entries.firstOrNull { it.name == v } }
       )
     } catch (e: BackupFormatException) {
       throw e

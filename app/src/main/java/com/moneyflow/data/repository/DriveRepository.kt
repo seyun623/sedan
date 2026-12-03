@@ -68,6 +68,9 @@ class DriveRepository @Inject constructor(
   /** Replaces a file's contents; returns its new modifiedTime on Drive ("" if unknown). */
   suspend fun overwrite(fileId: String, bytes: ByteArray): String = withContext(Dispatchers.IO) { client().update(fileId, bytes) }
 
+  /** Moves a file to Drive's trash (only works when the bot is allowed to remove it). */
+  suspend fun delete(fileId: String) = withContext(Dispatchers.IO) { client().trash(fileId) }
+
   /** Overwrites the file called [name] in the folder (made earlier on the phone; the bot can't create files). */
   suspend fun overwriteByName(name: String, bytes: ByteArray) {
     val file = folderFiles().firstOrNull { it.name == name }

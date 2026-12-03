@@ -97,6 +97,11 @@ class DriveClient(
     return runCatching { JSONObject(body.toString(Charsets.UTF_8)).optString("modifiedTime") }.getOrDefault("")
   }
 
+  /** Moves a file to Drive's trash. Fails (403) when the bot may not remove it, e.g. a file owned by a person. */
+  fun trash(fileId: String) {
+    call("PATCH", "$API/files/${enc(fileId)}?supportsAllDrives=true", JSONObject().put("trashed", true).toString().toByteArray(), "application/json")
+  }
+
   private fun list(query: String): List<DriveFile> {
     val out = mutableListOf<DriveFile>()
     var pageToken: String? = null

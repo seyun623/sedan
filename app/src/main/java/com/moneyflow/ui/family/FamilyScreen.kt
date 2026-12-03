@@ -153,6 +153,54 @@ class FamilyViewModel @Inject constructor(
     repo.delete(member)
     messages.show("${member.name}님의 기록을 지웠어요.")
   }
+
+  /** 3.5: 가족에게 올리는 내 파일의 범위 (가족 공유 화면에서만). 다음 합산 때 새 범위로 올라간다. */
+  fun setShareScope(scope: com.moneyflow.data.repository.FamilyShareScope) = viewModelScope.launch {
+    settingsRepository.setFamilyShareScope(scope)
+    messages.show("다음 합산부터 '${scope.label}'(으)로 올려요.")
+    if (settings.value?.familySyncEnabled == true) com.moneyflow.work.FamilySyncWorker.runSoon(context, delaySeconds = 5)
+  }
+
+  private val _newPassword = MutableStateFlow<String?>(null)
+  /** 구성원을 내보내고 만든 새 가족 비밀번호 (한 번 보여 주고 공유한다). */
+  val newPassword: StateFlow<String?> = _newPassword.asStateFlow()
+  fun dismissNewPassword() { _newPassword.value = null }
+
+  /** 구성원 내보내기: 가족 비밀번호를 바꿔 내 파일을 다시 올리고, 그 사람의 기록을 이 휴대폰에서 지운다. */
+  fun removeMember(member: FamilyMemberEntity) = viewModelScope.launch {
+    if (_busy.value) return@launch
+    _busy.value = true
+    try {
+      val pw = familySync.rotatePassword(com.moneyflow.data.repository.FamilySyncRepository.fileNameFor(member.name))
+      repo.delete(member)
+      _newPassword.value = pw
+      // 새 비밀번호로 다시 올린다. 실패해도 다음 자동 합산 때 다시 올라간다.
+      runCatching { familySync.sync(forceUpload = true) }
+    } catch (e: Exception) {
+      _errors.send(com.moneyflow.util.UserErrors.message(e, "내보내지 못했어요."))
+    } finally {
+      _busy.value = false
+    }
+  }
+
+  /** 나가기: 합산을 끄고 불러온 가족 기록을 지운다. 내 기록은 그대로. */
+  fun leave(deleteMyFile: Boolean) = viewModelScope.launch {
+    if (_busy.value) return@launch
+    _busy.value = true
+    try {
+      val deleted = familySync.leave(deleteMyFile)
+      members.value.forEach { repo.delete(it) }
+      messages.show(
+        if (!deleteMyFile) "가족에서 나왔어요. 내 기록은 이 휴대폰에 그대로 있어요."
+        else if (deleted) "가족에서 나왔고, 폴더의 내 파일도 지웠어요."
+        else "가족에서 나왔어요. 폴더의 내 파일은 폴더를 만든 사람이 지워야 해요."
+      )
+    } catch (e: Exception) {
+      _errors.send(com.moneyflow.util.UserErrors.message(e, "나가지 못했어요."))
+    } finally {
+      _busy.value = false
+    }
+  }
 }
 
 /** 가족 탭: 이번 달 가족 합산, 정산, 함께 모으는 목표. 구성원·초대·모드는 [FamilyShareScreen] 한 곳에서. */

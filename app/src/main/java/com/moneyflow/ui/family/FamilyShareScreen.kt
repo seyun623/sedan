@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.moneyflow.data.model.FamilyMemberEntity
+import com.moneyflow.data.repository.FamilyShareScope
 import com.moneyflow.data.repository.HouseholdMode
 import com.moneyflow.ui.common.ConfirmDialog
 import com.moneyflow.ui.common.MfInfoBox
@@ -59,6 +61,10 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
   var inviteOpen by rememberSaveable { mutableStateOf(false) }
   var leaveOpen by rememberSaveable { mutableStateOf(false) }
   var showPassword by rememberSaveable { mutableStateOf(false) }
+  var widenOpen by rememberSaveable { mutableStateOf(false) }
+  var removing by remember { mutableStateOf<FamilyMemberEntity?>(null) }
+  val newPassword by viewModel.newPassword.collectAsStateWithLifecycle()
+  val context = androidx.compose.ui.platform.LocalContext.current
   val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) pickedUri = uri.toString() }
   LaunchedEffect(viewModel) { viewModel.errors.collect { error = it } }
 
@@ -96,7 +102,7 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
             modifier = Modifier.padding(top = 8.dp).testTag("family_couple_basis")
           )
           Text(
-            "지금은 홈이 이 휴대폰 기록 기준이에요. 부부 합산은 가족 탭에서 볼 수 있고, 홈 반영은 다음 업데이트에서 해요.",
+            "부부 합산을 고르면 홈의 쓴 돈·예산이 불러온 배우자 기록까지 더해서 보여요. 살림 점수는 내 기록 기준이에요.",
             style = MaterialTheme.typography.bodySmall, color = Gray600, modifier = Modifier.padding(top = 8.dp)
           )
         }
@@ -129,9 +135,23 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
 
     SettingsSection("함께 보는 범위") {
       Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        val scope = st?.familyShareScope ?: FamilyShareScope.SHARED_ONLY
+        Text("보는 범위는 여기에서만 정해요.", style = MaterialTheme.typography.bodySmall, color = Gray600)
+        MfSegmented(
+          options = FamilyShareScope.entries.map { it to it.label },
+          selected = scope,
+          onSelect = { picked ->
+            if (picked == FamilyShareScope.ALL && scope != FamilyShareScope.ALL) widenOpen = true else viewModel.setShareScope(picked)
+          },
+          modifier = Modifier.padding(top = 8.dp).testTag("family_scope")
+        )
         MfInfoBox(
-          "서로의 수입·지출 내역과 카테고리를 함께 봐요. 계좌 사이 이체는 빼요.\n" +
-            "가족 기록은 보기 전용이라 내 가계부·잔액에는 섞이지 않아요."
+          "가족에게 보이는 것: " + when (scope) {
+            FamilyShareScope.SHARED_ONLY -> "생활비로 적은 수입·지출과 카테고리. '내 돈' 내역, 함께한 사람 이름, 받을 돈 표시, 휴지통은 올리지 않아요."
+            FamilyShareScope.ALL -> "'내 돈'을 포함한 모든 수입·지출, 받을 돈·경조사의 이름과 금액. 휴지통은 올리지 않아요."
+          } + "\n거르는 일은 이 휴대폰에서 올리기 전에 해요. 가족 기록은 보기 전용이라 내 가계부·잔액에는 섞이지 않아요." +
+            (st?.familySyncLastUploadAt?.takeIf { it > 0 }?.let { "\n마지막으로 올린 때: ${Formatters.formatDateTime(it)}" } ?: ""),
+          modifier = Modifier.padding(top = 8.dp)
         )
       }
     }
@@ -171,7 +191,7 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
       SettingsItem(
         title = "가족에서 나가기",
         titleColor = AccentRed,
-        subtitle = "이 휴대폰에서 합산을 끄고, 불러온 가족 기록을 지워요",
+        subtitle = "합산을 끄고 불러온 가족 기록을 지워요. 내 기록은 그대로예요",
         onClick = { leaveOpen = true },
         modifier = Modifier.testTag("family_leave")
       )
@@ -209,17 +229,79 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
       title = { Text("가족에서 나갈까요?", fontWeight = FontWeight.Bold) },
       text = {
         Text(
-          "내 기록은 이 휴대폰에 그대로 남아요.\n\n" +
-            (if (syncOn) "1. 구글 드라이브 가족 합산 설정 → '가족 자동 합산 끄기'를 눌러요. 이 휴대폰에서만 꺼져요.\n" else "") +
-            (if (members.isNotEmpty()) "2. 불러온 가족을 하나씩 눌러 '기록 지우기'를 해요.\n" else "") +
-            "공유 폴더에 올라간 내 가족 파일은 폴더를 만든 사람이 드라이브에서 지워야 사라져요."
+          "• 이 휴대폰에서 가족 자동 합산을 끄고, 불러온 가족 기록을 지워요.\n" +
+            "• 내 기록은 이 휴대폰에 그대로 남아요.\n" +
+            (if (syncOn) "• '내 파일도 지우기'는 폴더의 내 가족 파일 삭제를 시도해요. 앱이 지울 수 없는 파일이면 폴더를 만든 사람이 드라이브에서 지워야 해요." else "")
         )
       },
       confirmButton = {
-        if (syncOn) TextButton(onClick = { leaveOpen = false; onOpenDrive() }) { Text("합산 설정 열기", fontWeight = FontWeight.Bold) }
-        else TextButton(onClick = { leaveOpen = false }) { Text("확인", fontWeight = FontWeight.Bold) }
+        Column {
+          if (syncOn) TextButton(onClick = { leaveOpen = false; viewModel.leave(deleteMyFile = true) }, modifier = Modifier.testTag("family_leave_delete")) {
+            Text("나가고 내 파일도 지우기", color = AccentRed, fontWeight = FontWeight.Bold)
+          }
+          TextButton(onClick = { leaveOpen = false; viewModel.leave(deleteMyFile = false) }, modifier = Modifier.testTag("family_leave_confirm")) {
+            Text("나가기", color = AccentRed, fontWeight = FontWeight.Bold)
+          }
+        }
       },
       dismissButton = { TextButton(onClick = { leaveOpen = false }) { Text("닫기") } }
+    )
+  }
+  if (widenOpen) {
+    ConfirmDialog(
+      title = "'모두 함께'로 넓힐까요?",
+      message = "다음 합산부터 '내 돈' 내역과 받을 돈·경조사의 사람 이름·금액까지 가족이 보게 돼요. 이미 받아 간 파일은 되돌릴 수 없어요.",
+      confirmLabel = "모두 함께 보기",
+      onConfirm = { widenOpen = false; viewModel.setShareScope(FamilyShareScope.ALL) },
+      onDismiss = { widenOpen = false }
+    )
+  }
+  removing?.let { m ->
+    ConfirmDialog(
+      title = "${m.name}님을 내보낼까요?",
+      message = "가족 비밀번호를 새로 만들어 내 파일을 다시 올리고, ${m.name}님의 기록을 이 휴대폰에서 지워요.\n\n" +
+        "${m.name}님은 폴더의 파일 목록은 볼 수 있지만 새 비밀번호 없이는 내용을 못 열어요. 이미 받아 간 예전 기록은 되돌릴 수 없어요.\n\n" +
+        "남은 가족에게 새 비밀번호를 알려 줘야 계속 합산돼요.",
+      confirmLabel = "내보내기",
+      onConfirm = { removing = null; viewModel.removeMember(m) },
+      onDismiss = { removing = null }
+    )
+  }
+  newPassword?.let { pw ->
+    AlertDialog(
+      onDismissRequest = viewModel::dismissNewPassword,
+      title = { Text("새 가족 비밀번호", fontWeight = FontWeight.Bold) },
+      text = {
+        Column {
+          Text(pw, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("family_new_password"))
+          Text(
+            "남은 가족에게 새 비밀번호 전달하기:\n" +
+              "1. 아래 '보내기'로 남은 가족에게만 보내요.\n" +
+              "2. 가족은 전체 → 가족 공유 → 구글 드라이브 가족 합산 설정에서 가족 비밀번호를 새 것으로 바꿔요.\n" +
+              "3. 폴더를 만든 사람에게 내보낸 사람의 가족 파일을 드라이브에서 지워 달라고 해요.\n" +
+              "이 비밀번호는 '구글 드라이브 가족 합산 설정'에서 다시 볼 수 있어요.",
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp)
+          )
+        }
+      },
+      confirmButton = {
+        TextButton(onClick = {
+          val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, "머니플로우 새 가족 비밀번호: $pw\n전체 → 가족 공유 → 구글 드라이브 가족 합산 설정에서 바꿔 주세요.")
+          }
+          runCatching { context.startActivity(android.content.Intent.createChooser(send, "새 가족 비밀번호 보내기")) }
+        }) { Text("보내기", fontWeight = FontWeight.Bold) }
+      },
+      dismissButton = {
+        Row {
+          TextButton(onClick = {
+            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("가족 비밀번호", pw))
+          }) { Text("복사") }
+          TextButton(onClick = viewModel::dismissNewPassword) { Text("닫기") }
+        }
+      }
     )
   }
   pickedUri?.let { uri ->
@@ -237,7 +319,12 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
       confirmButton = {
         TextButton(onClick = { managing = null; suggestedName = m.name; openFile.launch(arrayOf("*/*")) }) { Text("새 백업으로 바꾸기", fontWeight = FontWeight.Bold) }
       },
-      dismissButton = { TextButton(onClick = { managing = null; deleting = m }) { Text("기록 지우기", color = AccentRed) } }
+      dismissButton = {
+        Row {
+          if (syncOn) TextButton(onClick = { managing = null; removing = m }, modifier = Modifier.testTag("family_remove_member")) { Text("내보내기", color = AccentRed) }
+          TextButton(onClick = { managing = null; deleting = m }) { Text("기록 지우기", color = AccentRed) }
+        }
+      }
     )
   }
   deleting?.let { m ->
