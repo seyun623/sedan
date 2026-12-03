@@ -126,6 +126,13 @@ class MigrationTest {
     db.query("SELECT receivedDebts FROM family_members").use { c -> c.moveToNext(); assertTrue(c.isNull(0)) }
   }
 
+  @Test fun migrate10To11_addsPurgedKeys() {
+    helper.createDatabase(DB11, 10).close()
+    val db = helper.runMigrationsAndValidate(DB11, 11, true, com.moneyflow.data.local.MIGRATION_10_11)
+    db.execSQL("INSERT INTO purged_keys(dedupKey,purgedAt) VALUES('k',1)")
+    db.query("SELECT COUNT(*) FROM purged_keys").use { c -> c.moveToNext(); assertEquals(1, c.getInt(0)) }
+  }
+
   private companion object {
     const val DB = "migration-test"
     const val DB4 = "migration-test-4"
@@ -136,5 +143,6 @@ class MigrationTest {
     const val DB8 = "migration-test-8"
     const val DB9 = "migration-test-9"
     const val DB10 = "migration-test-10"
+    const val DB11 = "migration-test-11"
   }
 }

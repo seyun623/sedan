@@ -65,9 +65,25 @@ internal fun familyShareTransactions(all: List<TransactionEntity>, scope: Family
   val live = all.filter { it.deletedAt == null }
   return when (scope) {
     FamilyShareScope.ALL -> live
-    FamilyShareScope.SHARED_ONLY -> live.filter { it.owner != com.moneyflow.data.model.MoneyOwner.PERSONAL }.map { it.copy(splitPeople = null) }
+    // 생활비만: 가족 화면이 쓰는 것(종류·금액·카테고리·시각·메모·무슨 거래)만 남기고, 계좌 이름·결제 수단·
+    // 이체(계좌 사이 이동)·중복 키·고정 거래/목표 연결·함께한 사람 이름은 뺀다.
+    FamilyShareScope.SHARED_ONLY -> live
+      .filter { it.owner != com.moneyflow.data.model.MoneyOwner.PERSONAL && it.type != TransactionType.TRANSFER }
+      .map {
+        it.copy(
+          splitPeople = null, accountName = "", toAccountId = null, toAccountName = null, paymentMethod = "",
+          dedupKey = null, recurringId = null, goalId = null
+        )
+      }
   }
 }
+
+/**
+ * '생활비만' 가족 파일의 계좌: 파일 형식(거래마다 계좌가 있어야 함)을 지키려고 쓰인 계좌 번호만 남기고,
+ * 이름·은행·계좌번호·잔액·색은 모두 지운다. 예전 앱도 이 파일을 그대로 읽을 수 있다.
+ */
+internal fun familyPlaceholderAccounts(accounts: List<AccountEntity>, used: Set<Long>): List<AccountEntity> =
+  accounts.filter { it.id in used }.map { AccountEntity(id = it.id, name = "가족 공유", bankName = "", accountType = AccountType.BANK, balance = 0) }
 
 /**
  * Full backup / restore of the ledger as a single password-encrypted file.
@@ -98,6 +114,9 @@ class BackupRepository @Inject constructor(
   ): ByteArray {
     val deviceId = settings.installId()
     val json = db.withTransaction {
+      val sharedOnly = familyScope == FamilyShareScope.SHARED_ONLY
+      val txs = dao.transactions().let { all -> familyScope?.let { familyShareTransactions(all, it) } ?: all }
+      val accounts = dao.accounts().let { all -> if (sharedOnly) familyPlaceholderAccounts(all, txs.map { it.accountId }.toSet()) else all }
       JSONObject()
         .put("deviceId", deviceId)
         .put("format", FORMAT)
@@ -105,28 +124,30 @@ class BackupRepository @Inject constructor(
         .put("dbVersion", AppDatabase.VERSION)
         .put("appVersion", appVersion)
         .put("createdAt", clock.nowMillis())
-        .put("accounts", JSONArray(dao.accounts().map(::accountJson)))
-        .put("transactions", JSONArray(dao.transactions().let { all -> familyScope?.let { familyShareTransactions(all, it) } ?: all }.map(::transactionJson)))
-        .put("budgets", JSONArray(dao.budgets().map { JSONObject().put("id", it.id).put("monthKey", it.monthKey).put("totalBudget", it.totalBudget) }))
-        .put("categoryBudgets", JSONArray(dao.categoryBudgets().map {
+        .put("accounts", JSONArray(accounts.map(::accountJson)))
+        .put("transactions", JSONArray(txs.map(::transactionJson)))
+        // '생활비만' 가족 파일에는 예산·고정 거래·카드·분류 규칙·사람 설정을 담지 않는다 (가족 화면이 쓰지 않음).
+        .put("budgets", JSONArray(if (sharedOnly) emptyList() else dao.budgets().map { JSONObject().put("id", it.id).put("monthKey", it.monthKey).put("totalBudget", it.totalBudget) }))
+        .put("categoryBudgets", JSONArray(if (sharedOnly) emptyList() else dao.categoryBudgets().map {
           JSONObject().put("monthKey", it.monthKey).put("category", it.category).put("limitAmount", it.limitAmount)
         }))
-        .put("goals", JSONArray(dao.goals().map(::goalJson)))
-        .put("recurring", JSONArray(dao.recurring().map(::recurringJson)))
-        .put("cardProfiles", JSONArray(db.cardDao().getProfiles().map {
+        // 저축 목표는 '함께 모으는 목표'(같은 이름끼리 합산)에 쓰여 이름·금액·날짜만 남긴다.
+        .put("goals", JSONArray(dao.goals().map { if (sharedOnly) goalJson(it).apply { remove("iconEmoji"); remove("colorHex") } else goalJson(it) }))
+        .put("recurring", JSONArray(if (sharedOnly) emptyList() else dao.recurring().map(::recurringJson)))
+        .put("cardProfiles", JSONArray(if (sharedOnly) emptyList() else db.cardDao().getProfiles().map {
           JSONObject().put("accountId", it.accountId).put("performanceTarget", it.performanceTarget)
             .put("cycleStartDay", it.cycleStartDay).put("excludedCategories", it.excludedCategories).put("excludedKeywords", it.excludedKeywords)
         }))
-        .put("cardBenefits", JSONArray(db.cardDao().getBenefits().map {
+        .put("cardBenefits", JSONArray(if (sharedOnly) emptyList() else db.cardDao().getBenefits().map {
           JSONObject().put("id", it.id).put("accountId", it.accountId).put("title", it.title).put("category", it.category ?: JSONObject.NULL)
             .put("merchantKeywords", it.merchantKeywords).put("kind", it.kind.name).put("value", it.value).put("monthlyCap", it.monthlyCap)
             .put("minPerformance", it.minPerformance).put("minAmount", it.minAmount).put("isActive", it.isActive)
         }))
-        .put("categoryRules", JSONArray(db.ruleDao().getAll().map {
+        .put("categoryRules", JSONArray(if (sharedOnly) emptyList() else db.ruleDao().getAll().map {
           JSONObject().put("id", it.id).put("keyword", it.keyword).put("action", it.action.name).put("category", it.category)
         }))
         // 받을 돈 표시는 사람 이름이 들어 있어 '생활비만'일 때는 아예 담지 않는다 (가족 화면: "상대 휴대폰에서 표시").
-        .put("userPrefs", userPrefsJson(UserPrefs.of(settings.current()), includeReceived = familyScope != FamilyShareScope.SHARED_ONLY))
+        .apply { if (!sharedOnly) put("userPrefs", userPrefsJson(UserPrefs.of(settings.current()))) }
         .apply { familyScope?.let { put("familyScope", it.name) } }
     }
     val bytes = withContext(Dispatchers.Default) {
@@ -230,6 +251,10 @@ class BackupRepository @Inject constructor(
 
   /** Replaces ALL current data with the backup, in one transaction (all or nothing). */
   suspend fun restore(content: BackupContent) {
+    // '생활비만' 가족 파일은 잔액·계좌·예산이 지워진 공유용 파일이라 내 가계부로 되살리면 기록이 망가진다.
+    if (content.familyScope == FamilyShareScope.SHARED_ONLY) {
+      throw BackupFormatException("가족 공유용 '생활비만' 파일이라 이 휴대폰 기록으로 되살릴 수 없어요. 백업 파일(전체 → 백업)로 복원해 주세요.")
+    }
     db.withTransaction {
       db.cardDao().clearBenefits()
       db.cardDao().clearProfiles()

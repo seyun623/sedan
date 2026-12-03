@@ -218,7 +218,17 @@ class FamilySyncTest {
     assertEquals(30_000L, me.familyExpense())
   }
 
+  @Test fun aSharedOnlyFamilyFileCannotBeRestoredOverAPhone() = runBlocking {
+    me.spend(30_000, "점심")
+    val myFile = me.createFile()
+    val newPhone = Phone("새폰")
+    val content = newPhone.sync.openFamilyFile(newPhone.sync.familyFiles().single { it.name == myFile }, "family12")
+    assertTrue(runCatching { newPhone.backups.restore(content) }.exceptionOrNull() is com.moneyflow.data.repository.BackupFormatException)
+  }
+
   @Test fun aNewPhoneIsRestoredFromItsFamilyFileAndKeepsSyncing() = runBlocking {
+    // Only a '모두 함께' family file is a full copy that can bring a lost phone back.
+    me.settings.setFamilyShareScope(com.moneyflow.data.repository.FamilyShareScope.ALL)
     me.spend(30_000, "점심")
     val myFile = me.createFile()
     wife.createFile()

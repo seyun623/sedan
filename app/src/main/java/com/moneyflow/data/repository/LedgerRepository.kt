@@ -131,14 +131,17 @@ class LedgerRepository @Inject constructor(
   /** Removes a trashed record for good (its balance effect was already undone when it was trashed). */
   suspend fun deletePermanently(id: Long) = db.withTransaction {
     val stored = txDao.getById(id) ?: return@withTransaction
-    if (stored.isDeleted) txDao.delete(stored)
+    if (stored.isDeleted) {
+      stored.dedupKey?.let { txDao.insertPurgedKeys(listOf(com.moneyflow.data.model.PurgedKeyEntity(it, clock.nowMillis()))) }
+      txDao.delete(stored)
+    }
   }
 
   /** Empties the trash. */
   suspend fun emptyTrash(): Int = purgeTrashOlderThan(Long.MAX_VALUE)
 
   /** Deletes trashed records older than [cutoff] for good; returns how many. */
-  suspend fun purgeTrashOlderThan(cutoff: Long): Int = txDao.purgeDeletedBefore(cutoff)
+  suspend fun purgeTrashOlderThan(cutoff: Long): Int = purgeTrash(db, cutoff, clock.nowMillis())
 
   /** Deletes trashed records kept longer than [TRASH_DAYS] days. */
   suspend fun purgeExpiredTrash(): Int = purgeTrashOlderThan(clock.nowMillis() - TRASH_DAYS * 24L * 3_600_000L)
@@ -328,3 +331,18 @@ class LedgerRepository @Inject constructor(
       )
     )
 }
+
+/**
+ * 휴지통에서 [cutoff]보다 오래된 내역을 완전히 지운다. 카드사·알림으로 들어온 내역은 중복 키만 1년 동안
+ * 남겨서, 같은 명세서를 다시 가져와도 되살아나지 않게 한다.
+ */
+suspend fun purgeTrash(db: com.moneyflow.data.local.AppDatabase, cutoff: Long, now: Long): Int = db.withTransaction {
+  val dao = db.transactionDao()
+  val keys = dao.deletedKeysBefore(cutoff)
+  if (keys.isNotEmpty()) dao.insertPurgedKeys(keys.map { com.moneyflow.data.model.PurgedKeyEntity(it, now) })
+  dao.deletePurgedKeysBefore(now - PURGED_KEY_DAYS * 24L * 3_600_000L)
+  dao.purgeDeletedBefore(cutoff)
+}
+
+/** 완전히 지운 내역의 중복 키를 남겨 두는 기간. */
+const val PURGED_KEY_DAYS = 365

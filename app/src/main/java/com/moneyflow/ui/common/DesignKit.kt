@@ -287,3 +287,14 @@ fun formatManWon(amount: Long): String {
     }
   }
 }
+
+/**
+ * 한국어 어절이 줄 끝에서 쪼개지지 않게(예: "늘 / 려도") 글자 사이에 단어 이음 문자(U+2060)를 넣는다.
+ * 띄어쓰기에서만 줄이 바뀐다. 안드로이드 13 미만에서도 동작한다.
+ */
+fun keepWords(text: String): String = buildString(text.length * 2) {
+  text.forEachIndexed { i, c ->
+    if (i > 0 && !c.isWhitespace() && !text[i - 1].isWhitespace()) append('⁠')
+    append(c)
+  }
+}

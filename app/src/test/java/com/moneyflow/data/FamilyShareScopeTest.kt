@@ -91,7 +91,8 @@ class FamilyShareScopeTest {
     val repo = BackupRepository(source, settings, clock)
     val file = repo.createBackup(fresh.toCharArray(), "3.5.0", recordAsBackup = false, familyScope = FamilyShareScope.SHARED_ONLY)
     // Round trip with the new password works …
-    assertEquals(1, BackupRepository(target, settings, clock).readBackup(file, fresh.toCharArray()).summary.accountCount)
+    // ('생활비만' 파일은 쓰인 계좌만 이름 없이 담아서, 내역이 없으면 계좌도 없다.)
+    assertEquals(0, BackupRepository(target, settings, clock).readBackup(file, fresh.toCharArray()).summary.accountCount)
     // … and a removed member who only knows the old password can't open it.
     assertTrue(runCatching { BackupRepository(target, settings, clock).readBackup(file, old) }.exceptionOrNull() is WrongPasswordException)
   }
@@ -104,5 +105,42 @@ class FamilyShareScopeTest {
     assertTrue(settings.familySyncGenerations().first > before)
     settings.excludeFamilyFile("moneyflow-family-민준.mfbackup")
     assertTrue("moneyflow-family-민준.mfbackup" in settings.current().familySyncExcluded)
+  }
+
+  @Test fun sharedOnlyFileCarriesNoBalancesAccountsBudgetsOrPersonalMemos() = runBlocking {
+    val ledger = LedgerRepository(source, clock)
+    val acc = ledger.addAccount(bank("신한 주거래통장", 1_234_567).copy(accountNumber = "110-123-456789"))
+    val other = ledger.addAccount(bank("비상금통장", 9_876_543))
+    source.transactionDao().insert(tx(20).copy(accountId = acc, memo = "장보기", paymentMethod = "신한체크"))
+    source.transactionDao().insert(tx(21, owner = MoneyOwner.PERSONAL).copy(accountId = acc, memo = "비밀 메모"))
+    source.transactionDao().insert(
+      tx(22).copy(type = TransactionType.TRANSFER, accountId = acc, toAccountId = other, toAccountName = "비상금통장", memo = "이체 메모")
+    )
+    source.budgetDao().upsertBudget("2026-11", 2_000_000)
+    val pw = "가족비밀1234".toCharArray()
+    val bytes = BackupRepository(source, settings, clock).createBackup(pw, "3.5.0", recordAsBackup = false, familyScope = FamilyShareScope.SHARED_ONLY)
+    val json = String(com.moneyflow.domain.backup.BackupCrypto.decrypt(bytes, pw), Charsets.UTF_8)
+    for (secret in listOf("신한 주거래통장", "110-123-456789", "1234567", "비상금통장", "9876543", "비밀 메모", "이체 메모", "신한체크", "2000000", "userPrefs")) {
+      assertTrue("'$secret' must not be in a 생활비만 file", secret !in json)
+    }
+    assertTrue("장보기" in json)
+    val content = BackupRepository(target, settings, clock).readBackup(bytes, pw)
+    assertEquals(1, content.summary.transactionCount)
+    assertEquals(listOf(0L), content.accounts.map { it.balance })
+    // A shared-only copy can't overwrite a phone's own data.
+    assertTrue(runCatching { BackupRepository(target, settings, clock).restore(content) }.exceptionOrNull() is com.moneyflow.data.repository.BackupFormatException)
+  }
+
+  @Test fun purgedTrashKeepsDedupKeySoReimportDoesNotResurrect() = runBlocking {
+    val acc = LedgerRepository(source, clock).addAccount(bank("카드", 0))
+    source.transactionDao().insert(tx(30, deleted = 1L).copy(accountId = acc, dedupKey = "card-123"))
+    val now = 40L * 24 * 3_600_000L
+    assertEquals(1, com.moneyflow.data.repository.purgeTrash(source, cutoff = now, now = now))
+    assertEquals(null, source.transactionDao().getById(30))
+    assertEquals(1, source.transactionDao().countByDedupKey("card-123"))
+    // After a year the key is dropped too.
+    val later = now + (com.moneyflow.data.repository.PURGED_KEY_DAYS + 1) * 24L * 3_600_000L
+    com.moneyflow.data.repository.purgeTrash(source, cutoff = later, now = later)
+    assertEquals(0, source.transactionDao().countByDedupKey("card-123"))
   }
 }

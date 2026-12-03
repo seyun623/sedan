@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
 import com.moneyflow.ai.CategorySuggester
 import com.moneyflow.data.local.AppDatabase
@@ -84,7 +86,7 @@ class ScreenshotTest {
 
   @After fun tearDown() = db.close()
 
-  private fun shot(name: String, dark: Boolean, content: @Composable () -> Unit) {
+  private fun shot(name: String, dark: Boolean, act: (() -> Unit)? = null, content: @Composable () -> Unit) {
     compose.mainClock.autoAdvance = false
     compose.setContent {
       MoneyFlowTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
@@ -97,6 +99,14 @@ class ScreenshotTest {
       Thread.sleep(150)
       org.robolectric.shadows.ShadowLooper.idleMainLooper()
       compose.mainClock.advanceTimeBy(500)
+    }
+    if (act != null) {
+      act()
+      repeat(4) {
+        Thread.sleep(100)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        compose.mainClock.advanceTimeBy(500)
+      }
     }
     val view = compose.activity.window.decorView
     val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -189,6 +199,10 @@ class ScreenshotTest {
     val vm = com.moneyflow.ui.titles.TitlesViewModel(titlesRepo(), settings)
     shot("23_titles", false) { com.moneyflow.ui.titles.TitlesScreen({}, viewModel = vm) }
   }
+  @Test fun titlesDark() {
+    val vm = com.moneyflow.ui.titles.TitlesViewModel(titlesRepo(), settings)
+    shot("23_titles", true) { com.moneyflow.ui.titles.TitlesScreen({}, viewModel = vm) }
+  }
   @Test fun homeCardGoals() { seedCard(); val vm = home(); shot("17_homecards", false) { HomeScreen({}, {}, {}, {}, {}, {}, {}, {}, viewModel = vm) } }
   @Test fun lockDark() = shot("07_lock", true) { LockScreen(lockSettings, { _, _ -> }, {}) }
   private fun guideShot(dark: Boolean) {
@@ -217,9 +231,13 @@ class ScreenshotTest {
     shot("19_rules", false) { com.moneyflow.ui.settings.RulesScreen({}, viewModel = vm) }
   }
   @Test fun family() = familyShot(share = false)
+  @Test fun familyDark() = familyShot(share = false, dark = true)
   @Test fun familyShare() = familyShot(share = true)
+  @Test fun familyShareDark() = familyShot(share = true, dark = true)
   @Test fun familyDebts() = familyShot(share = false, tab = com.moneyflow.ui.family.LedgerTab.DEBTS)
-  private fun familyShot(share: Boolean, tab: com.moneyflow.ui.family.LedgerTab = com.moneyflow.ui.family.LedgerTab.SHARED) {
+  @Test fun familyDebtsDark() = familyShot(share = false, tab = com.moneyflow.ui.family.LedgerTab.DEBTS, dark = true)
+  @Test fun familyEvents() = familyShot(share = false, tab = com.moneyflow.ui.family.LedgerTab.EVENTS)
+  private fun familyShot(share: Boolean, tab: com.moneyflow.ui.family.LedgerTab = com.moneyflow.ui.family.LedgerTab.SHARED, dark: Boolean = false) {
     val other = com.moneyflow.testing.inMemoryDb()
     val otherSettings = com.moneyflow.testing.testSettingsRepository()
     val repo = com.moneyflow.data.repository.FamilyRepository(db, com.moneyflow.data.repository.BackupRepository(db, settings, clock), settings, clock)
@@ -235,6 +253,17 @@ class ScreenshotTest {
     val sync = com.moneyflow.data.repository.FamilySyncRepository(
       com.moneyflow.data.repository.DriveRepository(settings, com.moneyflow.testing.PlainSecretStore, clock), backups, repo, settings, com.moneyflow.testing.PlainSecretStore, clock)
     val vm = com.moneyflow.ui.family.FamilyViewModel(androidx.test.core.app.ApplicationProvider.getApplicationContext(), repo, sync, settings, bus, clock)
+    if (tab == com.moneyflow.ui.family.LedgerTab.EVENTS) runBlocking {
+      val acc = ledger.addAccount(com.moneyflow.testing.bank("생활비 통장"))
+      fun e(type: com.moneyflow.data.model.TransactionType, amount: Long, memo: String, daysAgo: Long) =
+        com.moneyflow.data.model.TransactionEntity(
+          type = type, amount = amount, category = if (type == com.moneyflow.data.model.TransactionType.INCOME) "기타수입" else "경조사",
+          accountId = acc, timestamp = clock.nowMillis() - daysAgo * 86_400_000L, memo = memo, dealKind = com.moneyflow.data.model.DealKind.EVENT
+        )
+      ledger.addTransaction(e(com.moneyflow.data.model.TransactionType.EXPENSE, 100_000, "지영 결혼식", 20))
+      ledger.addTransaction(e(com.moneyflow.data.model.TransactionType.EXPENSE, 50_000, "김 팀장 부친상", 40))
+      ledger.addTransaction(e(com.moneyflow.data.model.TransactionType.INCOME, 100_000, "돌잔치 축의금", 60))
+    }
     if (tab == com.moneyflow.ui.family.LedgerTab.DEBTS) runBlocking {
       val acc = ledger.addAccount(com.moneyflow.testing.bank("우리카드"))
       fun t(amount: Long, kind: com.moneyflow.data.model.DealKind, people: String?, memo: String, daysAgo: Long) =
@@ -248,11 +277,14 @@ class ScreenshotTest {
       settings.setDebtReceived(com.moneyflow.domain.DealLedgers.key(dutch, "민준"), true)
     }
     val ledgerVm = com.moneyflow.ui.family.DealLedgerViewModel(ledger, settings, clock, com.moneyflow.data.repository.FamilyRepository(db, com.moneyflow.data.repository.BackupRepository(db, settings, clock), settings, clock))
-    if (share) shot("21_family_share", false) { com.moneyflow.ui.family.FamilyShareScreen({}, {}, viewModel = vm) }
-    else if (tab == com.moneyflow.ui.family.LedgerTab.DEBTS) shot("24_family_debts", false) {
+    if (share) shot("21_family_share", dark) { com.moneyflow.ui.family.FamilyShareScreen({}, {}, viewModel = vm) }
+    else if (tab == com.moneyflow.ui.family.LedgerTab.DEBTS) shot("24_family_debts", dark) {
       com.moneyflow.ui.family.FamilyScreen({}, initialTab = tab, viewModel = vm, ledgerViewModel = ledgerVm)
     }
-    else shot("20_family", false) { com.moneyflow.ui.family.FamilyScreen({}, viewModel = vm, ledgerViewModel = ledgerVm) }
+    else if (tab == com.moneyflow.ui.family.LedgerTab.EVENTS) shot("25_family_events", dark) {
+      com.moneyflow.ui.family.FamilyScreen({}, initialTab = tab, viewModel = vm, ledgerViewModel = ledgerVm)
+    }
+    else shot("20_family", dark) { com.moneyflow.ui.family.FamilyScreen({}, viewModel = vm, ledgerViewModel = ledgerVm) }
     other.close()
   }
 
@@ -261,5 +293,43 @@ class ScreenshotTest {
     val dec2 = FakeClock(LocalDateTime.of(2026, 12, 2, 9, 0))
     val vm = com.moneyflow.ui.analytics.RecapViewModel(SavedStateHandle(), ledger, budgets, settings, dec2, bus)
     shot("22_recap", false) { com.moneyflow.ui.analytics.RecapScreen({}, viewModel = vm) }
+  }
+  @Test fun recapDark() {
+    val dec2 = FakeClock(LocalDateTime.of(2026, 12, 2, 9, 0))
+    val vm = com.moneyflow.ui.analytics.RecapViewModel(SavedStateHandle(), ledger, budgets, settings, dec2, bus)
+    shot("22_recap", true) { com.moneyflow.ui.analytics.RecapScreen({}, viewModel = vm) }
+  }
+
+  private fun trashShot(dark: Boolean) {
+    runBlocking {
+      val acc = ledger.addAccount(com.moneyflow.testing.bank("생활비 통장", 500_000))
+      listOf(12_800L to "쿠팡 세탁세제", 4_500L to "스타벅스", 32_000L to "주유").forEachIndexed { i, (amount, memo) ->
+        ledger.addTransaction(com.moneyflow.data.model.TransactionEntity(
+          type = com.moneyflow.data.model.TransactionType.EXPENSE, amount = amount, category = "생활/마트", accountId = acc,
+          timestamp = clock.nowMillis() - (i + 1) * 86_400_000L, memo = memo
+        ))
+      }
+      ledger.transactions.first().filter { it.memo in setOf("쿠팡 세탁세제", "스타벅스", "주유") }.forEach { ledger.deleteTransaction(it) }
+    }
+    val vm = com.moneyflow.ui.settings.TrashViewModel(ledger, bus, clock)
+    shot("26_trash", dark) { com.moneyflow.ui.settings.TrashScreen({}, viewModel = vm) }
+  }
+  @Test fun trashLight() = trashShot(false)
+  @Test fun trashDark() = trashShot(true)
+
+  @Test fun widgetConfigLight() = shot("27_widget_config", false) {
+    com.moneyflow.widget.WidgetConfigScreen(com.moneyflow.widget.WidgetConfig.DEFAULT, forWidget = true, onSave = {}, onCancel = {})
+  }
+  @Test fun widgetConfigDark() = shot("27_widget_config", true) {
+    com.moneyflow.widget.WidgetConfigScreen(com.moneyflow.widget.WidgetConfig.DEFAULT, forWidget = true, onSave = {}, onCancel = {})
+  }
+
+  /** 분석 카드: 근거와 다른 질문을 펼친 모습. */
+  @Test fun analystExpanded() {
+    val vm = AnalyticsViewModel(ledger, monthStore(), stats, clock, budgets, settings, recurring, com.moneyflow.data.repository.CardRepository(db, clock), com.moneyflow.ai.AnalysisWriter({ null }, { "" }))
+    shot("28_analyst_open", false, act = {
+      runCatching { compose.onNodeWithText("근거 보기", substring = true).performClick() }
+      runCatching { compose.onNodeWithText("다른 질문 보기", substring = true).performClick() }
+    }) { AnalyticsScreen({}, viewModel = vm) }
   }
 }

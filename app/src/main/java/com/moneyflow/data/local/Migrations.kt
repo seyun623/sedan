@@ -156,3 +156,10 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     db.execSQL("ALTER TABLE `family_members` ADD COLUMN `receivedDebts` TEXT")
   }
 }
+
+/** v11: 휴지통에서 완전히 지운 내역의 중복 키만 남기는 표 (지운 카드사·알림 내역이 다시 들어오지 않게). */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    db.execSQL("CREATE TABLE IF NOT EXISTS `purged_keys` (`dedupKey` TEXT NOT NULL, `purgedAt` INTEGER NOT NULL, PRIMARY KEY(`dedupKey`))")
+  }
+}

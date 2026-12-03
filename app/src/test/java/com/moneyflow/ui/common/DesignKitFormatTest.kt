@@ -19,4 +19,10 @@ class DesignKitFormatTest {
     assertEquals("−71.5만원", formatManWon(-715_700))
     assertEquals("10만원", formatManWon(100_350))
   }
+
+  @Test fun keepWordsJoinsLettersButNotSpaces() {
+    val out = keepWords("늘려도 점수")
+    assertEquals("늘\u2060려\u2060도 점\u2060수", out)
+    assertEquals("늘려도 점수", out.replace("\u2060", ""))
+  }
 }

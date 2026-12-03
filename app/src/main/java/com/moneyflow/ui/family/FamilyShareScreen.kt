@@ -146,14 +146,18 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
           modifier = Modifier.padding(top = 8.dp).testTag("family_scope")
         )
         MfInfoBox(
-          "가족에게 보이는 것: " + when (scope) {
-            FamilyShareScope.SHARED_ONLY -> "생활비로 적은 수입·지출과 카테고리. '내 돈' 내역, 함께한 사람 이름, 받을 돈 표시, 휴지통은 올리지 않아요."
-            FamilyShareScope.ALL -> "'내 돈'을 포함한 모든 수입·지출, 받을 돈·경조사의 이름과 금액. 휴지통은 올리지 않아요."
-          } + "\n거르는 일은 이 휴대폰에서 올리기 전에 해요. 가족 기록은 보기 전용이라 내 가계부·잔액에는 섞이지 않아요." +
+          com.moneyflow.ui.common.keepWords(when (scope) {
+            FamilyShareScope.SHARED_ONLY ->
+              "가족에게 보이는 것\n· 생활비로 적은 수입·지출의 금액·카테고리·날짜·메모\n· 저축 목표 이름과 모은 금액\n\n" +
+                "올리지 않는 것\n· '내 돈' 내역, 휴지통, 계좌 사이 이체\n· 계좌 이름·잔액·계좌번호, 결제 수단\n· 예산, 고정 거래, 카드 정보\n· 함께한 사람 이름, 받을 돈 표시"
+            FamilyShareScope.ALL ->
+              "가족에게 보이는 것\n· '내 돈'을 포함한 모든 수입·지출\n· 받을 돈·경조사의 이름과 금액\n· 계좌 이름·잔액, 예산, 고정 거래, 카드 정보 (전체 백업과 같은 내용)\n\n" +
+                "올리지 않는 것\n· 휴지통\n· 앱 잠금 비밀번호, 연결 열쇠 같은 설정 (어느 쪽이든 올리지 않아요)"
+          } + "\n\n거르는 일은 이 휴대폰에서 올리기 전에 해요. 가족 기록은 보기 전용이라 내 가계부·잔액에는 섞이지 않아요." +
             (st?.familySyncLastUploadAt?.takeIf { it > 0 }?.let { "\n마지막으로 올린 때: ${Formatters.formatDateTime(it)}" } ?: "") +
             // '생활비만' 파일은 전체 백업이 아니다: 휴대폰을 잃어버렸을 때 이 파일만으로는 '내 돈' 기록을 되살릴 수 없다.
             (if (scope == FamilyShareScope.SHARED_ONLY && st?.autoBackupEnabled != true)
-              "\n이 파일은 전체 백업이 아니에요. 휴대폰을 잃어버려도 '내 돈' 기록까지 되살리려면 전체 → 백업에서 자동 백업을 켜 두세요." else ""),
+              "\n이 파일은 전체 백업이 아니에요. 휴대폰을 잃어버려도 '내 돈' 기록까지 되살리려면 전체 → 백업에서 자동 백업을 켜 두세요." else "")),
           modifier = Modifier.padding(top = 8.dp)
         )
       }
@@ -253,7 +257,7 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
   if (widenOpen) {
     ConfirmDialog(
       title = "'모두 함께'로 넓힐까요?",
-      message = "다음 합산부터 '내 돈' 내역과 받을 돈·경조사의 사람 이름·금액까지 가족이 보게 돼요. 이미 받아 간 파일은 되돌릴 수 없어요.",
+      message = "다음 합산부터 '내 돈' 내역, 받을 돈·경조사의 사람 이름·금액, 계좌 이름·잔액·예산까지 가족이 보게 돼요. 이미 받아 간 파일은 되돌릴 수 없어요.",
       confirmLabel = "모두 함께 보기",
       onConfirm = { widenOpen = false; viewModel.setShareScope(FamilyShareScope.ALL) },
       onDismiss = { widenOpen = false }

@@ -66,7 +66,8 @@ class MoneyFlowApplication : Application(), Configuration.Provider {
     // 휴지통: records kept longer than 30 days are deleted for good.
     appScope.launch {
       runCatching {
-        db.get().transactionDao().purgeDeletedBefore(System.currentTimeMillis() - com.moneyflow.data.repository.TRASH_DAYS * 24L * 3_600_000L)
+        val now = System.currentTimeMillis()
+        com.moneyflow.data.repository.purgeTrash(db.get(), now - com.moneyflow.data.repository.TRASH_DAYS * 24L * 3_600_000L, now)
       }
     }
     watchWidgetPrivacy()

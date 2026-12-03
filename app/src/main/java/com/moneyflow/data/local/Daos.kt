@@ -99,8 +99,18 @@ interface TransactionDao {
   @Query("SELECT * FROM transactions WHERE goalId = :goalId")
   suspend fun getByGoal(goalId: Long): List<TransactionEntity>
 
-  @Query("SELECT COUNT(*) FROM transactions WHERE dedupKey = :key")
+  /** 살아 있거나 휴지통에 있는 내역, 또는 휴지통에서 완전히 지운 내역([com.moneyflow.data.model.PurgedKeyEntity])의 수. */
+  @Query("SELECT (SELECT COUNT(*) FROM transactions WHERE dedupKey = :key) + (SELECT COUNT(*) FROM purged_keys WHERE dedupKey = :key)")
   suspend fun countByDedupKey(key: String): Int
+
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  suspend fun insertPurgedKeys(keys: List<com.moneyflow.data.model.PurgedKeyEntity>)
+
+  @Query("DELETE FROM purged_keys WHERE purgedAt < :cutoff")
+  suspend fun deletePurgedKeysBefore(cutoff: Long): Int
+
+  @Query("SELECT dedupKey FROM transactions WHERE deletedAt IS NOT NULL AND deletedAt < :cutoff AND dedupKey IS NOT NULL")
+  suspend fun deletedKeysBefore(cutoff: Long): List<String>
 
   /** Auto-captured candidates around a time, used for cross-source duplicate detection. */
   @Query(

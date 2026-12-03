@@ -437,12 +437,21 @@ fun DriveSettingsScreen(onBack: () -> Unit, viewModel: DriveSettingsViewModel = 
   }
   restorePreview?.let { (file, content) ->
     val sum = content.summary
+    if (content.familyScope == com.moneyflow.data.repository.FamilyShareScope.SHARED_ONLY) {
+      // 공유용 파일은 잔액·계좌·예산을 지우고 올라가서 복원하면 기록이 망가진다.
+      ConfirmDialog(
+        title = "이 파일로는 복원할 수 없어요",
+        message = "${file.name}\n가족 공유용으로 '생활비만' 담은 파일이에요. 계좌 잔액·예산·'내 돈' 내역이 들어 있지 않아 이 휴대폰 기록으로 되살릴 수 없어요.\n\n전체 → 백업에서 만든 백업 파일(자동 백업 포함)로 복원해 주세요.",
+        confirmLabel = "확인",
+        onConfirm = viewModel::dismissRestore,
+        onDismiss = viewModel::dismissRestore
+      )
+      return@let
+    }
     ConfirmDialog(
       title = "이 기록으로 바꿀까요?",
       message = "${file.name}\n${com.moneyflow.util.Formatters.formatDateTime(sum.createdAt)}에 올라간 기록이에요.\n" +
         "계좌 ${sum.accountCount}개 · 내역 ${sum.transactionCount}건 · 저축 목표 ${sum.goalCount}개\n\n" +
-        (if (content.familyScope == com.moneyflow.data.repository.FamilyShareScope.SHARED_ONLY)
-          "⚠ 가족 공유용으로 '생활비만' 담은 파일이라 '내 돈' 내역과 휴지통은 들어 있지 않아요. 전체를 되살리려면 백업 파일로 복원하세요.\n\n" else "") +
         "이 휴대폰에 지금 있는 기록은 모두 이 내용으로 바뀌어요. (잘못 골랐다면 백업 및 복원 → '복원 전으로 되돌리기'로 돌아갈 수 있어요)",
       confirmLabel = "복원하기",
       onConfirm = viewModel::confirmRestore,

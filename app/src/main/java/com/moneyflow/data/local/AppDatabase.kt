@@ -25,7 +25,8 @@ import com.moneyflow.data.model.TransactionEntity
     com.moneyflow.data.model.CategoryRuleEntity::class,
     com.moneyflow.data.model.FamilyMemberEntity::class,
     com.moneyflow.data.model.FamilyTransactionEntity::class,
-    com.moneyflow.data.model.FamilyGoalEntity::class
+    com.moneyflow.data.model.FamilyGoalEntity::class,
+    com.moneyflow.data.model.PurgedKeyEntity::class
   ],
   version = AppDatabase.VERSION,
   exportSchema = true
@@ -43,7 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
   abstract fun familyDao(): FamilyDao
 
   companion object {
-    const val VERSION = 10
+    const val VERSION = 11
     const val NAME = "moneyflow_finance.db"
   }
 }

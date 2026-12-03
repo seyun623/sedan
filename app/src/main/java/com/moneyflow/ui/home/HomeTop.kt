@@ -196,7 +196,7 @@ internal fun HomeScoreCard(
         Text(score.phrase, fontSize = Body, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = Gray900)
         // Korean breaks by phrase (어절) so a word is never split; at most two lines.
         Text(
-          score.nextStep, fontSize = Secondary, lineHeight = 20.sp, color = Gray700, maxLines = 2,
+          com.moneyflow.ui.common.keepWords(score.nextStep), fontSize = Secondary, lineHeight = 20.sp, color = Gray700, maxLines = 2,
           overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
           style = androidx.compose.material3.LocalTextStyle.current.copy(
             lineBreak = androidx.compose.ui.text.style.LineBreak(

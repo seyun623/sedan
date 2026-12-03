@@ -24,19 +24,20 @@ object Formatters {
   fun formatNumber(amount: Long): String = numberFormat().format(amount)
 
   fun formatCurrency(amount: Long, includeWon: Boolean = true): String {
-    val formatted = numberFormat().format(amount)
+    // 화면의 마이너스는 하이픈(-) 대신 같은 너비의 빼기 기호(−)로 통일한다.
+    val formatted = numberFormat().format(amount).replace('-', '−')
     return if (includeWon) "${formatted}원" else formatted
   }
 
   fun formatSignedCurrency(amount: Long, isExpense: Boolean): String {
     val formatted = numberFormat().format(kotlin.math.abs(amount))
-    return if (isExpense) "-${formatted}원" else "+${formatted}원"
+    return if (isExpense) "−${formatted}원" else "+${formatted}원"
   }
 
   /** "1억 2,345만 6,789원"; negative amounts keep their sign. */
   fun formatKoreanUnitCurrency(amount: Long): String {
     if (amount == 0L) return "0원"
-    val sign = if (amount < 0) "-" else ""
+    val sign = if (amount < 0) "−" else ""
     val abs = kotlin.math.abs(amount)
     val nf = numberFormat()
     val eok = abs / 100_000_000L
