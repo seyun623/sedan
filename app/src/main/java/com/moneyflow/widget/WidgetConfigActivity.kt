@@ -73,7 +73,18 @@ class WidgetConfigActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     val widgetId = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
       ?: AppWidgetManager.INVALID_APPWIDGET_ID
-    val forWidget = widgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+    // This activity is exported for the launcher. Only accept (a) a widget id that belongs to this app's
+    // provider, or (b) the in-app "위젯 설정" path, which goes through a non-exported alias.
+    val providerPackage = if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID)
+      runCatching { AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider?.packageName }.getOrNull()
+    else null
+    val access = configAccess(widgetId, providerPackage, packageName, intent?.component?.className)
+    if (access == ConfigAccess.REJECT) {
+      setResult(RESULT_CANCELED)
+      finish()
+      return
+    }
+    val forWidget = access == ConfigAccess.WIDGET
     // Backing out of placement must not leave a half-set widget.
     if (forWidget) setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
     val initial = if (forWidget) WidgetConfigStore.get(this, widgetId) else WidgetConfigStore.getDefault(this)
@@ -105,6 +116,12 @@ class WidgetConfigActivity : ComponentActivity() {
   }
 
   companion object {
+    /** Non-exported alias used by 전체 → 위젯 설정 (see AndroidManifest). */
+    const val INTERNAL_ALIAS = "com.moneyflow.widget.WidgetConfigInternal"
+
+    /** Intent for the in-app settings row: goes through the non-exported alias. */
+    fun internalIntent(context: Context): Intent = Intent().setClassName(context, INTERNAL_ALIAS)
+
     fun placedWidgetIds(context: Context): IntArray =
       AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, SpendingWidgetProvider::class.java))
   }
@@ -289,3 +306,17 @@ private fun AddChip() {
   ) { Text("+ 기록", color = OnBrand, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
 }
 
+
+enum class ConfigAccess { WIDGET, DEFAULTS, REJECT }
+
+/**
+ * Who may open the widget settings. [widgetId] must belong to this app's widget provider
+ * ([providerPackage] == [ownPackage]); without a widget id only the non-exported in-app alias may
+ * open it (other apps can't target that component), so they can't change the default widget config.
+ */
+fun configAccess(widgetId: Int, providerPackage: String?, ownPackage: String, componentClass: String?): ConfigAccess = when {
+  widgetId != AppWidgetManager.INVALID_APPWIDGET_ID ->
+    if (providerPackage != null && providerPackage == ownPackage) ConfigAccess.WIDGET else ConfigAccess.REJECT
+  componentClass == WidgetConfigActivity.INTERNAL_ALIAS -> ConfigAccess.DEFAULTS
+  else -> ConfigAccess.REJECT
+}

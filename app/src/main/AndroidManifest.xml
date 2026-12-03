@@ -74,6 +74,11 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+        <!-- In-app entry (전체 → 위젯 설정). Not exported: other apps can't open the default-config mode. -->
+        <activity-alias
+            android:name="com.moneyflow.widget.WidgetConfigInternal"
+            android:exported="false"
+            android:targetActivity=".widget.WidgetConfigActivity" />
 
         <receiver
             android:name=".widget.SpendingWidgetProvider"

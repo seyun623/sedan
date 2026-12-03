@@ -362,7 +362,7 @@ fun SettingsScreen(
         title = "위젯 설정",
         subtitle = "홈 화면 위젯에 보일 항목(최대 3개)·기록 버튼·금액 가리기",
         icon = Icons.Filled.Widgets,
-        onClick = { widgetContext.startActivity(android.content.Intent(widgetContext, com.moneyflow.widget.WidgetConfigActivity::class.java)) },
+        onClick = { widgetContext.startActivity(com.moneyflow.widget.WidgetConfigActivity.internalIntent(widgetContext)) },
         modifier = Modifier.testTag("settings_widget")
       )
       SettingsSwitchItem(

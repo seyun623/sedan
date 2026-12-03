@@ -261,6 +261,8 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val COUPLE_HOME_COMBINED = booleanPreferencesKey("couple_home_combined")
     val FAMILY_SHARE_SCOPE = stringPreferencesKey("family_share_scope")
     val FAMILY_SYNC_EXCLUDED = androidx.datastore.preferences.core.stringSetPreferencesKey("family_sync_excluded")
+    /** 불러온 가족 파일의 출처: "기기id\t드라이브 파일id\t파일 이름" (내보내기를 이름이 아니라 기기로 하려고). */
+    val FAMILY_SYNC_SOURCES = androidx.datastore.preferences.core.stringSetPreferencesKey("family_sync_sources")
     val DEVICE_LOCK_FINGERPRINT = booleanPreferencesKey("device_lock_fingerprint")
     val AI_BACKUP = booleanPreferencesKey("ai_backup")
     val VISION_KEY = stringPreferencesKey("vision_key_enc")
@@ -753,6 +755,16 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     it[Keys.FAMILY_SYNC_GEN] = (it[Keys.FAMILY_SYNC_GEN] ?: 1L) + 1
   }
   suspend fun excludeFamilyFile(name: String) = store.edit { it[Keys.FAMILY_SYNC_EXCLUDED] = it[Keys.FAMILY_SYNC_EXCLUDED].orEmpty() + name }
+  /** 내보낼 때 쓰는 여러 키(기기·파일 id·원래 파일 이름)를 한 번에 더한다. */
+  suspend fun excludeFamilyEntries(entries: Collection<String>) = store.edit { it[Keys.FAMILY_SYNC_EXCLUDED] = it[Keys.FAMILY_SYNC_EXCLUDED].orEmpty() + entries }
+  /** 가족 파일을 불러올 때 그 파일이 어느 기기 것인지 적어 둔다. */
+  suspend fun recordFamilySource(deviceId: String, fileId: String, fileName: String) = store.edit {
+    val entry = FamilySource(deviceId, fileId, fileName).encode()
+    val rest = it[Keys.FAMILY_SYNC_SOURCES].orEmpty().filterNot { e -> FamilySource.decode(e)?.fileId == fileId }
+    it[Keys.FAMILY_SYNC_SOURCES] = (rest + entry).toSet()
+  }
+  suspend fun familySources(): List<FamilySource> =
+    store.data.first()[Keys.FAMILY_SYNC_SOURCES].orEmpty().mapNotNull { FamilySource.decode(it) }
   suspend fun setAnalysisAiPolish(on: Boolean) = store.edit { it[Keys.ANALYSIS_AI_POLISH] = on }
   suspend fun setEmergencyAccounts(ids: Set<Long>) = store.edit { it[Keys.EMERGENCY_ACCOUNTS] = ids.sorted().joinToString(",") }
 
@@ -829,5 +841,13 @@ data class UserPrefs(
     /** 받은 칭호 합치기: 둘 중 하나라도 받았으면 받은 것, 날짜는 더 이른 날. */
     fun mergeTitles(a: Map<Int, java.time.LocalDate>, b: Map<Int, java.time.LocalDate>): Map<Int, java.time.LocalDate> =
       (a.keys + b.keys).associateWith { id -> listOfNotNull(a[id], b[id]).min() }
+  }
+}
+
+/** 불러온 가족 파일 하나의 출처. 내보내기는 바뀔 수 있는 표시 이름 대신 이것으로 한다. */
+data class FamilySource(val deviceId: String, val fileId: String, val fileName: String) {
+  fun encode(): String = listOf(deviceId, fileId, fileName).joinToString("\t")
+  companion object {
+    fun decode(s: String): FamilySource? = s.split('\t').takeIf { it.size == 3 && it.all { p -> p.isNotEmpty() } }?.let { FamilySource(it[0], it[1], it[2]) }
   }
 }

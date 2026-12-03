@@ -171,7 +171,10 @@ class FamilyViewModel @Inject constructor(
     if (_busy.value) return@launch
     _busy.value = true
     try {
-      val pw = familySync.rotatePassword(com.moneyflow.data.repository.FamilySyncRepository.fileNameFor(member.name))
+      val pw = familySync.rotatePassword(
+        com.moneyflow.data.repository.FamilySyncRepository.fileNameFor(member.name),
+        removedDeviceId = member.deviceId
+      )
       repo.delete(member)
       _newPassword.value = pw
       // 새 비밀번호로 다시 올린다. 실패해도 다음 자동 합산 때 다시 올라간다.

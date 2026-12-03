@@ -67,10 +67,11 @@ class FamilySyncRepository @Inject constructor(
    * 새 비밀번호 없이는 내용을 열 수 없다. 남은 가족에게는 새 비밀번호를 직접 알려야 한다.
    * @return 새 비밀번호 (화면에서 한 번 보여 주고 공유한다).
    */
-  suspend fun rotatePassword(removedFileName: String?, newPassword: String = generatePassword()): String {
+  suspend fun rotatePassword(removedFileName: String?, newPassword: String = generatePassword(), removedDeviceId: String? = null): String {
     require(newPassword.length >= MIN_PASSWORD) { "가족 비밀번호는 ${MIN_PASSWORD}자 이상으로 정해 주세요." }
     val name = settings.current().familySyncName ?: throw IllegalStateException("가족 자동 합산을 먼저 설정해 주세요.")
-    removedFileName?.let { settings.excludeFamilyFile(it) }
+    val entries = exclusionEntries(removedDeviceId, removedFileName, settings.familySources())
+    if (entries.isNotEmpty()) settings.excludeFamilyEntries(entries)
     settings.setFamilySync(name, secrets.encrypt(newPassword))
     settings.markFamilyDataChanged()
     return newPassword
@@ -170,14 +171,22 @@ class FamilySyncRepository @Inject constructor(
       val myIds = mineAll.map { it.id }.toSet()
       // Newest first, so a stale duplicate of someone's file can't replace newer records.
       val excluded = s.familySyncExcluded
-      val others = files.filter { it.id !in myIds && isFamilyFile(it.name) && !isExcluded(it.name, excluded) }.sortedByDescending { it.modifiedTime }
+      val others = files.filter { it.id !in myIds && isFamilyFile(it.name) && !isExcluded(it.name, excluded, it.id) }.sortedByDescending { it.modifiedTime }
       for (f in others) {
         if (seen[f.id] == f.modifiedTime) continue
         // A file that couldn't be opened is retried only when it changes (or on "지금 합산").
         if (!forceUpload && failed[f.id] == f.modifiedTime) continue
         try {
           val r = family.import(drive.download(f.id), pw, memberName(f.name), keepExistingName = true, allowOlder = false)
+          if ("$EX_DEVICE${r.member.deviceId}" in excluded) {
+            // 내보낸 사람이 새 파일을 만들었어도 (새 비밀번호를 알게 됐어도) 다시 합치지 않는다.
+            family.delete(r.member)
+            settings.excludeFamilyEntries(setOf("$EX_FILE${f.id}"))
+            seen[f.id] = f.modifiedTime
+            continue
+          }
           if (!r.skippedAsOlder) loaded += r.member.name
+          settings.recordFamilySource(r.member.deviceId, f.id, f.name)
           seen[f.id] = f.modifiedTime
           failed.remove(f.id)
         } catch (e: FamilyImportException) {
@@ -242,8 +251,25 @@ class FamilySyncRepository @Inject constructor(
      * 내보낸 가족의 파일인가. 드라이브가 붙인 " (1)" 같은 꼬리나 이름 앞뒤 공백이 달라도 같은 사람으로 본다
      * (내보낼 때는 그 사람 이름으로 만든 파일 이름을 저장한다).
      */
-    fun isExcluded(fileName: String, excluded: Set<String>): Boolean =
-      fileName in excluded || fileNameFor(memberName(fileName)) in excluded
+    fun isExcluded(fileName: String, excluded: Set<String>, fileId: String? = null): Boolean =
+      (fileId != null && "$EX_FILE$fileId" in excluded) ||
+        fileName in excluded || fileNameFor(memberName(fileName)) in excluded
+
+    const val EX_FILE = "file:"
+    const val EX_DEVICE = "device:"
+
+    /**
+     * 내보낼 사람의 제외 키. 표시 이름은 바꿀 수 있으니, 그 기기에서 불러온 드라이브 파일 id와
+     * 원래 파일 이름으로 정한다. 출처 기록이 없는 예전 구성원은 [displayFileName](이름으로 만든 파일)으로.
+     */
+    fun exclusionEntries(deviceId: String?, displayFileName: String?, sources: List<com.moneyflow.data.repository.FamilySource>): Set<String> {
+      val mine = if (deviceId == null) emptyList() else sources.filter { it.deviceId == deviceId }
+      val out = mutableSetOf<String>()
+      if (deviceId != null) out += "$EX_DEVICE$deviceId"
+      mine.forEach { out += "$EX_FILE${it.fileId}"; out += fileNameFor(memberName(it.fileName)) }
+      if (displayFileName != null) out += displayFileName
+      return out
+    }
 
     fun isFamilyFile(name: String): Boolean = name.startsWith(PREFIX) && name.endsWith("." + BackupRepository.FILE_EXTENSION)
 
