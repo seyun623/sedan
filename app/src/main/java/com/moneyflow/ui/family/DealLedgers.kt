@@ -60,20 +60,33 @@ enum class LedgerTab(val label: String) { SHARED("생활비"), DEBTS("받을 돈
 class DealLedgerViewModel @Inject constructor(
   ledger: LedgerRepository,
   private val settings: SettingsRepository,
-  private val clock: AppClock
+  private val clock: AppClock,
+  family: com.moneyflow.data.repository.FamilyRepository
 ) : ViewModel() {
   private val year = MutableStateFlow(clock.today().year)
+  private val withFamily = MutableStateFlow(false)
+  val eventsWithFamily: StateFlow<Boolean> = withFamily
+
+  /** 불러온 가족이 있는지 (경조사 나/가족 합계 고르기를 보일지). */
+  val hasFamily: StateFlow<Boolean> = combine(family.members, family.allTransactions) { m, _ -> m.isNotEmpty() }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+  /** 가족마다 받을 돈 (그 가족이 받을 돈, 내 장부와 따로). */
+  val familyDebts: StateFlow<List<com.moneyflow.domain.MemberDebtBook>> = combine(family.members, family.allTransactions) { m, f ->
+    DealLedgers.familyDebtBooks(m, f)
+  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
   val debts: StateFlow<DebtBook?> = combine(ledger.transactions, settings.settings) { txs, s ->
     DealLedgers.debtBook(txs, s.receivedDebts)
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-  val events: StateFlow<EventBook?> = combine(ledger.transactions, year) { txs, y ->
-    DealLedgers.eventBook(txs, y, clock.zone)
+  val events: StateFlow<EventBook?> = combine(ledger.transactions, year, family.members, family.allTransactions, withFamily) { txs, y, m, f, wf ->
+    DealLedgers.eventBook(txs, y, clock.zone, m, f, wf)
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
   fun setReceived(key: String, received: Boolean) = viewModelScope.launch { settings.setDebtReceived(key, received) }
   fun setYear(y: Int) { year.value = y }
+  fun setEventsWithFamily(on: Boolean) { withFamily.value = on }
 }
 
 /** 혼자 모드·홈 링크에서 여는 장부 화면 (가족 탭 밖). */
@@ -102,10 +115,22 @@ fun ColumnScope.DealLedgerContent(tab: LedgerTab, onOpenTransaction: (Long) -> U
   when (tab) {
     LedgerTab.DEBTS -> {
       val book by viewModel.debts.collectAsStateWithLifecycle()
+      val family by viewModel.familyDebts.collectAsStateWithLifecycle()
       book?.let { DebtBookCards(it, onToggle = viewModel::setReceived, onOpenTransaction = onOpenTransaction) }
+      FamilyDebtCards(family)
     }
     LedgerTab.EVENTS -> {
       val book by viewModel.events.collectAsStateWithLifecycle()
+      val hasFamily by viewModel.hasFamily.collectAsStateWithLifecycle()
+      val withFamily by viewModel.eventsWithFamily.collectAsStateWithLifecycle()
+      if (hasFamily) {
+        MfSegmented(
+          options = listOf(false to "나", true to "가족 합계"),
+          selected = withFamily,
+          onSelect = viewModel::setEventsWithFamily,
+          modifier = Modifier.testTag("events_scope")
+        )
+      }
       book?.let { EventBookCards(it, onYear = viewModel::setYear, onOpenTransaction = onOpenTransaction) }
     }
     LedgerTab.SHARED -> {}
@@ -192,8 +217,9 @@ internal fun ColumnScope.EventBookCards(book: EventBook, onYear: (Int) -> Unit, 
     book.items.forEach { e ->
       MfListRow(
         title = e.title,
-        subtitle = "${Formatters.formatFullDate(e.timestamp)} · ${if (e.sent) "보냄" else "받음"}",
-        onClick = { onOpenTransaction(e.txId) },
+        subtitle = listOfNotNull(e.who, Formatters.formatFullDate(e.timestamp), if (e.sent) "보냄" else "받음").joinToString(" · "),
+        // 가족 기록은 그 가족 휴대폰의 기록이라 여기서 열지 않는다.
+        onClick = if (e.who == null) ({ onOpenTransaction(e.txId) }) else null,
         trailing = {
           Text(
             (if (e.sent) "−" else "+") + "%,d".format(e.amount) + "원",
@@ -205,3 +231,42 @@ internal fun ColumnScope.EventBookCards(book: EventBook, onYear: (Int) -> Unit, 
   }
 }
 
+
+/** 가족이 받을 돈 (그 가족의 기록, 읽기만). 내 받을 돈과 섞지 않는다. */
+@Composable
+internal fun ColumnScope.FamilyDebtCards(books: List<com.moneyflow.domain.MemberDebtBook>) {
+  if (books.isEmpty()) return
+  com.moneyflow.ui.common.MfSectionLabel("가족이 받을 돈")
+  books.forEach { mb ->
+    MfCard(modifier = Modifier.testTag("family_debts_${mb.member}")) {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        MfCardTitle("${mb.member}이(가) 받을 돈", modifier = Modifier.weight(1f))
+        Text(
+          if (!mb.marksKnown) "${"%,d".format(mb.book.people.sumOf { p -> p.items.sumOf { it.amount } })}원"
+          else if (mb.book.outstanding > 0) "${"%,d".format(mb.book.outstanding)}원 남음" else "다 받았어요",
+          fontSize = 16.sp, fontWeight = FontWeight.Bold,
+          color = if (mb.marksKnown && mb.book.outstanding == 0L) AccentGreenText else Gray900
+        )
+      }
+      Text(
+        if (mb.marksKnown) "받았는지는 ${mb.member}의 휴대폰에서 표시해요." else "받았는지는 상대 휴대폰에서 표시해요. (새 백업을 불러오면 여기에도 보여요)",
+        fontSize = 14.sp, color = Gray700
+      )
+      mb.book.people.forEach { p ->
+        p.items.forEach { item ->
+          MfListRow(
+            title = "${mb.member}의 ${item.kind.label} · ${item.title}",
+            subtitle = "${p.person} · ${Formatters.formatFullDate(item.timestamp)} · ${"%,d".format(item.amount)}원",
+            trailing = {
+              if (mb.marksKnown) Text(
+                if (item.received) "✓ 받음" else "아직",
+                fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                color = if (item.received) AccentGreenText else Gray700
+              )
+            }
+          )
+        }
+      }
+    }
+  }
+}

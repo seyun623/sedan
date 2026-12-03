@@ -1,6 +1,8 @@
 package com.moneyflow.domain
 
 import com.moneyflow.data.model.DealKind
+import com.moneyflow.data.model.FamilyMemberEntity
+import com.moneyflow.data.model.FamilyTransactionEntity
 import com.moneyflow.data.model.TransactionEntity
 import com.moneyflow.data.model.TransactionType
 import java.time.Instant
@@ -32,8 +34,14 @@ data class DebtBook(val people: List<PersonDebts>) {
   val isEmpty: Boolean get() = people.isEmpty()
 }
 
-/** 경조사 한 건: 보낸 돈(지출) 또는 받은 돈(수입). */
-data class EventItem(val txId: Long, val title: String, val amount: Long, val sent: Boolean, val timestamp: Long)
+/**
+ * 가족 한 명이 받을 돈 장부 (그 가족의 기록). 내 장부와 섞지 않는다: 그 가족이 받을 돈이다.
+ * [marksKnown] = false: 그 가족의 '받았어요' 표시가 파일에 없어서 알 수 없음 (예전 백업).
+ */
+data class MemberDebtBook(val member: String, val book: DebtBook, val marksKnown: Boolean)
+
+/** 경조사 한 건: 보낸 돈(지출) 또는 받은 돈(수입). [who] = null이면 나, 아니면 가족 이름. */
+data class EventItem(val txId: Long, val title: String, val amount: Long, val sent: Boolean, val timestamp: Long, val who: String? = null)
 
 data class EventBook(val year: Int, val items: List<EventItem>, val years: List<Int>) {
   val sentTotal: Long get() = items.filter { it.sent }.sumOf { it.amount }
@@ -79,6 +87,43 @@ object DealLedgers {
   private fun item(tx: TransactionEntity, person: String, amount: Long, received: Set<String>): DebtItem {
     val k = key(tx, person)
     return DebtItem(k, person, amount, tx.id, tx.timestamp, tx.memo.ifBlank { tx.category }, tx.dealKind, k in received)
+  }
+
+  /** 가족 기록을 장부 계산용 기록으로 바꾼다 (id는 음수: 내 기록으로 열 수 없음을 표시). */
+  fun asLedgerTx(f: FamilyTransactionEntity): TransactionEntity = TransactionEntity(
+    id = -f.id, type = f.type, amount = f.amount, category = f.category, accountId = 0,
+    timestamp = f.timestamp, memo = f.memo, isExcludedFromBudget = f.isExcludedFromBudget,
+    dealKind = f.dealKind, splitPeople = f.splitPeople
+  )
+
+  /** 가족마다 받을 돈 장부. 받을 돈이 없는 가족은 뺀다. */
+  fun familyDebtBooks(members: List<FamilyMemberEntity>, familyTxs: List<FamilyTransactionEntity>): List<MemberDebtBook> {
+    val byMember = familyTxs.groupBy { it.memberId }
+    return members.mapNotNull { m ->
+      val received = m.receivedDebtSet
+      val book = debtBook(byMember[m.id].orEmpty().map(::asLedgerTx), received.orEmpty())
+      if (book.isEmpty) null else MemberDebtBook(m.name, book, received != null)
+    }
+  }
+
+  /** 나 + 가족의 경조사 장부 ([withFamily] = false면 나만). 가족 기록은 [EventItem.who]에 이름이 붙는다. */
+  fun eventBook(
+    txs: List<TransactionEntity>,
+    year: Int,
+    zone: ZoneId,
+    members: List<FamilyMemberEntity>,
+    familyTxs: List<FamilyTransactionEntity>,
+    withFamily: Boolean
+  ): EventBook {
+    val mine = eventBook(txs, year, zone)
+    if (!withFamily) return mine
+    val names = members.associate { it.id to it.name }
+    val familyBooks = familyTxs.filter { it.memberId in names }.groupBy { it.memberId }.map { (id, list) ->
+      eventBook(list.map(::asLedgerTx), year, zone).let { b -> b.copy(items = b.items.map { it.copy(who = names.getValue(id)) }) }
+    }
+    val years = (mine.years + familyBooks.flatMap { it.years }).distinct().sortedDescending()
+    val items = (mine.items + familyBooks.flatMap { it.items }).sortedByDescending { it.timestamp }
+    return EventBook(year, items, years)
   }
 
   /** [year]의 경조사 장부. [years]에는 경조사 기록이 있는 해를 최근 순으로 넣는다. */

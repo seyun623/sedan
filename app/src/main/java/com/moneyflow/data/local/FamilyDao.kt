@@ -14,6 +14,9 @@ interface FamilyDao {
   @Insert suspend fun insertMember(m: FamilyMemberEntity): Long
   @Query("UPDATE family_members SET name = :name, backupCreatedAt = :createdAt, importedAt = :importedAt WHERE id = :id")
   suspend fun updateMember(id: Long, name: String, createdAt: Long, importedAt: Long)
+  @Query("UPDATE family_members SET receivedDebts = :received WHERE id = :id")
+  suspend fun setReceivedDebts(id: Long, received: String?)
+  @Query("SELECT * FROM family_transactions") fun observeAll(): Flow<List<FamilyTransactionEntity>>
   @Query("DELETE FROM family_members WHERE id = :id") suspend fun deleteMember(id: Long)
 
   @Query("SELECT * FROM family_transactions WHERE timestamp BETWEEN :start AND :end")

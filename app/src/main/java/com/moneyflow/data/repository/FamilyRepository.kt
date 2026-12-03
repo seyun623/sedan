@@ -85,6 +85,9 @@ class FamilyRepository @Inject constructor(
 
   val members: Flow<List<FamilyMemberEntity>> = dao.observeMembers()
 
+  /** 불러온 가족 기록 전부 (받을 돈·경조사 장부용). */
+  val allTransactions: Flow<List<com.moneyflow.data.model.FamilyTransactionEntity>> = dao.observeAll()
+
   /** Opens a backup file (password-encrypted) and stores that person's income / expenses. */
   suspend fun import(
     file: ByteArray,
@@ -123,9 +126,12 @@ class FamilyRepository @Inject constructor(
       dao.insertTransactions(items.map {
         FamilyTransactionEntity(
           memberId = memberId, type = it.type, amount = it.amount, category = it.category,
-          timestamp = it.timestamp, memo = it.memo, isExcludedFromBudget = it.isExcludedFromBudget
+          timestamp = it.timestamp, memo = it.memo, isExcludedFromBudget = it.isExcludedFromBudget,
+          dealKind = it.dealKind, splitPeople = it.splitPeople
         )
       })
+      // 그 가족이 표시한 '받았어요' (3.5 이후 백업에만 있음). 예전 파일이면 null로 둬서 "상대 휴대폰에서 표시"로 보인다.
+      dao.setReceivedDebts(memberId, familyReceivedDebts(content.userPrefs?.receivedDebts))
       dao.insertGoals(content.goals.map {
         com.moneyflow.data.model.FamilyGoalEntity(
           memberId = memberId, title = it.title, targetAmount = it.targetAmount, currentAmount = it.currentAmount, targetDate = it.targetDate
@@ -215,3 +221,6 @@ class FamilyRepository @Inject constructor(
     }
   }
 }
+
+/** 가족 백업의 '받았어요' 집합 → family_members.receivedDebts 값. null = 담기지 않은 예전 파일. */
+internal fun familyReceivedDebts(received: Set<String>?): String? = received?.sorted()?.joinToString("\n")

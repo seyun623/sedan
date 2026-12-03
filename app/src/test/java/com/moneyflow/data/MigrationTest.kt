@@ -113,6 +113,19 @@ class MigrationTest {
     }
   }
 
+  @Test fun migrate9To10_addsFamilyDealFields() {
+    helper.createDatabase(DB10, 9).apply {
+      execSQL("INSERT INTO family_members(id,name,deviceId,backupCreatedAt,importedAt) VALUES(1,'지수','dev-1',0,0)")
+      execSQL("INSERT INTO family_transactions(id,memberId,type,amount,category,timestamp,memo,isExcludedFromBudget) VALUES(1,1,'EXPENSE',3000,'식비',0,'점심',0)")
+      close()
+    }
+    val db = helper.runMigrationsAndValidate(DB10, 10, true, com.moneyflow.data.local.MIGRATION_9_10)
+    db.query("SELECT dealKind, splitPeople FROM family_transactions").use { c ->
+      c.moveToNext(); assertEquals("NORMAL", c.getString(0)); assertTrue(c.isNull(1))
+    }
+    db.query("SELECT receivedDebts FROM family_members").use { c -> c.moveToNext(); assertTrue(c.isNull(0)) }
+  }
+
   private companion object {
     const val DB = "migration-test"
     const val DB4 = "migration-test-4"
@@ -122,5 +135,6 @@ class MigrationTest {
     const val DB7 = "migration-test-7"
     const val DB8 = "migration-test-8"
     const val DB9 = "migration-test-9"
+    const val DB10 = "migration-test-10"
   }
 }

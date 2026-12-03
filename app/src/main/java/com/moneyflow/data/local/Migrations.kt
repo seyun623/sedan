@@ -147,3 +147,12 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     db.execSQL("ALTER TABLE `transactions` ADD COLUMN `deletedAt` INTEGER")
   }
 }
+
+/** 3.5 B6: 가족 기록에 무슨 거래·나눈 사람, 가족이 표시한 '받았어요'. */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    db.execSQL("ALTER TABLE `family_transactions` ADD COLUMN `dealKind` TEXT NOT NULL DEFAULT 'NORMAL'")
+    db.execSQL("ALTER TABLE `family_transactions` ADD COLUMN `splitPeople` TEXT")
+    db.execSQL("ALTER TABLE `family_members` ADD COLUMN `receivedDebts` TEXT")
+  }
+}

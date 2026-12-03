@@ -247,7 +247,7 @@ class ScreenshotTest {
       val dutch = ledger.transactions.first().first { it.memo == "한우마을 회식" }
       settings.setDebtReceived(com.moneyflow.domain.DealLedgers.key(dutch, "민준"), true)
     }
-    val ledgerVm = com.moneyflow.ui.family.DealLedgerViewModel(ledger, settings, clock)
+    val ledgerVm = com.moneyflow.ui.family.DealLedgerViewModel(ledger, settings, clock, com.moneyflow.data.repository.FamilyRepository(db, com.moneyflow.data.repository.BackupRepository(db, settings, clock), settings, clock))
     if (share) shot("21_family_share", false) { com.moneyflow.ui.family.FamilyShareScreen({}, {}, viewModel = vm) }
     else if (tab == com.moneyflow.ui.family.LedgerTab.DEBTS) shot("24_family_debts", false) {
       com.moneyflow.ui.family.FamilyScreen({}, initialTab = tab, viewModel = vm, ledgerViewModel = ledgerVm)

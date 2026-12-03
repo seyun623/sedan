@@ -1,5 +1,6 @@
 package com.moneyflow.data.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -14,8 +15,15 @@ data class FamilyMemberEntity(
   val deviceId: String,
   /** When the loaded backup file was made. */
   val backupCreatedAt: Long,
-  val importedAt: Long
-)
+  val importedAt: Long,
+  /**
+   * 그 가족이 자기 휴대폰에서 '받았어요'로 표시한 받을 돈 키 (줄바꿈 구분).
+   * null = 표시를 담지 않은 예전 백업 파일 (3.5 전) → "상대 휴대폰에서 표시"로 보인다.
+   */
+  val receivedDebts: String? = null
+) {
+  val receivedDebtSet: Set<String>? get() = receivedDebts?.split('\n')?.filter { it.isNotEmpty() }?.toSet()
+}
 
 /** Income / expense of a family member, copied from their backup. Transfers are not kept. */
 @Entity(
@@ -31,7 +39,12 @@ data class FamilyTransactionEntity(
   val category: String,
   val timestamp: Long,
   val memo: String,
-  val isExcludedFromBudget: Boolean = false
+  val isExcludedFromBudget: Boolean = false,
+  /** 무슨 거래 (3.5 B6). 예전 파일에서 불러온 기록은 일반. */
+  @ColumnInfo(defaultValue = "NORMAL")
+  val dealKind: DealKind = DealKind.NORMAL,
+  /** 더치페이를 나눈 사람 / 받을 돈의 받을 사람 (쉼표 구분). */
+  val splitPeople: String? = null
 )
 
 /** A family member's saving goal, copied from their backup (for shared goals). */
