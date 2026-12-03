@@ -78,6 +78,17 @@ class AutoBackupRepository @Inject constructor(
   fun isDue(s: AppSettings, now: Long): Boolean =
     s.autoBackupEnabled && now - s.autoBackupLastAt >= s.autoBackupIntervalDays * DAY_MS - GRACE_MS
 
+  /** 저장된 자동 백업 비밀번호가 가족 비밀번호와 같은지 (가족 폴더의 백업을 가족이 열 수 있는지). */
+  fun backupSameAsFamily(s: AppSettings): Boolean =
+    com.moneyflow.domain.PasswordReuse.sameEncrypted(s.autoBackupPasswordEncrypted, s.familySyncPasswordEncrypted, secrets::decrypt)
+
+  /** 새로 정하려는 백업 비밀번호 [candidate]가 가족 비밀번호와 같은지. */
+  suspend fun sameAsFamily(candidate: String): Boolean {
+    val fam = settings.current().familySyncPasswordEncrypted ?: return false
+    val plain = runCatching { secrets.decrypt(fam) }.getOrNull() ?: return false
+    return com.moneyflow.domain.PasswordReuse.same(candidate, plain)
+  }
+
   /** Turns auto backup on (the folder permission must already be taken). */
   suspend fun enable(folder: String, password: String, intervalDays: Int) {
     settings.setAutoBackup(folder, secrets.encrypt(password), intervalDays)

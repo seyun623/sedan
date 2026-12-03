@@ -168,6 +168,20 @@ fun BackupScreen(
         onCheckedChange = { on -> if (on) passwordPurpose = PasswordPurpose.AUTO else confirmAutoOff = true },
         modifier = Modifier.testTag("auto_backup_switch")
       )
+      if (auto.driveReady || auto.toDrive) {
+        Text(
+          BACKUP_FOLDER_NOTICE,
+          style = MaterialTheme.typography.bodySmall, color = Gray600,
+          modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("backup_folder_notice")
+        )
+      }
+      if (auto.enabled && auto.sameAsFamilyPassword) {
+        Text(
+          "⚠ 자동 백업 비밀번호가 가족 비밀번호와 같아요. 가족도 백업 파일을 열 수 있어요. 자동 백업을 껐다가 다른 비밀번호로 다시 켜 주세요.",
+          style = MaterialTheme.typography.bodySmall, color = AccentRed,
+          modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("backup_same_as_family")
+        )
+      }
       if (!auto.enabled) {
         SettingsItem(
           title = "구글 드라이브에 자동 백업",
@@ -273,6 +287,7 @@ fun BackupScreen(
         PasswordPurpose.AUTO_DRIVE -> "다음 저장 화면에서 왼쪽 메뉴(☰) → 드라이브 → '${auto.driveFolderName ?: "머니플로우 가족"}' 폴더를 골라 저장해 주세요. 이 파일을 봇이 계속 덮어써요. 백업 비밀번호는 가족 비밀번호와 따로예요. 꼭 적어 두세요."
         else -> null
       },
+      checkFamily = if (purpose == PasswordPurpose.AUTO || purpose == PasswordPurpose.AUTO_DRIVE) viewModel::isFamilyPassword else null,
       onDismiss = { passwordPurpose = null; openedUri = null },
       onSubmit = { pw ->
         passwordPurpose = null
@@ -357,6 +372,7 @@ fun BackupScreen(
 private fun BackupPasswordDialog(
   confirm: Boolean,
   note: String? = null,
+  checkFamily: (suspend (String) -> Boolean)? = null,
   onDismiss: () -> Unit,
   onSubmit: (String) -> Unit
 ) {
@@ -366,6 +382,9 @@ private fun BackupPasswordDialog(
   val tooShort = if (confirm) pw.length < MIN_PASSWORD else pw.isEmpty()
   val mismatch = confirm && pw2.isNotEmpty() && pw != pw2
   val canSubmit = !tooShort && (!confirm || pw == pw2)
+  val sameAsFamily by androidx.compose.runtime.produceState(false, pw, checkFamily) {
+    value = if (checkFamily != null && pw.isNotEmpty()) checkFamily(pw) else false
+  }
 
   AlertDialog(
     onDismissRequest = onDismiss,
@@ -385,6 +404,11 @@ private fun BackupPasswordDialog(
           visualTransformation = PasswordVisualTransformation(),
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
           modifier = Modifier.fillMaxWidth().testTag("backup_password")
+        )
+        if (sameAsFamily) Text(
+          BACKUP_SAME_AS_FAMILY,
+          style = MaterialTheme.typography.bodySmall, color = AccentRed,
+          modifier = Modifier.padding(top = 4.dp).testTag("backup_same_as_family_hint")
         )
         if (!confirm) GooglePasswordFetchButton(onPassword = { pw = it })
         if (confirm) {
@@ -411,3 +435,7 @@ private fun BackupPasswordDialog(
 }
 
 private const val MIN_PASSWORD = 8
+
+/** 백업 파일이 가족 폴더에 있다는 안내 (사장님 승인 문구). */
+internal const val BACKUP_FOLDER_NOTICE = "백업 파일은 가족 폴더에 저장돼요. 가족 비밀번호와 다른 비밀번호를 쓰면 가족도 열 수 없어요."
+internal const val BACKUP_SAME_AS_FAMILY = "⚠ 가족 비밀번호와 같아요. 가족도 이 백업 파일을 열 수 있어요. 다른 비밀번호를 쓰는 걸 권해요."

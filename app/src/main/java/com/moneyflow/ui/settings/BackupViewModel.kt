@@ -39,7 +39,9 @@ data class AutoBackupUi(
   val folderName: String? = null,
   val intervalDays: Int = 7,
   val lastAt: Long = 0L,
-  val error: String? = null
+  val error: String? = null,
+  /** 자동 백업 비밀번호가 가족 비밀번호와 같음: 가족 폴더의 백업을 가족도 열 수 있다. */
+  val sameAsFamilyPassword: Boolean = false
 )
 
 sealed interface BackupEvent {
@@ -74,7 +76,8 @@ class BackupViewModel @Inject constructor(
       },
       intervalDays = s.autoBackupIntervalDays,
       lastAt = s.autoBackupLastAt,
-      error = s.autoBackupError
+      error = s.autoBackupError,
+      sameAsFamilyPassword = s.autoBackupEnabled && autoBackup.backupSameAsFamily(s)
     )
   }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AutoBackupUi())
 
@@ -111,6 +114,9 @@ class BackupViewModel @Inject constructor(
     val name = autoBackup.runIfDue(force = true)
     messages.show("백업했어요: $name")
   }
+
+  /** 비밀번호 창에서 입력 중인 값이 가족 비밀번호와 같은지 (경고만, 막지 않음). */
+  suspend fun isFamilyPassword(pw: String): Boolean = withContext(Dispatchers.IO) { autoBackup.sameAsFamily(pw) }
 
   fun setAutoBackupInterval(days: Int) = viewModelScope.launch { settingsRepo.setAutoBackupInterval(days) }
 
