@@ -353,6 +353,13 @@
    "h": 844,
    "title": "자동 기록 시작하기 (출처별 안내·권한 상태)",
    "is_interactive": true
+  },
+  "BrandLab.dc.html": {
+   "x": 0,
+   "y": 6100,
+   "w": 1600,
+   "h": 2784,
+   "title": "로고 4안 · 캐릭터 3안 (12인 디자이너 패널, 2026-12)"
   }
  },
  "createdOnFiles": {
@@ -417,7 +424,8 @@
   "Accounts.dc.html",
   "FamilyShare.dc.html",
   "MainNew.dc.html",
-  "CaptureStart.dc.html"
+  "CaptureStart.dc.html",
+  "BrandLab.dc.html"
  ],
  "pages": [
   {
