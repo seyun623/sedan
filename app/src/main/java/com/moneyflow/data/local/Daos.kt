@@ -128,6 +128,10 @@ interface TransactionDao {
   @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND accountId = :accountId AND timestamp BETWEEN :from AND :to")
   suspend fun getForAccountBetween(accountId: Long, from: Long, to: Long): List<TransactionEntity>
 
+  /** Purchases of an account already moved to the trash in a time range (a cancellation already applied). */
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NOT NULL AND accountId = :accountId AND type = 'EXPENSE' AND amount = :amount AND timestamp BETWEEN :from AND :to")
+  suspend fun getTrashedExpensesForAccount(accountId: Long, amount: Long, from: Long, to: Long): List<TransactionEntity>
+
   /** Original purchase candidates for a cancellation (most recent first). */
   @Query(
     """

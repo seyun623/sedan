@@ -15,10 +15,8 @@ import java.util.Date
 import java.util.Locale
 
 object CsvExportHelper {
-  private val dateTimeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.KOREA)
-  private val fileDateFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA)
-
-  fun exportTransactionsToCsv(
+  /** Writes the file off the main thread (a full export can be thousands of rows), then opens the share sheet. */
+  suspend fun exportTransactionsToCsv(
     context: Context,
     transactions: List<TransactionEntity>,
     titleSuffix: String = ""
@@ -29,7 +27,19 @@ object CsvExportHelper {
     }
 
     try {
-      val timestampStr = fileDateFormat.format(Date())
+      val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeCsv(context, transactions, titleSuffix) }
+      shareCsv(context, file, transactions.size, titleSuffix)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Toast.makeText(context, "CSV 내보내기 중 오류가 발생했습니다: ${e.message}", Toast.LENGTH_LONG).show()
+    }
+  }
+
+  private fun writeCsv(context: Context, transactions: List<TransactionEntity>, titleSuffix: String): File {
+      // SimpleDateFormat is not thread-safe: one per export.
+      val dateTimeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.KOREA)
+      val timestampStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.KOREA).format(Date())
       val sanitizedSuffix = titleSuffix.replace(" ", "_").replace("년", "").replace("월", "")
       val fileName = "MoneyFlow_가계부_${sanitizedSuffix}_${timestampStr}.csv"
       val cacheDir = File(context.cacheDir, "exports").apply { mkdirs() }
@@ -71,7 +81,10 @@ object CsvExportHelper {
           writer.flush()
         }
       }
+      return file
+  }
 
+  private fun shareCsv(context: Context, file: File, count: Int, titleSuffix: String) {
       val contentUri = FileProvider.getUriForFile(
         context,
         "${context.packageName}.fileprovider",
@@ -82,16 +95,13 @@ object CsvExportHelper {
         type = "text/csv"
         putExtra(Intent.EXTRA_STREAM, contentUri)
         putExtra(Intent.EXTRA_SUBJECT, "머니플로우 가계부 내역 ($titleSuffix)")
-        putExtra(Intent.EXTRA_TEXT, "머니플로우에서 내보낸 가계부 거래 내역 (${transactions.size}건) 파일입니다.")
+        putExtra(Intent.EXTRA_TEXT, "머니플로우에서 내보낸 가계부 거래 내역 (${count}건) 파일입니다.")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       }
 
       val chooser = Intent.createChooser(shareIntent, "가계부 CSV 파일 내보내기 / 공유")
       chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       context.startActivity(chooser)
-    } catch (e: Exception) {
-      Toast.makeText(context, "CSV 내보내기 중 오류가 발생했습니다: ${e.message}", Toast.LENGTH_LONG).show()
-    }
   }
 
   /**

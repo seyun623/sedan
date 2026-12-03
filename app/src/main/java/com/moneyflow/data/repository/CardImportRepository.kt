@@ -130,6 +130,9 @@ class CardImportRepository @Inject constructor(
       val item = row.item
       val millis = item.date.atTime(item.time ?: LocalTime.NOON).atZone(zone).toInstant().toEpochMilli()
       if (item.isCancel) {
+        // The same cancellation imported again (same statement twice): it was applied already.
+        val cancelKey = "refund-" + dedupKey(account.id, item, 0)
+        if (db.transactionDao().countByDedupKey(cancelKey) > 0) { skipped++; continue }
         val removed = db.withTransaction {
           val candidates = db.transactionDao().getForAccountBetween(
             account.id, millis - CANCEL_LOOKBACK_MS, millis + 24 * 3_600_000L
@@ -137,13 +140,29 @@ class CardImportRepository @Inject constructor(
           // Same place only; otherwise just when a single purchase of that amount was made that day.
           val original = candidates.firstOrNull { sameMerchant(it.memo, item.merchant) }
             ?: candidates.filter { kotlin.math.abs(it.timestamp - millis) <= 24 * 3_600_000L }.singleOrNull()
+          // A purchase recorded as monthly installment parts: the cancellation takes back every part.
+          val splitFirst = if (original != null) null else db.transactionDao()
+            .getForAccountBetween(account.id, millis - CANCEL_LOOKBACK_MS, millis + 24 * 3_600_000L)
+            .filter { it.type == TransactionType.EXPENSE && com.moneyflow.domain.InstallmentSplitter.partOf(it.memo)?.first == 1 && sameMerchant(it.memo.substringBefore(" (할부"), item.merchant) }
+            .firstOrNull { ledger.installmentGroup(it).sumOf { p -> p.amount } == item.amount }
           if (original != null) {
             ledger.deleteWithEffects(original)
+            markApplied(cancelKey)
             true
+          } else if (splitFirst != null) {
+            ledger.installmentGroup(splitFirst).forEach { ledger.deleteWithEffects(it) }
+            markApplied(cancelKey)
+            true
+          } else if (db.transactionDao().getTrashedExpensesForAccount(account.id, item.amount, millis - CANCEL_LOOKBACK_MS, millis + 24 * 3_600_000L)
+              .any { sameMerchant(it.memo, item.merchant) }
+          ) {
+            // Already cancelled another way (결제 알림 취소, 직접 삭제): a refund would count it twice.
+            markApplied(cancelKey)
+            false
           } else {
             // The purchase isn't in the ledger (e.g. from before using the app): record the money back
             // as a refund so this card's spending still goes down. Imported once only.
-            val key = "refund-" + dedupKey(account.id, item, 0)
+            val key = cancelKey
             if (db.transactionDao().countByDedupKey(key) == 0) {
               ledger.insertWithEffects(
                 TransactionEntity(
@@ -197,6 +216,10 @@ class CardImportRepository @Inject constructor(
 
   suspend fun savePerformance(accountId: Long, info: PerformanceInfo) =
     settings.setCardPerformance(accountId, CardPerformance(info.label, info.amount, clock.nowMillis()))
+
+  /** Remembers an applied cancellation (1 year, like purged keys) so importing it again changes nothing. */
+  private suspend fun markApplied(key: String) =
+    db.transactionDao().insertPurgedKeys(listOf(com.moneyflow.data.model.PurgedKeyEntity(key, clock.nowMillis())))
 
   private fun sameMerchant(memo: String, merchant: String): Boolean {
     val a = memo.replace(" ", "")

@@ -95,6 +95,7 @@ fun LedgerScreen(
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val query by viewModel.queryInput.collectAsStateWithLifecycle()
   val context = LocalContext.current
+  val exportScope = rememberCoroutineScope()
   val filters = state.filters
 
   // Group by day, keeping the newest-first order of the list.
@@ -130,7 +131,8 @@ fun LedgerScreen(
       onExportCsv = {
         // Export exactly what is listed; name the file after the shown range (and mark filtered lists).
         val suffix = if (state.filters.isAnyActive) "${state.dateRangeLabel}_검색결과" else state.monthLabel
-        CsvExportHelper.exportTransactionsToCsv(context, state.transactions, suffix)
+        val list = state.transactions
+        exportScope.launch { CsvExportHelper.exportTransactionsToCsv(context, list, suffix) }
       }
     )
 
