@@ -52,7 +52,9 @@ class BackupContent internal constructor(
   /** 3.5: 사람의 설정 (칭호·점수 꾸미기·혼자/가족/부부 등). 그 전 백업은 null. */
   internal val userPrefs: UserPrefs? = null,
   /** 3.5: 가족 공유용으로 걸러 만든 파일이면 그 범위 (전체 백업은 null). 이 파일로 복원하면 빠진 기록이 있다. */
-  val familyScope: FamilyShareScope? = null
+  val familyScope: FamilyShareScope? = null,
+  /** 이 파일에 담긴 '받았어요' 표시. null = 담기지 않음 (3.5 전 파일, 또는 '생활비만' 가족 파일). */
+  internal val receivedDebtsInFile: Set<String>? = null
 )
 
 /**
@@ -123,10 +125,8 @@ class BackupRepository @Inject constructor(
         .put("categoryRules", JSONArray(db.ruleDao().getAll().map {
           JSONObject().put("id", it.id).put("keyword", it.keyword).put("action", it.action.name).put("category", it.category)
         }))
-        .put("userPrefs", userPrefsJson(UserPrefs.of(settings.current()).let { p ->
-          // 받을 돈 표시는 사람 이름이 들어 있어 '생활비만'일 때는 올리지 않는다.
-          if (familyScope == FamilyShareScope.SHARED_ONLY) p.copy(receivedDebts = emptySet()) else p
-        }))
+        // 받을 돈 표시는 사람 이름이 들어 있어 '생활비만'일 때는 아예 담지 않는다 (가족 화면: "상대 휴대폰에서 표시").
+        .put("userPrefs", userPrefsJson(UserPrefs.of(settings.current()), includeReceived = familyScope != FamilyShareScope.SHARED_ONLY))
         .apply { familyScope?.let { put("familyScope", it.name) } }
     }
     val bytes = withContext(Dispatchers.Default) {
@@ -218,6 +218,7 @@ class BackupRepository @Inject constructor(
         cardBenefits = cardBenefits,
         categoryRules = categoryRules,
         userPrefs = userPrefs,
+        receivedDebtsInFile = userPrefs?.receivedDebts?.takeIf { root.optJSONObject("userPrefs")?.has("receivedDebts") == true },
         familyScope = root.optString("familyScope").takeIf { it.isNotEmpty() }?.let { v -> FamilyShareScope.entries.firstOrNull { it.name == v } }
       )
     } catch (e: BackupFormatException) {
@@ -266,7 +267,7 @@ class BackupRepository @Inject constructor(
     content.userPrefs?.let { settings.restoreUserPrefs(it, content.accounts.map { a -> a.id }.toSet()) }
   }
 
-  private fun userPrefsJson(p: UserPrefs) = JSONObject()
+  private fun userPrefsJson(p: UserPrefs, includeReceived: Boolean = true) = JSONObject()
     .put("householdMode", p.householdMode?.name ?: JSONObject.NULL)
     .put("coupleHomeCombined", p.coupleHomeCombined)
     .put("homeScoreHidden", p.homeScoreHidden)
@@ -277,7 +278,7 @@ class BackupRepository @Inject constructor(
     .put("scoreGauge", p.scoreGauge.name)
     .put("scoreAccent", p.scoreAccent.name)
     .put("scoreFrame", p.scoreFrame.name)
-    .put("receivedDebts", JSONArray(p.receivedDebts.sorted()))
+    .apply { if (includeReceived) put("receivedDebts", JSONArray(p.receivedDebts.sorted())) }
 
   private fun parseUserPrefs(o: JSONObject): UserPrefs {
     fun strings(key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.get(it).toString() } }.orEmpty()

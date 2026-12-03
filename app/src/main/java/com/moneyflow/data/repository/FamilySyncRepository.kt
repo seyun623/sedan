@@ -170,7 +170,7 @@ class FamilySyncRepository @Inject constructor(
       val myIds = mineAll.map { it.id }.toSet()
       // Newest first, so a stale duplicate of someone's file can't replace newer records.
       val excluded = s.familySyncExcluded
-      val others = files.filter { it.id !in myIds && isFamilyFile(it.name) && it.name !in excluded }.sortedByDescending { it.modifiedTime }
+      val others = files.filter { it.id !in myIds && isFamilyFile(it.name) && !isExcluded(it.name, excluded) }.sortedByDescending { it.modifiedTime }
       for (f in others) {
         if (seen[f.id] == f.modifiedTime) continue
         // A file that couldn't be opened is retried only when it changes (or on "지금 합산").
@@ -237,6 +237,13 @@ class FamilySyncRepository @Inject constructor(
 
     fun fileNameFor(name: String): String =
       PREFIX + name.trim().replace(Regex("[\\\\/:*?\"<>|]"), "").ifEmpty { "가족" } + "." + BackupRepository.FILE_EXTENSION
+
+    /**
+     * 내보낸 가족의 파일인가. 드라이브가 붙인 " (1)" 같은 꼬리나 이름 앞뒤 공백이 달라도 같은 사람으로 본다
+     * (내보낼 때는 그 사람 이름으로 만든 파일 이름을 저장한다).
+     */
+    fun isExcluded(fileName: String, excluded: Set<String>): Boolean =
+      fileName in excluded || fileNameFor(memberName(fileName)) in excluded
 
     fun isFamilyFile(name: String): Boolean = name.startsWith(PREFIX) && name.endsWith("." + BackupRepository.FILE_EXTENSION)
 

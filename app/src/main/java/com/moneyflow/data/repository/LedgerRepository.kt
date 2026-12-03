@@ -272,7 +272,7 @@ class LedgerRepository @Inject constructor(
   }
 
   suspend fun accountUsage(accountId: Long) =
-    AccountUsage(txDao.countByAccount(accountId), recurringDao.countByAccount(accountId))
+    AccountUsage(txDao.countLiveByAccount(accountId), recurringDao.countByAccount(accountId))
 
   /**
    * Deletes an account. If it is used by transactions or recurring items, the call is rejected
@@ -284,7 +284,8 @@ class LedgerRepository @Inject constructor(
     val related = txDao.getByAccount(accountId)
     val liveCount = related.count { !it.isDeleted }
     val recurringCount = recurringDao.countByAccount(accountId)
-    if ((related.isNotEmpty() || recurringCount > 0) && !deleteRelated) {
+    // Records only in the trash don't block deleting the account (they go with it).
+    if ((liveCount > 0 || recurringCount > 0) && !deleteRelated) {
       return@withTransaction LedgerResult.Rejected("이 계좌를 사용하는 거래 ${liveCount}건, 고정 거래 ${recurringCount}건이 있습니다.")
     }
     related.forEach { tx ->

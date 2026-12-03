@@ -71,7 +71,15 @@ object DealLedgers {
       .filter { !it.isDeleted && it.type == TransactionType.EXPENSE }
       .flatMap { tx ->
         when (tx.dealKind) {
-          DealKind.DUTCH -> dutchShares(tx.amount, tx.splitPeopleList).map { (p, a) -> item(tx, p, a, received) }.asSequence()
+          DealKind.DUTCH -> {
+            // 같은 이름이 두 번 적혀 있으면(동명이인) 두 번째부터 키에 #2, #3…을 붙여 받았어요 표시가 섞이지 않게 한다.
+            val seen = HashMap<String, Int>()
+            dutchShares(tx.amount, tx.splitPeopleList).map { (p, a) ->
+              val n = (seen[p] ?: 0) + 1
+              seen[p] = n
+              item(tx, p, a, received, if (n == 1) key(tx, p) else key(tx, p) + "#$n")
+            }.asSequence()
+          }
           DealKind.RECEIVABLE -> sequenceOf(item(tx, tx.splitPeopleList.firstOrNull() ?: UNKNOWN_PERSON, tx.amount, received))
           else -> emptySequence()
         }
@@ -84,8 +92,7 @@ object DealLedgers {
     return DebtBook(people)
   }
 
-  private fun item(tx: TransactionEntity, person: String, amount: Long, received: Set<String>): DebtItem {
-    val k = key(tx, person)
+  private fun item(tx: TransactionEntity, person: String, amount: Long, received: Set<String>, k: String = key(tx, person)): DebtItem {
     return DebtItem(k, person, amount, tx.id, tx.timestamp, tx.memo.ifBlank { tx.category }, tx.dealKind, k in received)
   }
 

@@ -89,6 +89,10 @@ interface TransactionDao {
   @Query("SELECT COUNT(*) FROM transactions WHERE accountId = :accountId OR toAccountId = :accountId")
   suspend fun countByAccount(accountId: Long): Int
 
+  /** Records not in the trash (what the user is told about when deleting an account). */
+  @Query("SELECT COUNT(*) FROM transactions WHERE (accountId = :accountId OR toAccountId = :accountId) AND deletedAt IS NULL")
+  suspend fun countLiveByAccount(accountId: Long): Int
+
   @Query("SELECT * FROM transactions WHERE accountId = :accountId OR toAccountId = :accountId")
   suspend fun getByAccount(accountId: Long): List<TransactionEntity>
 

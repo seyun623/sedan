@@ -22,6 +22,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -149,8 +150,10 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
   /** 칭호 (3.5): 점수 꾸미기와 새로 받은 칭호 알림. 조건을 채운 칭호는 여기서 저장한다(앱 시작·내역 변경 때). */
+  @OptIn(kotlinx.coroutines.FlowPreview::class)
   val titleState: StateFlow<com.moneyflow.data.repository.TitlesState?> =
-    titles.state.flowOn(kotlinx.coroutines.Dispatchers.Default)
+    // Settings change often (sync times, widget, …): wait for a quiet moment instead of re-scoring every write.
+    titles.state.debounce(300).flowOn(kotlinx.coroutines.Dispatchers.Default)
       .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
   init {

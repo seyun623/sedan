@@ -69,3 +69,18 @@ class DealLedgersTest {
     assertEquals(70_000L, DealLedgers.eventBook(listOf(sent, lastYear), 2025, zone).sentTotal)
   }
 }
+
+class DealLedgersDuplicateNameTest {
+  @org.junit.Test fun duplicateNamesGetSeparateReceivedMarks() {
+    val tx = com.moneyflow.data.model.TransactionEntity(
+      id = 1, type = com.moneyflow.data.model.TransactionType.EXPENSE, amount = 30_000, category = "식비", accountId = 1,
+      timestamp = 5L, memo = "", dealKind = com.moneyflow.data.model.DealKind.DUTCH, splitPeople = "지수,지수"
+    )
+    val first = DealLedgers.key(tx, "지수")
+    val book = DealLedgers.debtBook(listOf(tx), setOf(first))
+    val items = book.people.single().items
+    org.junit.Assert.assertEquals(2, items.size)
+    org.junit.Assert.assertEquals(2, items.map { it.key }.toSet().size)
+    org.junit.Assert.assertEquals(1, items.count { it.received })
+  }
+}

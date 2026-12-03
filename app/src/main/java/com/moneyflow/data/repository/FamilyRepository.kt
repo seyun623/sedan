@@ -131,7 +131,7 @@ class FamilyRepository @Inject constructor(
         )
       })
       // 그 가족이 표시한 '받았어요' (3.5 이후 백업에만 있음). 예전 파일이면 null로 둬서 "상대 휴대폰에서 표시"로 보인다.
-      dao.setReceivedDebts(memberId, familyReceivedDebts(content.userPrefs?.receivedDebts))
+      dao.setReceivedDebts(memberId, familyReceivedDebts(content.receivedDebtsInFile))
       dao.insertGoals(content.goals.map {
         com.moneyflow.data.model.FamilyGoalEntity(
           memberId = memberId, title = it.title, targetAmount = it.targetAmount, currentAmount = it.currentAmount, targetDate = it.targetDate
