@@ -246,9 +246,21 @@ internal fun HiddenScoreRow(onOpen: () -> Unit) {
 
 /** 오늘 챙길 것 (7일 안). */
 @Composable
-internal fun UpcomingCard(items: List<UpcomingItem>, onOpenBudget: () -> Unit) {
+internal fun UpcomingCard(
+  items: List<UpcomingItem>,
+  onOpenBudget: () -> Unit,
+  receivableCount: Int = 0,
+  receivableAmount: Long = 0,
+  onOpenReceivables: () -> Unit = {}
+) {
   MfCard(modifier = Modifier.testTag("home_upcoming_card")) {
     MfCardTitle("오늘 챙길 것")
+    if (receivableCount > 0) MfListRow(
+      title = "받을 돈 ${receivableCount}건 · ${"%,d".format(receivableAmount)}원",
+      subtitle = "받으면 장부에서 '받았어요'를 눌러요",
+      onClick = onOpenReceivables,
+      modifier = Modifier.testTag("home_receivables")
+    )
     items.take(4).forEach { item ->
       MfListRow(
         title = item.title,

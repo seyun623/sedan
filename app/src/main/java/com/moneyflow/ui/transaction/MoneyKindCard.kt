@@ -49,6 +49,17 @@ import com.moneyflow.ui.theme.TossBlueText
 internal fun peopleOf(text: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 internal fun joinPeople(names: List<String>): String = names.joinToString(", ")
 
+/** 무슨 거래 고르기: 지출은 넷 다, 수입은 일반/경조사(받은 경조사비)만, 이체는 없음. */
+internal fun dealKindsFor(type: com.moneyflow.data.model.TransactionType): List<DealKind> = when (type) {
+  com.moneyflow.data.model.TransactionType.EXPENSE -> DealKind.entries
+  com.moneyflow.data.model.TransactionType.INCOME -> listOf(DealKind.NORMAL, DealKind.EVENT)
+  else -> emptyList()
+}
+
+/** 저장할 무슨 거래: 그 종류에서 고를 수 없는 값이면 일반. */
+internal fun allowedDeal(type: com.moneyflow.data.model.TransactionType, kind: DealKind): DealKind =
+  if (kind in dealKindsFor(type)) kind else DealKind.NORMAL
+
 /** Message when a 더치페이 is not ready to save, else null. */
 internal fun dutchError(kind: DealKind, headCount: Int, people: List<String>): String? =
   if (kind == DealKind.DUTCH && people.size != headCount) "더치페이 받을 사람을 ${headCount}명 골라 주세요. (지금 ${people.size}명)" else null
@@ -62,6 +73,7 @@ internal fun dutchError(kind: DealKind, headCount: Int, people: List<String>): S
 internal fun MoneyKindCard(
   mode: HouseholdMode,
   showDeal: Boolean,
+  kinds: List<DealKind> = DealKind.entries,
   owner: MoneyOwner,
   onOwner: (MoneyOwner) -> Unit,
   dealKind: DealKind,
@@ -100,7 +112,7 @@ internal fun MoneyKindCard(
       Label("무슨 거래")
       Spacer(Modifier.height(8.dp))
       FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        DealKind.entries.forEach { k ->
+        kinds.forEach { k ->
           FilterChip(
             selected = dealKind == k,
             onClick = { onDealKind(k) },
@@ -113,8 +125,11 @@ internal fun MoneyKindCard(
         }
       }
       when (dealKind) {
-        DealKind.EVENT -> Hint("결혼식·장례식처럼 주고받는 돈이에요. 분석에서 따로 모아 볼 수 있어요.")
-        DealKind.RECEIVABLE -> Hint("돌려받을 돈이에요. 받으면 수입으로 적어 주세요.")
+        DealKind.EVENT -> Hint("결혼식·장례식처럼 주고받는 돈이에요. 경조사 장부에 모여요. 누구 일인지 메모에 적어 두세요.")
+        DealKind.RECEIVABLE -> {
+          Hint("돌려받을 돈이에요. 받을 돈 장부에 모이고, 받으면 '받았어요'를 눌러요.")
+          DutchPeople(1, {}, people.take(1), { onPeople(it.take(1)) }, recentNames, single = true)
+        }
         DealKind.DUTCH -> DutchPeople(headCount, onHeadCount, people, onPeople, recentNames)
         DealKind.NORMAL -> {}
       }
@@ -139,10 +154,11 @@ private fun DutchPeople(
   onHeadCount: (Int) -> Unit,
   people: List<String>,
   onPeople: (List<String>) -> Unit,
-  recentNames: List<String>
+  recentNames: List<String>,
+  single: Boolean = false
 ) {
   Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    if (!single) Row(verticalAlignment = Alignment.CenterVertically) {
       Text("나 말고 몇 명?", fontSize = 16.sp, color = Gray900, modifier = Modifier.weight(1f))
       IconButton(onClick = { onHeadCount((headCount - 1).coerceAtLeast(1)) }, modifier = Modifier.testTag("dutch_minus")) {
         Icon(Icons.Filled.Remove, contentDescription = "한 명 빼기")
@@ -152,7 +168,7 @@ private fun DutchPeople(
         Icon(Icons.Filled.Add, contentDescription = "한 명 더하기")
       }
     }
-    Text("받을 사람 ${people.size}/${headCount}명 골랐어요", fontSize = 14.sp, color = Gray700)
+    Text(if (single) "누구에게 받을 돈인가요? (선택)" else "받을 사람 ${people.size}/${headCount}명 골랐어요", fontSize = 14.sp, color = Gray700)
     Spacer(Modifier.height(8.dp))
     val names = (people + recentNames).distinct()
     if (names.isNotEmpty()) {
@@ -161,7 +177,7 @@ private fun DutchPeople(
           val on = n in people
           FilterChip(
             selected = on,
-            onClick = { onPeople(if (on) people - n else if (people.size < headCount) people + n else people) },
+            onClick = { onPeople(if (on) people - n else if (single) listOf(n) else if (people.size < headCount) people + n else people) },
             label = { Text(n, fontSize = 16.sp) },
             modifier = Modifier.heightIn(min = 48.dp),
             colors = FilterChipDefaults.filterChipColors(
@@ -174,7 +190,8 @@ private fun DutchPeople(
     var typed by rememberSaveable { mutableStateOf("") }
     fun addTyped() {
       val n = typed.trim().replace(",", " ")
-      if (n.isNotEmpty() && n !in people && people.size < headCount) onPeople(people + n)
+      if (n.isNotEmpty() && single) onPeople(listOf(n))
+      else if (n.isNotEmpty() && n !in people && people.size < headCount) onPeople(people + n)
       typed = ""
     }
     OutlinedTextField(

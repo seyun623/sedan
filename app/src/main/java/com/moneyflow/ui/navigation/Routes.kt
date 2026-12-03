@@ -32,6 +32,9 @@ object Routes {
   const val PRIVACY = "settings/privacy"
   const val TRASH = "settings/trash"
   const val TITLES = "settings/titles"
+  /** 받을 돈·경조사 장부 (tab = DEBTS | EVENTS). */
+  const val LEDGERS = "ledgers/{tab}"
+  fun ledgers(tab: String = "DEBTS") = "ledgers/$tab"
   const val DRIVE = "settings/drive"
   const val CLEANUP = "settings/cleanup"
   const val YEARLY = "analytics/yearly"

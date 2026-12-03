@@ -161,8 +161,12 @@ fun FamilyScreen(
   onBack: (() -> Unit)?,
   onOpenDrive: () -> Unit = {},
   onOpenShare: () -> Unit = {},
-  viewModel: FamilyViewModel = hiltViewModel()
+  onOpenTransaction: (Long) -> Unit = {},
+  initialTab: LedgerTab = LedgerTab.SHARED,
+  viewModel: FamilyViewModel = hiltViewModel(),
+  ledgerViewModel: DealLedgerViewModel = hiltViewModel()
 ) {
+  var tab by rememberSaveable { mutableStateOf(initialTab) }
   val appSettings by viewModel.settings.collectAsStateWithLifecycle()
   val month by viewModel.month.collectAsStateWithLifecycle()
   val summary by viewModel.summary.collectAsStateWithLifecycle()
@@ -189,6 +193,16 @@ fun FamilyScreen(
         )
         com.moneyflow.ui.common.MfLinkBox(title = "가족 공유 시작하기", subtitle = "구성원 · 초대 · 함께 보는 범위", onClick = onOpenShare, modifier = Modifier.testTag("family_open_share"))
       }
+    }
+    com.moneyflow.ui.common.MfSegmented(
+      options = LedgerTab.entries.map { it to it.label },
+      selected = tab,
+      onSelect = { tab = it },
+      modifier = Modifier.testTag("family_tabs")
+    )
+    if (tab != LedgerTab.SHARED) {
+      DealLedgerContent(tab, onOpenTransaction, ledgerViewModel)
+      return@SettingsScaffold
     }
     MonthSwitcher(
       label = Formatters.formatMonth(month),

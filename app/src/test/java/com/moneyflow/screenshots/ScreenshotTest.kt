@@ -218,7 +218,8 @@ class ScreenshotTest {
   }
   @Test fun family() = familyShot(share = false)
   @Test fun familyShare() = familyShot(share = true)
-  private fun familyShot(share: Boolean) {
+  @Test fun familyDebts() = familyShot(share = false, tab = com.moneyflow.ui.family.LedgerTab.DEBTS)
+  private fun familyShot(share: Boolean, tab: com.moneyflow.ui.family.LedgerTab = com.moneyflow.ui.family.LedgerTab.SHARED) {
     val other = com.moneyflow.testing.inMemoryDb()
     val otherSettings = com.moneyflow.testing.testSettingsRepository()
     val repo = com.moneyflow.data.repository.FamilyRepository(db, com.moneyflow.data.repository.BackupRepository(db, settings, clock), settings, clock)
@@ -234,8 +235,24 @@ class ScreenshotTest {
     val sync = com.moneyflow.data.repository.FamilySyncRepository(
       com.moneyflow.data.repository.DriveRepository(settings, com.moneyflow.testing.PlainSecretStore, clock), backups, repo, settings, com.moneyflow.testing.PlainSecretStore, clock)
     val vm = com.moneyflow.ui.family.FamilyViewModel(androidx.test.core.app.ApplicationProvider.getApplicationContext(), repo, sync, settings, bus, clock)
+    if (tab == com.moneyflow.ui.family.LedgerTab.DEBTS) runBlocking {
+      val acc = ledger.addAccount(com.moneyflow.testing.bank("우리카드"))
+      fun t(amount: Long, kind: com.moneyflow.data.model.DealKind, people: String?, memo: String, daysAgo: Long) =
+        com.moneyflow.data.model.TransactionEntity(
+          type = com.moneyflow.data.model.TransactionType.EXPENSE, amount = amount, category = "식비", accountId = acc,
+          timestamp = clock.nowMillis() - daysAgo * 86_400_000L, memo = memo, dealKind = kind, splitPeople = people
+        )
+      ledger.addTransaction(t(52_000, com.moneyflow.data.model.DealKind.DUTCH, "지수, 민준, 서연", "한우마을 회식", 3))
+      ledger.addTransaction(t(30_000, com.moneyflow.data.model.DealKind.RECEIVABLE, "지수", "빌려준 돈", 10))
+      val dutch = ledger.transactions.first().first { it.memo == "한우마을 회식" }
+      settings.setDebtReceived(com.moneyflow.domain.DealLedgers.key(dutch, "민준"), true)
+    }
+    val ledgerVm = com.moneyflow.ui.family.DealLedgerViewModel(ledger, settings, clock)
     if (share) shot("21_family_share", false) { com.moneyflow.ui.family.FamilyShareScreen({}, {}, viewModel = vm) }
-    else shot("20_family", false) { com.moneyflow.ui.family.FamilyScreen({}, viewModel = vm) }
+    else if (tab == com.moneyflow.ui.family.LedgerTab.DEBTS) shot("24_family_debts", false) {
+      com.moneyflow.ui.family.FamilyScreen({}, initialTab = tab, viewModel = vm, ledgerViewModel = ledgerVm)
+    }
+    else shot("20_family", false) { com.moneyflow.ui.family.FamilyScreen({}, viewModel = vm, ledgerViewModel = ledgerVm) }
     other.close()
   }
 

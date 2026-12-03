@@ -178,7 +178,9 @@ class FamilyRepository @Inject constructor(
       dao.observeBetween(start, end),
       dao.observeMembers(),
       settings.settings
-    ) { mine, family, members, s ->
+    ) { allMine, family, members, s ->
+      // 3.5: 가족 생활비 합계에는 '내 돈'으로 표시한 내 기록을 넣지 않는다 (가족에게 보내는 파일에서도 빠지는 것과 같게).
+      val mine = allMine.filter { it.owner == com.moneyflow.data.model.MoneyOwner.SHARED }
       val me = FamilyPersonTotal(
         null, "나",
         mine.filter { it.type == TransactionType.INCOME }.sumOf { it.amount },

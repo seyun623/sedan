@@ -141,7 +141,7 @@ class TransactionFormViewModel @Inject constructor(
     splitPeople: List<String> = emptyList(),
     headCount: Int = 0
   ) = viewModelScope.launch {
-    val deal = if (type == TransactionType.EXPENSE) dealKind else com.moneyflow.data.model.DealKind.NORMAL
+    val deal = allowedDeal(type, dealKind)
     val error = when {
       deal == com.moneyflow.data.model.DealKind.DUTCH -> dutchError(deal, headCount, splitPeople)
       else -> null
@@ -167,7 +167,11 @@ class TransactionFormViewModel @Inject constructor(
       isExcludedFromBudget = isExcludedFromBudget,
       owner = owner,
       dealKind = deal,
-      splitPeople = if (deal == com.moneyflow.data.model.DealKind.DUTCH) joinPeople(splitPeople) else null
+      splitPeople = when (deal) {
+        com.moneyflow.data.model.DealKind.DUTCH -> joinPeople(splitPeople)
+        com.moneyflow.data.model.DealKind.RECEIVABLE -> joinPeople(splitPeople.take(1)).ifEmpty { null }
+        else -> null
+      }
     )
     if (isEditMode) {
       val original = _editing.value

@@ -131,6 +131,8 @@ data class AppSettings(
   val familyBudget: Long = 0L,
   /** 가족 정산 transfers marked "보냈어요" (FamilySettlement.doneKey). */
   val settledTransfers: Set<String> = emptySet(),
+  /** 받을 돈 장부에서 '받았어요'로 표시한 몫 (DealLedgers.key). */
+  val receivedDebts: Set<String> = emptySet(),
   /** 총급여 (세전 연봉) for the 연말정산 카드 소득공제 미리보기; 0 = not entered. */
   val annualSalary: Long = 0L,
   /** 2.18: last month's leftover (or overspending) is added to this month's budget. */
@@ -256,6 +258,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val RECEIPT_AUTO = booleanPreferencesKey("receipt_auto")
     val RECEIPT_LAST_SCAN = longPreferencesKey("receipt_last_scan")
     val SETTLED_TRANSFERS = androidx.datastore.preferences.core.stringSetPreferencesKey("settled_transfers")
+    val RECEIVED_DEBTS = androidx.datastore.preferences.core.stringSetPreferencesKey("received_debts")
     val WIDGET_SHOW_LOCKED = booleanPreferencesKey("widget_show_amounts_locked")
     val SPLIT_INSTALLMENTS = booleanPreferencesKey("split_installments")
     val INSTALL_ID = stringPreferencesKey("install_id")
@@ -369,6 +372,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       dismissedRecurringSuggestions = p[Keys.RECURRING_DISMISSED] ?: emptySet(),
       familyBudget = p[Keys.FAMILY_BUDGET] ?: 0L,
       settledTransfers = p[Keys.SETTLED_TRANSFERS].orEmpty(),
+      receivedDebts = p[Keys.RECEIVED_DEBTS].orEmpty(),
       annualSalary = p[Keys.ANNUAL_SALARY] ?: 0L,
       budgetCarryOver = p[Keys.BUDGET_CARRY_OVER] ?: false,
       driveKeyEncrypted = p[Keys.DRIVE_KEY],
@@ -708,6 +712,10 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val recent = now.sorted().takeLast(200).toSet()
     it[Keys.SETTLED_TRANSFERS] = if (done) recent + key else recent - key
   }
+  suspend fun setDebtReceived(key: String, received: Boolean) = store.edit {
+    val now = it[Keys.RECEIVED_DEBTS].orEmpty()
+    it[Keys.RECEIVED_DEBTS] = if (received) now + key else now - key
+  }
   suspend fun setStartGuideDismissed() = store.edit { it[Keys.START_GUIDE_DISMISSED] = true; it[Keys.START_GUIDE_FORCE] = false }
   suspend fun setDeviceLockFingerprint(on: Boolean) = store.edit { it[Keys.DEVICE_LOCK_FINGERPRINT] = on }
   suspend fun setHomeScoreHidden(hidden: Boolean) = store.edit { it[Keys.HOME_SCORE_HIDDEN] = hidden }
@@ -744,6 +752,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       it[Keys.SCORE_GAUGE] = p.scoreGauge.name
       it[Keys.SCORE_ACCENT] = p.scoreAccent.name
       it[Keys.SCORE_FRAME] = p.scoreFrame.name
+      it[Keys.RECEIVED_DEBTS] = now.receivedDebts + p.receivedDebts
     }
   }
   suspend fun resetStartGuide() = store.edit { it[Keys.START_GUIDE_DISMISSED] = false; it[Keys.START_GUIDE_FORCE] = true }
@@ -786,12 +795,13 @@ data class UserPrefs(
   val titlesSeen: Set<Int> = emptySet(),
   val scoreGauge: com.moneyflow.domain.GaugeStyle = com.moneyflow.domain.GaugeStyle.HALF,
   val scoreAccent: com.moneyflow.domain.ScoreAccent = com.moneyflow.domain.ScoreAccent.BLUE,
-  val scoreFrame: com.moneyflow.domain.CardFrame = com.moneyflow.domain.CardFrame.NONE
+  val scoreFrame: com.moneyflow.domain.CardFrame = com.moneyflow.domain.CardFrame.NONE,
+  val receivedDebts: Set<String> = emptySet()
 ) {
   companion object {
     fun of(s: AppSettings) = UserPrefs(
       s.householdMode, s.coupleHomeCombined, s.homeScoreHidden, s.recapDismissedMonth, s.emergencyAccountIds,
-      s.titlesUnlocked, s.titlesSeen, s.scoreGauge, s.scoreAccent, s.scoreFrame
+      s.titlesUnlocked, s.titlesSeen, s.scoreGauge, s.scoreAccent, s.scoreFrame, s.receivedDebts
     )
 
     /** 받은 칭호 합치기: 둘 중 하나라도 받았으면 받은 것, 날짜는 더 이른 날. */

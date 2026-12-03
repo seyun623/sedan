@@ -250,6 +250,7 @@ class BackupRepository @Inject constructor(
     .put("scoreGauge", p.scoreGauge.name)
     .put("scoreAccent", p.scoreAccent.name)
     .put("scoreFrame", p.scoreFrame.name)
+    .put("receivedDebts", JSONArray(p.receivedDebts.sorted()))
 
   private fun parseUserPrefs(o: JSONObject): UserPrefs {
     fun strings(key: String) = o.optJSONArray(key)?.let { a -> (0 until a.length()).map { a.get(it).toString() } }.orEmpty()
@@ -263,7 +264,8 @@ class BackupRepository @Inject constructor(
       titlesSeen = strings("titlesSeen").mapNotNull { it.toIntOrNull() }.toSet(),
       scoreGauge = enumOf(o.optString("scoreGauge", "HALF"), com.moneyflow.domain.GaugeStyle.HALF),
       scoreAccent = enumOf(o.optString("scoreAccent", "BLUE"), com.moneyflow.domain.ScoreAccent.BLUE),
-      scoreFrame = enumOf(o.optString("scoreFrame", "NONE"), com.moneyflow.domain.CardFrame.NONE)
+      scoreFrame = enumOf(o.optString("scoreFrame", "NONE"), com.moneyflow.domain.CardFrame.NONE),
+      receivedDebts = strings("receivedDebts").toSet()
     )
   }
 

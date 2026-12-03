@@ -181,7 +181,8 @@ fun MoneyFlowNavHost(
           onNavigateToAnalytics = { openTab(TopLevelTab.ANALYTICS) },
           onNavigateToBudget = { navController.navigate(Routes.BUDGET) },
           onOpenRecap = { m -> navController.navigate(Routes.recap(m)) },
-          onOpenTitles = { navController.navigate(Routes.TITLES) }
+          onOpenTitles = { navController.navigate(Routes.TITLES) },
+          onOpenReceivables = { navController.navigate(Routes.ledgers("DEBTS")) }
         )
       }
       composable(Routes.LEDGER) {
@@ -236,6 +237,7 @@ fun MoneyFlowNavHost(
           onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
           onOpenTrash = { navController.navigate(Routes.TRASH) },
           onOpenTitles = { navController.navigate(Routes.TITLES) },
+          onOpenLedgers = { navController.navigate(Routes.ledgers(it)) },
           onOpenAccounts = { openTab(TopLevelTab.HOME) },
           onOpenDrive = { navController.navigate(Routes.DRIVE) },
           onOpenCleanup = { navController.navigate(Routes.CLEANUP) },
@@ -270,12 +272,16 @@ fun MoneyFlowNavHost(
       composable(Routes.FAMILY_SHARE) {
         com.moneyflow.ui.family.FamilyShareScreen(onBack = { navController.popBackStack() }, onOpenDrive = { navController.navigate(Routes.DRIVE) })
       }
+      composable(Routes.LEDGERS, arguments = listOf(navArgument("tab") { type = NavType.StringType; defaultValue = "DEBTS" })) { entry ->
+        val tab = com.moneyflow.ui.family.LedgerTab.entries.firstOrNull { it.name == entry.arguments?.getString("tab") } ?: com.moneyflow.ui.family.LedgerTab.DEBTS
+        com.moneyflow.ui.family.DealLedgerScreen(initialTab = tab, onBack = { navController.popBackStack() }, onOpenTransaction = { openTransaction(it) })
+      }
       composable(Routes.TITLES) { com.moneyflow.ui.titles.TitlesScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.TRASH) { com.moneyflow.ui.settings.TrashScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.PRIVACY) { com.moneyflow.ui.settings.PrivacyScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.DRIVE) { com.moneyflow.ui.settings.DriveSettingsScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.FAMILY) {
-        com.moneyflow.ui.family.FamilyScreen(onBack = if (simpleMode) ({ navController.popBackStack() }) else null, onOpenDrive = { navController.navigate(Routes.DRIVE) }, onOpenShare = { navController.navigate(Routes.FAMILY_SHARE) })
+        com.moneyflow.ui.family.FamilyScreen(onBack = if (simpleMode) ({ navController.popBackStack() }) else null, onOpenDrive = { navController.navigate(Routes.DRIVE) }, onOpenShare = { navController.navigate(Routes.FAMILY_SHARE) }, onOpenTransaction = { openTransaction(it) })
       }
       composable(Routes.RULES) { com.moneyflow.ui.settings.RulesScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.SECURITY) { SecuritySettingsScreen(onBack = { navController.popBackStack() }) }

@@ -78,6 +78,9 @@ data class HomeUiState(
   val dailyAllowance: Long = 0,
   /** 오늘 챙길 것: only what is due within 7 days. */
   val upcoming: List<UpcomingItem> = emptyList(),
+  /** 3.5 받을 돈 장부에서 아직 못 받은 몫 (건수, 금액). */
+  val receivableCount: Int = 0,
+  val receivableAmount: Long = 0,
   /** Spending in the last 7 days and the 7 days before. */
   val weekExpense: Long = 0,
   val prevWeekExpense: Long = 0,
@@ -195,6 +198,7 @@ class HomeViewModel @Inject constructor(
     val past = txs.filter { !dateOf(it).isAfter(today) }
     fun spentBetween(from: java.time.LocalDate, to: java.time.LocalDate) =
       past.filter { val d = dateOf(it); !d.isBefore(from) && !d.isAfter(to) }.sumOf { it.spending }.coerceAtLeast(0)
+    val debtBook = com.moneyflow.domain.DealLedgers.debtBook(txs, s.receivedDebts)
     HomeUiState(
       isLoading = false,
       accounts = accounts,
@@ -239,6 +243,8 @@ class HomeViewModel @Inject constructor(
       lastMonthSameDayExpense = if (hasPrevRecords && couple == null) stats.budgetExpense(prevSameDay) else null,
       dailyAllowance = if (budget.total > 0 && daysLeft > 0) ((budget.total - budgetExpense).coerceAtLeast(0) / daysLeft) else 0,
       upcoming = upcomingWithin7Days(today, accounts, recurringItems),
+      receivableCount = debtBook.openCount,
+      receivableAmount = debtBook.outstanding,
       weekExpense = spentBetween(today.minusDays(6), today),
       prevWeekExpense = spentBetween(today.minusDays(13), today.minusDays(7)),
       hasTransactions = txs.isNotEmpty(),

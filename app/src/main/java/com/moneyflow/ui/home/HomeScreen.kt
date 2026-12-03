@@ -73,6 +73,7 @@ fun HomeScreen(
   onOpenStartStep: (String) -> Unit = {},
   onOpenRecap: (YearMonth) -> Unit = {},
   onOpenTitles: () -> Unit = {},
+  onOpenReceivables: () -> Unit = {},
   viewModel: HomeViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -172,8 +173,14 @@ fun HomeScreen(
           )
         }
       }
-      if (state.upcoming.isNotEmpty()) {
-        item(key = "upcoming") { UpcomingCard(state.upcoming, onOpenBudget = onNavigateToBudget) }
+      if (state.upcoming.isNotEmpty() || state.receivableCount > 0) {
+        item(key = "upcoming") {
+          UpcomingCard(
+            state.upcoming, onOpenBudget = onNavigateToBudget,
+            receivableCount = state.receivableCount, receivableAmount = state.receivableAmount,
+            onOpenReceivables = onOpenReceivables
+          )
+        }
       }
       item(key = "weekly") { WeeklyRow(state.weekExpense, state.prevWeekExpense, onOpen = onNavigateToAnalytics) }
     }

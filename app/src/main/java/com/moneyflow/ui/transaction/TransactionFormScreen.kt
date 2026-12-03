@@ -620,7 +620,8 @@ fun TransactionFormScreen(
           if (type != TransactionType.TRANSFER) {
             MoneyKindCard(
               mode = householdMode,
-              showDeal = type == TransactionType.EXPENSE,
+              showDeal = dealKindsFor(type).isNotEmpty(),
+              kinds = dealKindsFor(type),
               owner = owner,
               onOwner = { ownerName = it.name },
               dealKind = dealKind,

@@ -53,6 +53,7 @@ fun SettingsScreen(
   onOpenTrash: () -> Unit = {},
   onOpenAccounts: () -> Unit = {},
   onOpenTitles: () -> Unit = {},
+  onOpenLedgers: (String) -> Unit = {},
   viewModel: SettingsViewModel = hiltViewModel()
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -111,6 +112,23 @@ fun SettingsScreen(
     }
 
     SettingsSection("기록 도구") {
+      // 3.5: 가족·부부 모드는 가족 탭의 받을 돈·경조사 칸에서, 혼자 모드는 여기서 장부를 연다.
+      if (settings.householdModeWith(state.familyMembers > 0) == com.moneyflow.data.repository.HouseholdMode.SOLO) {
+        SettingsItem(
+          title = "받을 돈 장부",
+          subtitle = "더치페이·빌려준 돈을 사람별로 모아 '받았어요'로 표시해요",
+          icon = Icons.Filled.FamilyRestroom,
+          onClick = { onOpenLedgers("DEBTS") },
+          modifier = Modifier.testTag("settings_ledger_debts")
+        )
+        SettingsItem(
+          title = "경조사 장부",
+          subtitle = "보낸 돈·받은 돈을 해마다 모아 봐요",
+          icon = Icons.Filled.FamilyRestroom,
+          onClick = { onOpenLedgers("EVENTS") },
+          modifier = Modifier.testTag("settings_ledger_events")
+        )
+      }
       val receiptContext = androidx.compose.ui.platform.LocalContext.current
       val photoPermission = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
