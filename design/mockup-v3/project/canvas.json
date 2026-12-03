@@ -360,6 +360,13 @@
    "w": 1600,
    "h": 2784,
    "title": "로고 4안 · 캐릭터 3안 (12인 디자이너 패널, 2026-12)"
+  },
+  "BrandLab2.dc.html": {
+   "x": 1700,
+   "y": 6100,
+   "w": 1600,
+   "h": 4436,
+   "title": "로고 6안 · 캐릭터 4안 (2차, 12인 디자이너 패널)"
   }
  },
  "createdOnFiles": {
@@ -425,7 +432,8 @@
   "FamilyShare.dc.html",
   "MainNew.dc.html",
   "CaptureStart.dc.html",
-  "BrandLab.dc.html"
+  "BrandLab.dc.html",
+  "BrandLab2.dc.html"
  ],
  "pages": [
   {
