@@ -367,6 +367,13 @@
    "w": 1600,
    "h": 4436,
    "title": "로고 6안 · 캐릭터 4안 (2차, 12인 디자이너 패널)"
+  },
+  "BrandLab3.dc.html": {
+   "x": 3400,
+   "y": 6100,
+   "w": 1600,
+   "h": 5524,
+   "title": "로고 5안 · 캐릭터 3안 (3차, 레퍼런스·스킬 검토)"
   }
  },
  "createdOnFiles": {
@@ -433,7 +440,8 @@
   "MainNew.dc.html",
   "CaptureStart.dc.html",
   "BrandLab.dc.html",
-  "BrandLab2.dc.html"
+  "BrandLab2.dc.html",
+  "BrandLab3.dc.html"
  ],
  "pages": [
   {
