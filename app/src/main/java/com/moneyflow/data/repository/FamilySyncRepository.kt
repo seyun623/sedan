@@ -107,7 +107,7 @@ class FamilySyncRepository @Inject constructor(
 
   /** Downloads and opens a family file with the family password (it is a full backup of that phone). */
   suspend fun openFamilyFile(file: com.moneyflow.drive.DriveFile, password: String): BackupContent =
-    backups.readBackup(drive.download(file.id), password.toCharArray())
+    drive.download(file.id).let { bytes -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { backups.readBackup(bytes, password.toCharArray()) } }
 
   /**
    * After this phone was restored from [file]: keep using that file as this phone's family file,

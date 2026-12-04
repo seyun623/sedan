@@ -15,11 +15,22 @@ import com.moneyflow.data.model.TransactionEntity
 import com.moneyflow.data.model.TransactionSource
 import com.moneyflow.data.model.TransactionType
 import com.moneyflow.domain.AppClock
+import android.util.JsonReader
+import android.util.JsonToken
+import android.util.JsonWriter
 import com.moneyflow.domain.backup.BackupCrypto
+import com.moneyflow.domain.backup.NotABackupFileException
+import com.moneyflow.domain.backup.WrongPasswordException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.BufferedWriter
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -111,21 +122,18 @@ class BackupRepository @Inject constructor(
     appVersion: String,
     recordAsBackup: Boolean = true,
     familyScope: FamilyShareScope? = null
-  ): ByteArray {
+  ): ByteArray = coroutineScope {
+    // PBKDF2 (~0.2 s) needs only the password and a salt: derive the key while the records are read and written.
+    val salt = BackupCrypto.newSalt()
+    val key = async(Dispatchers.Default) { BackupCrypto.deriveKey(password, salt) }
     val deviceId = settings.installId()
-    val json = db.withTransaction {
-      val sharedOnly = familyScope == FamilyShareScope.SHARED_ONLY
+    val sharedOnly = familyScope == FamilyShareScope.SHARED_ONLY
+    val prefs = if (sharedOnly) null else UserPrefs.of(settings.current())
+    // Read everything in one transaction (a consistent snapshot); the JSON is written outside it.
+    val snap = db.withTransaction {
       val txs = dao.transactions().let { all -> familyScope?.let { familyShareTransactions(all, it) } ?: all }
       val accounts = dao.accounts().let { all -> if (sharedOnly) familyPlaceholderAccounts(all, txs.map { it.accountId }.toSet()) else all }
-      JSONObject()
-        .put("deviceId", deviceId)
-        .put("format", FORMAT)
-        .put("formatVersion", FORMAT_VERSION)
-        .put("dbVersion", AppDatabase.VERSION)
-        .put("appVersion", appVersion)
-        .put("createdAt", clock.nowMillis())
-        .put("accounts", JSONArray(accounts.map(::accountJson)))
-        .put("transactions", JSONArray(txs.map(::transactionJson)))
+      val rest = JSONObject()
         // '생활비만' 가족 파일에는 예산·고정 거래·카드·분류 규칙·사람 설정을 담지 않는다 (가족 화면이 쓰지 않음).
         .put("budgets", JSONArray(if (sharedOnly) emptyList() else dao.budgets().map { JSONObject().put("id", it.id).put("monthKey", it.monthKey).put("totalBudget", it.totalBudget) }))
         .put("categoryBudgets", JSONArray(if (sharedOnly) emptyList() else dao.categoryBudgets().map {
@@ -147,14 +155,45 @@ class BackupRepository @Inject constructor(
           JSONObject().put("id", it.id).put("keyword", it.keyword).put("action", it.action.name).put("category", it.category)
         }))
         // 받을 돈 표시는 사람 이름이 들어 있어 '생활비만'일 때는 아예 담지 않는다 (가족 화면: "상대 휴대폰에서 표시").
-        .apply { if (!sharedOnly) put("userPrefs", userPrefsJson(UserPrefs.of(settings.current()))) }
+        .apply { prefs?.let { put("userPrefs", userPrefsJson(it)) } }
         .apply { familyScope?.let { put("familyScope", it.name) } }
+      Triple(accounts, txs, rest)
     }
+    val (accounts, txs, rest) = snap
+    val createdAt = clock.nowMillis()
     val bytes = withContext(Dispatchers.Default) {
-      BackupCrypto.encrypt(json.toString().toByteArray(Charsets.UTF_8), password)
+      // The records are most of the file: write them in parallel chunks (bare `{…},{…}` pieces),
+      // then stream header + chunks + the small sections straight into gzip. No JSON tree for the
+      // records and no one big string. Key order matters to [readBackup]: format/formatVersion/
+      // dbVersion come before "transactions".
+      val chunkSize = maxOf(2_000, txs.size / Runtime.getRuntime().availableProcessors().coerceAtLeast(1) + 1)
+      val chunks = txs.chunked(chunkSize).map { part ->
+        async { jsonBytes { w -> w.beginArray(); part.forEach { writeTransaction(w, it) }; w.endArray() }.let { it.copyOfRange(1, it.size - 1) } }
+      }
+      val head = jsonBytes { w ->
+        w.beginObject()
+        w.name("deviceId").value(deviceId)
+        w.name("format").value(FORMAT)
+        w.name("formatVersion").value(FORMAT_VERSION.toLong())
+        w.name("dbVersion").value(AppDatabase.VERSION.toLong())
+        w.name("appVersion").value(appVersion)
+        w.name("createdAt").value(createdAt)
+        w.name("accounts").beginArray(); accounts.forEach { BackupJson.write(w, accountJson(it)) }; w.endArray()
+        w.endObject()
+      }
+      val tail = jsonBytes { w -> BackupJson.write(w, rest) }
+      val parts = chunks.map { it.await() }
+      val compressed = BackupCrypto.gzipStream { out ->
+        out.write(head, 0, head.size - 1) // without the closing '}'
+        out.write(",\"transactions\":[".toByteArray())
+        parts.forEachIndexed { i, p -> if (i > 0) out.write(','.code); out.write(p) }
+        out.write(']'.code)
+        if (tail.size > 2) { out.write(','.code); out.write(tail, 1, tail.size - 1) } else out.write('}'.code)
+      }
+      BackupCrypto.seal(compressed, salt, key.await())
     }
     if (recordAsBackup) settings.setLastBackupAt(clock.nowMillis())
-    return bytes
+    bytes
   }
 
   /**
@@ -171,15 +210,50 @@ class BackupRepository @Inject constructor(
    *   records are read, and a database version bump usually just adds a column).
    */
   fun readBackup(file: ByteArray, password: CharArray, newerDbOk: Boolean = false): BackupContent {
-    val text = BackupCrypto.decrypt(file, password).toString(Charsets.UTF_8)
-    val root = try { JSONObject(text) } catch (e: Exception) { throw BackupFormatException("백업 내용을 읽을 수 없어요.") }
+    fun headerOk(root: JSONObject) = root.optString("format") == FORMAT &&
+      !(root.optInt("formatVersion") > FORMAT_VERSION || (!newerDbOk && root.optInt("dbVersion") > AppDatabase.VERSION))
+    // Read as a stream: the records become entities one by one instead of one big string plus a
+    // JSON tree of every record. Only when the header keys came first (every file this app wrote)
+    // and passed; otherwise the records are kept as JSON and checked below exactly as before.
+    val root = JSONObject()
+    var streamed: ArrayList<TransactionEntity>? = null
+    var badRecord = false
+    try {
+      BackupCrypto.open(file, password).use { input ->
+        val r = JsonReader(BufferedReader(InputStreamReader(input, Charsets.UTF_8), 64 * 1024))
+        r.beginObject()
+        while (r.hasNext()) {
+          val name = r.nextName()
+          if (name == "transactions" && r.peek() == JsonToken.BEGIN_ARRAY && headerOk(root)) {
+            val list = ArrayList<TransactionEntity>()
+            r.beginArray()
+            while (r.hasNext()) {
+              val o = BackupJson.readObject(r)
+              if (!badRecord) runCatching { parseTransaction(o) }.onSuccess { list += it }.onFailure { badRecord = true }
+            }
+            r.endArray()
+            streamed = list
+          } else {
+            root.put(name, BackupJson.read(r))
+          }
+        }
+        r.endObject()
+      }
+    } catch (e: WrongPasswordException) {
+      throw e
+    } catch (e: NotABackupFileException) {
+      throw e
+    } catch (e: Exception) {
+      throw BackupFormatException("백업 내용을 읽을 수 없어요.")
+    }
     if (root.optString("format") != FORMAT) throw BackupFormatException("머니플로우 백업 파일이 아니에요.")
-    if (root.optInt("formatVersion") > FORMAT_VERSION || (!newerDbOk && root.optInt("dbVersion") > AppDatabase.VERSION)) {
+    if (!headerOk(root)) {
       throw BackupFormatException("더 새로운 버전의 앱에서 만든 백업이에요. 앱을 업데이트한 뒤 다시 시도해 주세요.")
     }
     try {
       val accounts = root.getJSONArray("accounts").objects().map(::parseAccount)
-      val transactions = root.getJSONArray("transactions").objects().map(::parseTransaction)
+      if (badRecord) throw BackupFormatException("백업 파일 형식이 올바르지 않아요.")
+      val transactions: List<TransactionEntity> = streamed ?: root.getJSONArray("transactions").objects().map(::parseTransaction)
       val budgets = root.getJSONArray("budgets").objects().map {
         BudgetEntity(id = it.getLong("id"), monthKey = it.getString("monthKey"), totalBudget = it.getLong("totalBudget"))
       }
@@ -337,16 +411,31 @@ class BackupRepository @Inject constructor(
     paymentDay = o.optInt("paymentDay", 0).coerceIn(0, 31)
   )
 
-  private fun transactionJson(t: TransactionEntity) = JSONObject()
-    .put("id", t.id).put("type", t.type.name).put("amount", t.amount).put("category", t.category)
-    .put("accountId", t.accountId).put("accountName", t.accountName)
-    .put("toAccountId", t.toAccountId ?: JSONObject.NULL).put("toAccountName", t.toAccountName ?: JSONObject.NULL)
-    .put("timestamp", t.timestamp).put("memo", t.memo).put("paymentMethod", t.paymentMethod)
-    .put("isExcludedFromBudget", t.isExcludedFromBudget).put("source", t.source.name)
-    .put("dedupKey", t.dedupKey ?: JSONObject.NULL).put("recurringId", t.recurringId ?: JSONObject.NULL)
-    .put("goalId", t.goalId ?: JSONObject.NULL)
-    .put("owner", t.owner.name).put("dealKind", t.dealKind.name)
-    .put("splitPeople", t.splitPeople ?: JSONObject.NULL).put("deletedAt", t.deletedAt ?: JSONObject.NULL)
+  private inline fun jsonBytes(write: (JsonWriter) -> Unit): ByteArray {
+    val out = java.io.ByteArrayOutputStream(64 * 1024)
+    val w = JsonWriter(BufferedWriter(OutputStreamWriter(out, Charsets.UTF_8), 64 * 1024))
+    write(w)
+    w.flush()
+    return out.toByteArray()
+  }
+
+  /** One record, same keys and order as the old `transactionJson` (JSONObject) wrote. */
+  private fun writeTransaction(w: JsonWriter, t: TransactionEntity) {
+    w.beginObject()
+    w.name("id").value(t.id).name("type").value(t.type.name).name("amount").value(t.amount).name("category").value(t.category)
+    w.name("accountId").value(t.accountId).name("accountName").value(t.accountName)
+    w.name("toAccountId"); t.toAccountId?.let { w.value(it) } ?: w.nullValue()
+    w.name("toAccountName").value(t.toAccountName)
+    w.name("timestamp").value(t.timestamp).name("memo").value(t.memo).name("paymentMethod").value(t.paymentMethod)
+    w.name("isExcludedFromBudget").value(t.isExcludedFromBudget).name("source").value(t.source.name)
+    w.name("dedupKey").value(t.dedupKey)
+    w.name("recurringId"); t.recurringId?.let { w.value(it) } ?: w.nullValue()
+    w.name("goalId"); t.goalId?.let { w.value(it) } ?: w.nullValue()
+    w.name("owner").value(t.owner.name).name("dealKind").value(t.dealKind.name)
+    w.name("splitPeople").value(t.splitPeople)
+    w.name("deletedAt"); t.deletedAt?.let { w.value(it) } ?: w.nullValue()
+    w.endObject()
+  }
 
   private fun parseTransaction(o: JSONObject) = TransactionEntity(
     id = o.getLong("id"), type = enumOf(o.getString("type"), TransactionType.EXPENSE),

@@ -119,7 +119,7 @@ class AutoBackupRepository @Inject constructor(
     val enc = settings.current().preRestorePasswordEncrypted ?: throw IllegalStateException("되돌릴 기록이 없어요.")
     val password = secrets.decrypt(enc) ?: throw IllegalStateException("되돌릴 기록을 열 수 없어요.")
     val bytes = withContext(Dispatchers.IO) { safetyFile().takeIf { it.exists() }?.readBytes() } ?: throw IllegalStateException("되돌릴 기록이 없어요.")
-    return backups.readBackup(bytes, password.toCharArray())
+    return withContext(Dispatchers.Default) { backups.readBackup(bytes, password.toCharArray()) }
   }
 
   suspend fun clearBeforeRestore() {
