@@ -51,6 +51,7 @@ import com.moneyflow.ui.theme.Gray600
 import com.moneyflow.ui.theme.Gray900
 import com.moneyflow.ui.theme.OnBrand
 import com.moneyflow.ui.theme.TossBlue
+import com.moneyflow.ui.theme.AccentRedText
 
 /** Shows digits with thousands separators ("1234567" -> "1,234,567") while editing raw digits. */
 object ThousandsSeparatorTransformation : VisualTransformation {
@@ -125,7 +126,7 @@ fun ConfirmDialog(
     text = { Text(message) },
     confirmButton = {
       TextButton(onClick = { onConfirm(); onDismiss() }) {
-        Text(confirmLabel, color = if (destructive) AccentRed else TossBlue, fontWeight = FontWeight.Bold)
+        Text(confirmLabel, color = if (destructive) AccentRedText else TossBlue, fontWeight = FontWeight.Bold)
       }
     },
     dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } }

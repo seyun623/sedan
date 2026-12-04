@@ -59,6 +59,9 @@ import com.moneyflow.ui.theme.Gray600
 import com.moneyflow.ui.theme.Gray900
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.util.Formatters
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentGreenText
+import com.moneyflow.ui.theme.AccentOrangeText
 
 /** 실적 progress and benefits of a card account. */
 @Composable
@@ -108,7 +111,7 @@ internal fun CardSection(
         )
         Text(
           if (status.achieved) "이번 기간 실적을 채웠어요 🎉" else "${Formatters.formatCurrency(status.shortage)} 더 쓰면 실적을 채워요",
-          color = if (status.achieved) AccentGreen else if (status.needsAttention) AccentOrange else Gray900,
+          color = if (status.achieved) AccentGreenText else if (status.needsAttention) AccentOrangeText else Gray900,
           fontWeight = FontWeight.SemiBold
         )
         Text("지난 기간 실적 ${Formatters.formatCurrency(status.previousPerformance)}", style = MaterialTheme.typography.bodySmall, color = Gray600)
@@ -147,13 +150,13 @@ internal fun CardSection(
           when {
             !b.isActive -> Text("사용 안 함", style = MaterialTheme.typography.bodySmall, color = Gray600)
             usage == null -> Text("실적 조건을 설정하면 받은 혜택을 계산해요", style = MaterialTheme.typography.bodySmall, color = Gray600)
-            !usage.eligible -> Text("지난 기간 실적 미달로 이번 기간 혜택이 없어요", style = MaterialTheme.typography.bodySmall, color = AccentRed)
+            !usage.eligible -> Text("지난 기간 실적 미달로 이번 기간 혜택이 없어요", style = MaterialTheme.typography.bodySmall, color = AccentRedText)
             else -> {
               Text(
                 "이번 기간 ${usage.matchingCount}건 · 받은 혜택 ${Formatters.formatCurrency(usage.earned)}" +
                   (usage.remainingCap?.let { " · 남은 한도 ${Formatters.formatCurrency(it)}" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (usage.capReached) AccentOrange else AccentGreen
+                color = if (usage.capReached) AccentOrangeText else AccentGreenText
               )
               if (b.monthlyCap > 0) {
                 LinearProgressIndicator(
@@ -168,7 +171,7 @@ internal fun CardSection(
         }
       }
       if (status != null && status.totalBenefit > 0) {
-        Text("이번 기간 받은 혜택 합계 ${Formatters.formatCurrency(status.totalBenefit)}", fontWeight = FontWeight.Bold, color = AccentGreen, modifier = Modifier.padding(top = 4.dp))
+        Text("이번 기간 받은 혜택 합계 ${Formatters.formatCurrency(status.totalBenefit)}", fontWeight = FontWeight.Bold, color = AccentGreenText, modifier = Modifier.padding(top = 4.dp))
       }
     }
   }
@@ -302,7 +305,7 @@ internal fun BenefitDialog(
         KrwAmountField(value = minAmount, onValueChange = { minAmount = it }, label = "최소 결제 금액 (없으면 비워 두기)")
         com.moneyflow.ui.common.MfSwitchRow(title = "사용", checked = active, onCheckedChange = { active = it })
         if (initial != null) {
-          TextButton(onClick = { confirmDelete = true }) { Text("혜택 삭제", color = AccentRed) }
+          TextButton(onClick = { confirmDelete = true }) { Text("혜택 삭제", color = AccentRedText) }
         }
       }
     },
@@ -403,7 +406,7 @@ internal fun BenefitPasteDialog(
           modifier = Modifier.fillMaxWidth().testTag("benefit_paste_input")
         )
         Text("붙여 넣은 글이 ${aiLabel}(으)로 전송돼요. 카드번호·이름 같은 개인 정보는 넣지 마세요.", style = MaterialTheme.typography.bodySmall, color = Gray600)
-        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AccentRed) }
+        error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AccentRedText) }
         retryLaterName?.let { n ->
           Button(
             onClick = { onSearchLater(n) },
@@ -448,7 +451,7 @@ internal fun BenefitDraftsDialog(
         if (sources.isNotEmpty()) {
           Text(
             (if (sources.any { it.first.startsWith("⚠") }) sources.first().first else "카드사 공식 홈페이지: " + sources.take(4).joinToString(", ") { it.first }) + " · AI가 정리한 내용이라 실제와 다를 수 있어요.",
-            style = MaterialTheme.typography.bodySmall, color = AccentOrange, modifier = Modifier.padding(top = 4.dp)
+            style = MaterialTheme.typography.bodySmall, color = AccentOrangeText, modifier = Modifier.padding(top = 4.dp)
           )
         }
         drafts.forEachIndexed { i, b ->
@@ -459,7 +462,7 @@ internal fun BenefitDraftsDialog(
               Text(benefitSummary(b), style = MaterialTheme.typography.bodySmall, color = Gray600)
               if (verified != null) Text(
                 if (i in verified) "✅ 원문에서 확인됨" else "⚠ 원문에서 확인 못 함 (직접 확인 후 고르세요)",
-                style = MaterialTheme.typography.labelSmall, color = if (i in verified) AccentGreen else AccentOrange
+                style = MaterialTheme.typography.labelSmall, color = if (i in verified) AccentGreenText else AccentOrangeText
               )
             }
           }
@@ -487,7 +490,7 @@ internal fun BenefitDraftsDialog(
         }
         Text(
           if (verified != null && verified.isEmpty()) "공식 페이지 내용을 직접 읽지 못해 하나도 확인되지 않았어요. 카드사 앱의 혜택 안내를 복사해 '혜택 안내 글 붙여 넣기'로 넣으면 원문과 맞춰 확인해요."
-          else "✅는 할인율·금액(과 가맹점)이 원문에 그대로 있는 혜택이에요. ⚠는 원문에서 찾지 못한 것이라 틀릴 수 있어요.", style = MaterialTheme.typography.bodySmall, color = AccentOrange, modifier = Modifier.padding(top = 6.dp))
+          else "✅는 할인율·금액(과 가맹점)이 원문에 그대로 있는 혜택이에요. ⚠는 원문에서 찾지 못한 것이라 틀릴 수 있어요.", style = MaterialTheme.typography.bodySmall, color = AccentOrangeText, modifier = Modifier.padding(top = 6.dp))
       }
     },
     confirmButton = {

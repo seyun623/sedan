@@ -49,6 +49,8 @@ import com.moneyflow.ui.theme.AccentRed
 import com.moneyflow.ui.theme.Gray600
 import com.moneyflow.ui.theme.OnBrand
 import com.moneyflow.ui.theme.TossBlue
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentGreenText
 
 /** AI settings: choose a provider, register its API key, pick a model. */
 @Composable
@@ -125,7 +127,7 @@ fun AiSettingsScreen(
         Text(
           if (s.hasAiKey) "API 키가 등록되어 있어요 (기기에 암호화되어 저장)" else "${provider.label}에서 발급한 API 키를 입력하세요.",
           style = MaterialTheme.typography.bodyMedium,
-          color = if (s.hasAiKey) AccentGreen else Gray600
+          color = if (s.hasAiKey) AccentGreenText else Gray600
         )
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
@@ -192,10 +194,10 @@ fun AiSettingsScreen(
               Text(p.label + if (p == AiProvider.GROQ) " (추천)" else if (p == AiProvider.OPENROUTER) " (선택)" else "", fontWeight = FontWeight.SemiBold)
               Text(
                 if (has) "✅ 키 등록됨 · ${s.aiModelFor(p)}" else "키 없음",
-                style = MaterialTheme.typography.bodySmall, color = if (has) AccentGreen else Gray600
+                style = MaterialTheme.typography.bodySmall, color = if (has) AccentGreenText else Gray600
               )
             }
-            if (has) TextButton(onClick = { viewModel.removeBackupKey(p) }) { Text("삭제", color = AccentRed) }
+            if (has) TextButton(onClick = { viewModel.removeBackupKey(p) }) { Text("삭제", color = AccentRedText) }
             else p.keyUrl?.let { url -> TextButton(onClick = { openUrl(url) }, modifier = Modifier.testTag("ai_backup_get_${p.name}")) { Text("키 받으러 가기") } }
           }
         }
@@ -277,7 +279,7 @@ fun AiSettingsScreen(
           Text(
             if (s.visionKeyEncrypted != null) "✅ 구글 Vision 키 등록됨: 휴대폰에서 못 읽은 영수증을 구글 Vision으로 읽어요 (사진이 구글로 전송돼요)"
             else "영수증은 먼저 휴대폰 안에서 읽어요. 구글 Vision 키를 넣으면 휴대폰이 못 읽은 영수증을 더 잘 읽어요 (월 1,000장 무료).",
-            style = MaterialTheme.typography.bodySmall, color = if (s.visionKeyEncrypted != null) AccentGreen else Gray600
+            style = MaterialTheme.typography.bodySmall, color = if (s.visionKeyEncrypted != null) AccentGreenText else Gray600
           )
           if (s.visionKeyEncrypted == null) {
             Text(
@@ -298,10 +300,10 @@ fun AiSettingsScreen(
               TextButton(onClick = { openUrl("https://console.cloud.google.com/apis/library/vision.googleapis.com") }, modifier = Modifier.testTag("vision_open")) { Text("구글 클라우드 열기") }
             }
           } else {
-            TextButton(onClick = viewModel::removeVisionKey) { Text("구글 Vision 키 삭제", color = AccentRed) }
+            TextButton(onClick = viewModel::removeVisionKey) { Text("구글 Vision 키 삭제", color = AccentRedText) }
           }
           if (visionCheck.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = TossBlue)
-          visionCheck.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AccentRed) }
+          visionCheck.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AccentRedText) }
         }
       }
     }

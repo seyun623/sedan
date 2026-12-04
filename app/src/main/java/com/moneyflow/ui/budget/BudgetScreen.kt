@@ -90,6 +90,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentGreenText
+import com.moneyflow.ui.theme.AccentOrangeText
 
 @Composable
 fun BudgetScreen(
@@ -424,7 +427,7 @@ private fun BudgetCard(state: BudgetUiState, onEdit: () -> Unit, onCarryOver: (B
       Spacer(Modifier.height(16.dp))
       Button(
         onClick = onEdit,
-        modifier = Modifier.fillMaxWidth().height(52.dp).testTag("open_set_budget_dialog_btn"),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("open_set_budget_dialog_btn"),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand)
       ) { Text("예산 설정하기", fontWeight = FontWeight.Bold) }
@@ -438,15 +441,22 @@ private fun BudgetCard(state: BudgetUiState, onEdit: () -> Unit, onCarryOver: (B
       ratio > 0.8f -> AccentOrange
       else -> AccentGreen
     }
+    // Text on the pale pill needs the darker text variants (the fills are ~2.5:1 on white).
+    val statusText = when {
+      over -> AccentRedText
+      ratio > 0.8f -> com.moneyflow.ui.theme.AccentOrangeText
+      else -> com.moneyflow.ui.theme.AccentGreenText
+    }
+    val large = com.moneyflow.ui.common.mfLargeFont()
     val usedPct = if (state.effectiveBudget > 0) (state.budgetExpense * 100 / state.effectiveBudget) else 100L
 
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(
-        "${state.monthLabel} 남은 예산",
+        com.moneyflow.ui.common.keepWords("${state.monthLabel} 남은 예산"),
         style = MaterialTheme.typography.titleMedium,
         color = Gray600,
         modifier = Modifier.weight(1f),
-        maxLines = 1,
+        maxLines = com.moneyflow.ui.common.mfMaxLines(),
         overflow = TextOverflow.Ellipsis
       )
       Box(
@@ -455,7 +465,7 @@ private fun BudgetCard(state: BudgetUiState, onEdit: () -> Unit, onCarryOver: (B
           .background(statusColor.copy(alpha = 0.12f))
           .padding(horizontal = 8.dp, vertical = 4.dp)
       ) {
-        Text("${usedPct}% 사용", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = statusColor)
+        Text("${usedPct}% 사용", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = statusText)
       }
     }
     Spacer(Modifier.height(6.dp))
@@ -463,7 +473,7 @@ private fun BudgetCard(state: BudgetUiState, onEdit: () -> Unit, onCarryOver: (B
       text = if (over) "${Formatters.formatCurrency(-state.remainingBudget)} 초과" else Formatters.formatCurrency(state.remainingBudget),
       style = MaterialTheme.typography.headlineLarge,
       fontWeight = FontWeight.Black,
-      color = if (over) AccentRed else Gray900,
+      color = if (over) AccentRedText else Gray900,
       maxLines = 1
     )
     Spacer(Modifier.height(14.dp))
@@ -474,28 +484,26 @@ private fun BudgetCard(state: BudgetUiState, onEdit: () -> Unit, onCarryOver: (B
       description = "예산의 ${usedPct}% 사용"
     )
     Spacer(Modifier.height(12.dp))
-    Row(Modifier.fillMaxWidth()) {
-      Text(
-        if (state.carryOver != 0L) "예산 ${Formatters.formatCurrency(state.effectiveBudget)}" else "예산 ${Formatters.formatCurrency(budget.total)}",
-        style = MaterialTheme.typography.bodySmall,
-        color = Gray600,
-        modifier = Modifier.weight(1f),
-        maxLines = 1
-      )
-      Text(
-        "지출 ${Formatters.formatCurrency(state.budgetExpense)}",
-        style = MaterialTheme.typography.bodySmall,
-        fontWeight = FontWeight.Bold,
-        color = Gray900,
-        maxLines = 1
-      )
+    // Large font: side by side the budget wraps mid-number ("1,500, / 000원"), so stack the two lines.
+    val budgetLine = if (state.carryOver != 0L) "예산 ${Formatters.formatCurrency(state.effectiveBudget)}" else "예산 ${Formatters.formatCurrency(budget.total)}"
+    val spentLine = "지출 ${Formatters.formatCurrency(state.budgetExpense)}"
+    if (large) {
+      Column(Modifier.fillMaxWidth()) {
+        Text(budgetLine, style = MaterialTheme.typography.bodySmall, color = Gray600)
+        Text(spentLine, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = Gray900)
+      }
+    } else {
+      Row(Modifier.fillMaxWidth()) {
+        Text(budgetLine, style = MaterialTheme.typography.bodySmall, color = Gray600, modifier = Modifier.weight(1f), maxLines = 1)
+        Text(spentLine, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = Gray900, maxLines = 1)
+      }
     }
     if (state.carryOver != 0L) {
       Spacer(Modifier.height(6.dp))
       Text(
         "이번 달 ${Formatters.formatCurrency(budget.total)} " +
           (if (state.carryOver > 0) "+ 지난달 남은 ${Formatters.formatCurrency(state.carryOver)}" else "− 지난달 초과 ${Formatters.formatCurrency(-state.carryOver)}"),
-        style = MaterialTheme.typography.labelSmall, color = if (state.carryOver > 0) AccentGreen else AccentRed,
+        style = MaterialTheme.typography.labelSmall, color = if (state.carryOver > 0) AccentGreenText else AccentRedText,
         modifier = Modifier.testTag("budget_carry_line")
       )
     }
@@ -514,42 +522,55 @@ private fun BudgetCard(state: BudgetUiState, onEdit: () -> Unit, onCarryOver: (B
       Text(
         "$label 예산을 이어서 사용 중",
         style = MaterialTheme.typography.labelSmall,
-        color = Gray500
+        color = Gray600
       )
     }
 
     Spacer(Modifier.height(14.dp))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-      val allowance = state.dailyAllowance
-      if (allowance != null) {
-        Row(
-          modifier = Modifier
-            .weight(1f)
-            .clip(RoundedCornerShape(14.dp))
-            .background(TossBlueContainer)
-            .padding(12.dp),
-          verticalAlignment = Alignment.CenterVertically
-        ) {
-          Icon(Icons.Default.Savings, contentDescription = null, tint = com.moneyflow.ui.theme.TossBlueText, modifier = Modifier.size(20.dp))
-          Spacer(Modifier.width(8.dp))
-          Column {
-            Text(
-              "오늘부터 하루 ${Formatters.formatCurrency(allowance)} 쓸 수 있어요",
-              style = MaterialTheme.typography.bodySmall,
-              fontWeight = FontWeight.Bold,
-              color = com.moneyflow.ui.theme.TossBlueText
-            )
-            Text("남은 ${state.daysLeft}일 기준", style = MaterialTheme.typography.labelSmall, color = Gray600)
-          }
-        }
+    // Large font: the allowance box and "예산 수정" side by side squeeze the box to one word per line.
+    val allowance = state.dailyAllowance
+    val allowanceBox: @Composable (Modifier) -> Unit = { m ->
+      Row(
+        modifier = m
+          .clip(RoundedCornerShape(14.dp))
+          .background(TossBlueContainer)
+          .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Icon(Icons.Default.Savings, contentDescription = null, tint = com.moneyflow.ui.theme.TossBlueText, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-      } else {
-        Spacer(Modifier.weight(1f))
+        Column {
+          Text(
+            "오늘부터 하루 ${Formatters.formatCurrency(allowance ?: 0)} 쓸 수 있어요",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Bold,
+            color = com.moneyflow.ui.theme.TossBlueText
+          )
+          Text("남은 ${state.daysLeft}일 기준", style = MaterialTheme.typography.labelSmall, color = Gray600)
+        }
       }
+    }
+    val editButton: @Composable () -> Unit = {
       TextButton(onClick = onEdit, modifier = Modifier.testTag("open_set_budget_dialog_btn")) {
         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = com.moneyflow.ui.theme.TossBlueText)
         Spacer(Modifier.width(4.dp))
         Text("예산 수정", color = com.moneyflow.ui.theme.TossBlueText, fontWeight = FontWeight.Bold)
+      }
+    }
+    if (large) {
+      Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        if (allowance != null) allowanceBox(Modifier.fillMaxWidth())
+        editButton()
+      }
+    } else {
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        if (allowance != null) {
+          allowanceBox(Modifier.weight(1f))
+          Spacer(Modifier.width(8.dp))
+        } else {
+          Spacer(Modifier.weight(1f))
+        }
+        editButton()
       }
     }
   }
@@ -591,14 +612,14 @@ private fun CategoryProgressCard(item: CategoryBudgetProgress) {
           style = MaterialTheme.typography.titleSmall,
           fontWeight = FontWeight.Bold,
           color = Gray900,
-          maxLines = 1,
+          maxLines = com.moneyflow.ui.common.mfMaxLines(),
           overflow = TextOverflow.Ellipsis
         )
         Text(
           if (hasLimit) "한도 ${Formatters.formatCurrency(item.budgetLimit)}" else "한도 없음",
           style = MaterialTheme.typography.labelSmall,
           color = Gray600,
-          maxLines = 1
+          maxLines = com.moneyflow.ui.common.mfMaxLines()
         )
       }
       when {
@@ -609,7 +630,7 @@ private fun CategoryProgressCard(item: CategoryBudgetProgress) {
             "${Formatters.formatCurrency(-item.remainingAmount)} 초과",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = AccentRed,
+            color = AccentRedText,
             maxLines = 1
           )
         }
@@ -617,7 +638,7 @@ private fun CategoryProgressCard(item: CategoryBudgetProgress) {
           "${Formatters.formatCurrency(item.remainingAmount)} 남음",
           style = MaterialTheme.typography.labelLarge,
           fontWeight = FontWeight.Bold,
-          color = if (item.percentage > 0.8f) AccentOrange else AccentGreen,
+          color = if (item.percentage > 0.8f) AccentOrangeText else AccentGreenText,
           maxLines = 1
         )
         else -> Text(
@@ -674,7 +695,7 @@ private fun NoSpendCard(state: BudgetUiState) {
           "${state.noSpendDays}일",
           style = MaterialTheme.typography.titleLarge,
           fontWeight = FontWeight.Black,
-          color = AccentGreen
+          color = AccentGreenText
         )
       }
     }
@@ -684,7 +705,7 @@ private fun NoSpendCard(state: BudgetUiState) {
     } else {
       ProgressBar(
         ratio = ratio,
-        color = AccentGreen,
+        color = AccentGreenText,
         height = 10,
         description = "${days}일 중 ${state.noSpendDays}일 무지출"
       )
@@ -735,7 +756,7 @@ private fun RecurringCard(
           Text(
             item.category,
             style = MaterialTheme.typography.labelSmall,
-            color = Gray500,
+            color = Gray600,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
           )
@@ -777,7 +798,7 @@ private fun RecurringCard(
       )
     }
     if (!item.isActive) {
-      Text("일시 중지됨 · 자동으로 기록되지 않아요", style = MaterialTheme.typography.labelSmall, color = Gray500)
+      Text("일시 중지됨 · 자동으로 기록되지 않아요", style = MaterialTheme.typography.labelSmall, color = Gray600)
     }
     Spacer(Modifier.height(4.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -839,7 +860,7 @@ private fun GoalCard(
         Text(
           "${formatGoalDate(goal.targetDate)}까지 · $dLabel",
           style = MaterialTheme.typography.labelSmall,
-          color = if (dDays < 0 && !achieved) AccentRed else Gray600,
+          color = if (dDays < 0 && !achieved) AccentRedText else Gray600,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
         )
@@ -864,7 +885,7 @@ private fun GoalCard(
         if (achieved) "목표 달성! 🎉" else "${(ratio * 100).toInt()}% 달성",
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
-        color = if (achieved) AccentGreen else goalColor
+        color = if (achieved) AccentGreenText else goalColor
       )
       Spacer(Modifier.weight(1f))
       Text(

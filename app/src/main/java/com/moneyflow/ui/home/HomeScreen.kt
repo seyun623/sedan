@@ -58,6 +58,7 @@ import com.moneyflow.ui.theme.Gray600
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.ui.theme.Gray900
 import com.moneyflow.util.Formatters
+import com.moneyflow.ui.theme.AccentRedText
 
 @Composable
 fun HomeScreen(
@@ -350,7 +351,7 @@ private fun AccountSectionHeader(title: String, count: Int, total: Long, isDebt:
       Formatters.formatCurrency(total),
       style = MaterialTheme.typography.titleSmall,
       fontWeight = FontWeight.SemiBold,
-      color = if (isDebt) AccentRed else TossBlue,
+      color = if (isDebt) AccentRedText else TossBlue,
       maxLines = 1
     )
   }

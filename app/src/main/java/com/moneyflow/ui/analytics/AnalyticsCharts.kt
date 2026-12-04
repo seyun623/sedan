@@ -262,7 +262,7 @@ internal fun MonthlyTrendChart(
         horizontalAlignment = Alignment.End
       ) {
         ticks.forEach {
-          Text(compactAmount(it), fontSize = 14.sp, color = Gray500, maxLines = 1)
+          Text(compactAmount(it), fontSize = 14.sp, color = Gray600, maxLines = 1)
         }
       }
       Spacer(Modifier.width(6.dp))
@@ -403,7 +403,7 @@ internal fun WeeklyProgressList(
           Text(
             text = week.dateRangeLabel,
             style = MaterialTheme.typography.labelSmall,
-            color = Gray500,
+            color = Gray600,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)

@@ -99,6 +99,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentOrangeText
 
 private const val DAY_MILLIS = 86_400_000L
 
@@ -225,7 +227,7 @@ private fun AccountDropdown(
                 Text(
                   Formatters.formatCurrency(account.balance),
                   style = MaterialTheme.typography.labelSmall,
-                  color = Gray500
+                  color = Gray600
                 )
               }
             }
@@ -323,7 +325,7 @@ internal fun SetBudgetDialog(
     if (total > 0 && limitSum > total) {
       InfoText(
         "카테고리 한도 합계(${Formatters.formatCurrency(limitSum)})가 전체 예산보다 ${Formatters.formatCurrency(limitSum - total)} 많아요.",
-        color = AccentOrange
+        color = AccentOrangeText
       )
     } else if (limitSum > 0) {
       InfoText("카테고리 한도 합계 ${Formatters.formatCurrency(limitSum)}")
@@ -478,7 +480,7 @@ internal fun RecurringDialog(
     }
 
     if (accounts.isEmpty()) {
-      InfoText("등록된 계좌가 없어요. 자산 탭에서 계좌를 먼저 추가해 주세요.", color = AccentRed)
+      InfoText("등록된 계좌가 없어요. 자산 탭에서 계좌를 먼저 추가해 주세요.", color = AccentRedText)
     } else {
       AccountDropdown(
         accounts = accounts,
@@ -722,7 +724,7 @@ internal fun GoalDepositDialog(
       }
     }
     if (sources.isEmpty()) {
-      InfoText("저축할 돈을 꺼낼 계좌가 없어요. 자산 탭에서 계좌를 먼저 추가해 주세요.", color = AccentRed)
+      InfoText("저축할 돈을 꺼낼 계좌가 없어요. 자산 탭에서 계좌를 먼저 추가해 주세요.", color = AccentRedText)
     } else {
       AccountDropdown(
         accounts = sources,

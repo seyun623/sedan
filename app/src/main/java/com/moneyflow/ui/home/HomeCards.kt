@@ -75,6 +75,9 @@ import com.moneyflow.ui.theme.TossBlueContainer
 import com.moneyflow.util.Formatters
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentGreenText
+import com.moneyflow.ui.theme.AccentOrangeText
 
 private val CardShape = RoundedCornerShape(24.dp)
 
@@ -133,7 +136,7 @@ internal fun TotalAssetsCard(state: HomeUiState, onTransfer: () -> Unit) {
         Formatters.formatCurrency(state.netWorth),
         fontSize = 30.sp,
         fontWeight = FontWeight.Black,
-        color = if (state.netWorth < 0) AccentRed else Gray900,
+        color = if (state.netWorth < 0) AccentRedText else Gray900,
         maxLines = 1,
         modifier = Modifier.testTag("net_worth_amount_text")
       )
@@ -151,7 +154,7 @@ internal fun TotalAssetsCard(state: HomeUiState, onTransfer: () -> Unit) {
           Text(
             "  ·  부채 ${Formatters.formatCurrency(state.totalDebts)}",
             style = MaterialTheme.typography.bodySmall,
-            color = AccentRed,
+            color = AccentRedText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
           )
@@ -193,7 +196,7 @@ internal fun TotalAssetsCard(state: HomeUiState, onTransfer: () -> Unit) {
             (if (cashFlow >= 0) "+" else "-") + Formatters.formatCurrency(abs(cashFlow)),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = if (cashFlow >= 0) AccentGreen else AccentRed,
+            color = if (cashFlow >= 0) AccentGreenText else AccentRedText,
             maxLines = 1
           )
         }
@@ -212,7 +215,7 @@ internal fun TotalAssetsCard(state: HomeUiState, onTransfer: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Button(
           onClick = onTransfer,
-          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("home_transfer_button"),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("home_transfer_button"),
           shape = RoundedCornerShape(14.dp),
           colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand)
         ) {
@@ -274,7 +277,7 @@ internal fun AccountCard(account: AccountEntity, onClick: () -> Unit) {
         Formatters.formatCurrency(account.balance),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = if (account.isDebt || account.balance < 0) AccentRed else Gray900,
+        color = if (account.isDebt || account.balance < 0) AccentRedText else Gray900,
         maxLines = 1
       )
     }
@@ -313,7 +316,7 @@ internal fun CardGoalsCard(
             Text(names[st.accountId] ?: "카드", fontWeight = FontWeight.SemiBold, color = Gray900, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
               if (st.achieved) "달성" else "${Formatters.formatCurrency(st.shortage)} 남음",
-              color = if (st.achieved) AccentGreen else if (st.needsAttention) AccentOrange else Gray600,
+              color = if (st.achieved) AccentGreenText else if (st.needsAttention) AccentOrangeText else Gray600,
               fontWeight = FontWeight.SemiBold,
               style = MaterialTheme.typography.bodyMedium
             )

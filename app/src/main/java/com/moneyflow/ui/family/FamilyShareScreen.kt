@@ -43,6 +43,7 @@ import com.moneyflow.ui.theme.AccentRed
 import com.moneyflow.ui.theme.Gray600
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.util.Formatters
+import com.moneyflow.ui.theme.AccentRedText
 
 /**
  * 가족 공유: 누구와 쓰는지(혼자·가족·부부), 구성원, 초대, 함께 보는 범위, 나가기.
@@ -244,10 +245,10 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
       confirmButton = {
         Column {
           if (syncOn) TextButton(onClick = { leaveOpen = false; viewModel.leave(deleteMyFile = true) }, modifier = Modifier.testTag("family_leave_delete")) {
-            Text("나가고 내 파일도 지우기", color = AccentRed, fontWeight = FontWeight.Bold)
+            Text("나가고 내 파일도 지우기", color = AccentRedText, fontWeight = FontWeight.Bold)
           }
           TextButton(onClick = { leaveOpen = false; viewModel.leave(deleteMyFile = false) }, modifier = Modifier.testTag("family_leave_confirm")) {
-            Text("나가기", color = AccentRed, fontWeight = FontWeight.Bold)
+            Text("나가기", color = AccentRedText, fontWeight = FontWeight.Bold)
           }
         }
       },
@@ -328,8 +329,8 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
       },
       dismissButton = {
         Row {
-          if (syncOn) TextButton(onClick = { managing = null; removing = m }, modifier = Modifier.testTag("family_remove_member")) { Text("내보내기", color = AccentRed) }
-          TextButton(onClick = { managing = null; deleting = m }) { Text("기록 지우기", color = AccentRed) }
+          if (syncOn) TextButton(onClick = { managing = null; removing = m }, modifier = Modifier.testTag("family_remove_member")) { Text("내보내기", color = AccentRedText) }
+          TextButton(onClick = { managing = null; deleting = m }) { Text("기록 지우기", color = AccentRedText) }
         }
       }
     )

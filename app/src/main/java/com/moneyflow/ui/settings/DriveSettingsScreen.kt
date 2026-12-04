@@ -67,6 +67,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentGreenText
 
 @HiltViewModel
 class DriveSettingsViewModel @Inject constructor(
@@ -305,7 +307,7 @@ fun DriveSettingsScreen(onBack: () -> Unit, viewModel: DriveSettingsViewModel = 
           modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
         settings.familySyncError?.let {
-          Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRed, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+          Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRedText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
         var showFamilyPassword by rememberSaveable { mutableStateOf(false) }
         SettingsItem(
@@ -372,7 +374,7 @@ fun DriveSettingsScreen(onBack: () -> Unit, viewModel: DriveSettingsViewModel = 
         Column(Modifier.padding(16.dp).testTag("drive_check_results")) {
           checks.forEach { c ->
             Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(vertical = 4.dp)) {
-              Text(if (c.ok) "✓" else "✗", color = if (c.ok) AccentGreen else AccentRed, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
+              Text(if (c.ok) "✓" else "✗", color = if (c.ok) AccentGreenText else AccentRedText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
               Column {
                 Text(c.title, fontWeight = FontWeight.SemiBold, color = Gray900)
                 Text(c.detail, style = MaterialTheme.typography.bodySmall, color = Gray600)
@@ -380,7 +382,7 @@ fun DriveSettingsScreen(onBack: () -> Unit, viewModel: DriveSettingsViewModel = 
             }
           }
           if (checks.size == 4 && checks.all { it.ok }) {
-            Text("연결 성공! 위쪽 ③, ④를 해 주세요.", color = AccentGreen, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+            Text("연결 성공! 위쪽 ③, ④를 해 주세요.", color = AccentGreenText, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
           }
         }
       }

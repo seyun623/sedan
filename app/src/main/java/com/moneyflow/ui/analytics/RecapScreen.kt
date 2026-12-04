@@ -74,6 +74,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.compose.ui.semantics.contentDescription
 
 const val ARG_RECAP_MONTH = "month"
 
@@ -187,10 +188,8 @@ internal fun RecapContent(
       }
       d.spentChangeVsPrev?.let { diff ->
         val prevLabel = "${d.month.minusMonths(1).monthValue}월"
-        Text(
-          if (diff > 0) "${prevLabel}보다 ▲ ${formatManWon(diff)}" else if (diff < 0) "${prevLabel}보다 ▼ ${formatManWon(-diff)}" else "${prevLabel}와 같아요",
-          fontSize = 14.sp, color = Gray700
-        )
+        val diffText = if (diff > 0) "${prevLabel}보다 ▲ ${formatManWon(diff)}" else if (diff < 0) "${prevLabel}보다 ▼ ${formatManWon(-diff)}" else "${prevLabel}와 같아요"
+        Text(diffText, fontSize = 14.sp, color = Gray700, modifier = Modifier.semantics { contentDescription = com.moneyflow.ui.common.spokenText(diffText) })
       }
     }
 
@@ -200,21 +199,21 @@ internal fun RecapContent(
         MfCardTitle("남은 ${formatManWon(d.leftover)}, 어떻게 할까요?")
         if (state.carryOverOn) {
           Text("예산 이월이 켜져 있어서 이번 달 예산에 이미 더해졌어요.", fontSize = 14.sp, color = Gray700, modifier = Modifier.padding(top = 4.dp))
-          OutlinedButton(onClick = onOpenBudget, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(48.dp)) { Text("이번 달 예산 보기") }
+          OutlinedButton(onClick = onOpenBudget, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp)) { Text("이번 달 예산 보기") }
         } else {
           Text("다음 달 예산에 더하면 매달 남은 돈이 넘어가요. 예산 화면에서 언제든 끌 수 있어요.", fontSize = 14.sp, color = Gray700, modifier = Modifier.padding(top = 4.dp))
           Button(
             onClick = { onCarryOver(); choiceDone = true },
             colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(56.dp).testTag("recap_carry")
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp).testTag("recap_carry")
           ) { Text("다음 달 예산에 더하기", fontWeight = FontWeight.Bold) }
         }
         if (state.emergencyAccounts.isNotEmpty() && state.fromAccounts.isNotEmpty()) {
-          OutlinedButton(onClick = { showEmergency = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp).testTag("recap_emergency")) {
+          OutlinedButton(onClick = { showEmergency = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).testTag("recap_emergency")) {
             Text("비상금 통장으로 옮겼다고 기록")
           }
         }
-        TextButton(onClick = { choiceDone = true }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("그대로 두기", color = Gray700) }
+        TextButton(onClick = { choiceDone = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("그대로 두기", color = Gray700) }
       }
     }
 
@@ -226,9 +225,10 @@ internal fun RecapContent(
           Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(Color(FinanceCategories.getColorForCategory(c.category))))
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-              Text(c.category, fontSize = 16.sp, color = Gray900, maxLines = 1, overflow = TextOverflow.Ellipsis)
+              Text(c.category, fontSize = 16.sp, color = Gray900, maxLines = com.moneyflow.ui.common.mfMaxLines(), overflow = TextOverflow.Ellipsis)
               c.changeVsPrev?.takeIf { it != 0L }?.let { ch ->
-                Text(if (ch > 0) "지난달보다 ▲ ${formatManWon(ch)}" else "지난달보다 ▼ ${formatManWon(-ch)}", fontSize = 14.sp, color = Gray700)
+                val chText = if (ch > 0) "지난달보다 ▲ ${formatManWon(ch)}" else "지난달보다 ▼ ${formatManWon(-ch)}"
+                Text(chText, fontSize = 14.sp, color = Gray700, modifier = Modifier.semantics { contentDescription = com.moneyflow.ui.common.spokenText(chText) })
               }
             }
             Text(Formatters.formatCurrency(c.amount), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gray900)
@@ -266,7 +266,10 @@ internal fun headline(d: MonthlyRecapData, label: String): String = when {
 private fun Fact(label: String, value: String) {
   Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
     Text(label, fontSize = 16.sp, color = Gray700)
-    Text(value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
+    Text(
+      value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Gray900, maxLines = com.moneyflow.ui.common.mfMaxLines(),
+      overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f, fill = false).padding(start = 16.dp)
+    )
   }
 }
 

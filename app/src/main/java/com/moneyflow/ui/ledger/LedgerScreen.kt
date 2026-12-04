@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +84,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import com.moneyflow.data.model.spending
+import com.moneyflow.ui.theme.AccentRedText
 
 @Composable
 fun LedgerScreen(
@@ -274,9 +276,18 @@ private fun LedgerHeader(
           .testTag("ledger_summary")
       ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-          SummaryCell("수입", formatManWon(state.monthlyIncome), Modifier.weight(1f))
-          SummaryCell("지출", formatManWon(state.monthlyExpense), Modifier.weight(1f))
-          SummaryCell("남은 돈", formatManWon(left), Modifier.weight(1f), emphasize = left >= 0)
+          if (com.moneyflow.ui.common.mfLargeFont()) {
+            // Large font: three columns would cut the amounts ("15…"), so stack them.
+            Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              DetailLine("수입", formatManWon(state.monthlyIncome), Gray900)
+              DetailLine("지출", formatManWon(state.monthlyExpense), Gray900)
+              DetailLine("남은 돈", formatManWon(left), if (left >= 0) com.moneyflow.ui.theme.TossBlueText else Gray900)
+            }
+          } else {
+            SummaryCell("수입", formatManWon(state.monthlyIncome), Modifier.weight(1f))
+            SummaryCell("지출", formatManWon(state.monthlyExpense), Modifier.weight(1f))
+            SummaryCell("남은 돈", formatManWon(left), Modifier.weight(1f), emphasize = left >= 0)
+          }
           Icon(
             if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
             contentDescription = null,
@@ -323,7 +334,8 @@ private fun SummaryCell(label: String, value: String, modifier: Modifier = Modif
 private fun DetailLine(label: String, value: String, color: androidx.compose.ui.graphics.Color) {
   Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     Text(label, fontSize = 14.sp, lineHeight = 20.sp, color = Gray700, modifier = Modifier.weight(1f))
-    Text(value, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+    Text(value, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1,
+      modifier = Modifier.semantics { contentDescription = com.moneyflow.ui.common.spokenText(value) })
   }
 }
 
@@ -353,7 +365,7 @@ private fun DayHeader(date: LocalDate, today: LocalDate, dayTxs: List<Transactio
       lineHeight = 20.sp,
       fontWeight = FontWeight.SemiBold,
       color = Gray700,
-      maxLines = 1,
+      maxLines = com.moneyflow.ui.common.mfMaxLines(),
       overflow = TextOverflow.Ellipsis,
       modifier = Modifier.weight(1f)
     )
@@ -362,7 +374,10 @@ private fun DayHeader(date: LocalDate, today: LocalDate, dayTxs: List<Transactio
     }
     if (dayIncome > 0 && dayExpense > 0) Spacer(Modifier.width(8.dp))
     if (dayExpense > 0) {
-      Text("−${Formatters.formatCurrency(dayExpense)}", fontSize = 14.sp, color = Gray700, fontWeight = FontWeight.SemiBold, maxLines = 1)
+      Text(
+        "−${Formatters.formatCurrency(dayExpense)}", fontSize = 14.sp, color = Gray700, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.semantics { contentDescription = "지출 ${Formatters.formatCurrency(dayExpense)}" }
+      )
     }
   }
 }
@@ -429,7 +444,7 @@ internal fun SwipeToDeleteRow(
             }
           },
           modifier = Modifier.testTag("swipe_delete_confirm")
-        ) { Text("지우기", color = AccentRed, fontWeight = FontWeight.Bold) }
+        ) { Text("지우기", color = AccentRedText, fontWeight = FontWeight.Bold) }
       },
       dismissButton = { androidx.compose.material3.TextButton(onClick = keep) { Text("취소") } }
     )

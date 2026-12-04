@@ -135,8 +135,9 @@ fun YearlyReportScreen(onBack: () -> Unit, viewModel: YearlyReportViewModel = hi
         Text("한 달 평균 지출 ${Formatters.formatCurrency(report.monthlyAverage)}", style = MaterialTheme.typography.bodySmall, color = Gray600)
         report.previousExpense?.let { prev ->
           val diff = report.expense - prev
-          Text(if (diff >= 0) "${report.year - 1}년보다 ▲ ${Formatters.formatCurrency(diff)}" else "${report.year - 1}년보다 ▼ ${Formatters.formatCurrency(-diff)}",
-            style = MaterialTheme.typography.bodySmall, color = Gray600)
+          val diffText = if (diff >= 0) "${report.year - 1}년보다 ▲ ${Formatters.formatCurrency(diff)}" else "${report.year - 1}년보다 ▼ ${Formatters.formatCurrency(-diff)}"
+          Text(diffText, style = MaterialTheme.typography.bodySmall, color = Gray600,
+            modifier = Modifier.semantics { contentDescription = com.moneyflow.ui.common.spokenText(diffText) })
         }
       }
     }

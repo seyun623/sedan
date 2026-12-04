@@ -43,6 +43,7 @@ import com.moneyflow.util.Formatters
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import com.moneyflow.ui.theme.AccentRedText
 
 private val WEEKDAYS = listOf("일", "월", "화", "수", "목", "금", "토")
 
@@ -93,7 +94,7 @@ internal fun LedgerCalendar(
             textAlign = TextAlign.Center,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            color = when (i) { 0 -> AccentRed; 6 -> TossBlue; else -> textSecondary }
+            color = when (i) { 0 -> AccentRedText; 6 -> TossBlue; else -> textSecondary }
           )
         }
       }

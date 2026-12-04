@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.moneyflow.ui.theme.AccentRedText
 
 data class CleanupUi(val duplicates: List<DuplicateGroup> = emptyList(), val others: List<OtherGroup> = emptyList(), val loaded: Boolean = false)
 
@@ -113,7 +114,7 @@ fun CleanupScreen(onBack: () -> Unit, viewModel: CleanupViewModel = hiltViewMode
               style = MaterialTheme.typography.bodySmall, color = Gray600)
           }
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { deleting = g }) { Text("하나만 남기기", color = AccentRed) }
+            TextButton(onClick = { deleting = g }) { Text("하나만 남기기", color = AccentRedText) }
             TextButton(onClick = { viewModel.notDuplicate(g) }) { Text("중복 아님") }
           }
         }

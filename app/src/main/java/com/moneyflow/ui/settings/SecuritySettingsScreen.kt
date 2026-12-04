@@ -61,6 +61,7 @@ import com.moneyflow.ui.theme.OnBrand
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.util.BiometricAuthHelper
 import com.moneyflow.util.BiometricStatus
+import com.moneyflow.ui.theme.AccentRedText
 
 private enum class PinFlow { SETUP, CHANGE, DISABLE, VERIFY }
 
@@ -216,7 +217,7 @@ fun SecuritySettingsScreen(
     if (settings.isLockEnabled) {
       Button(
         onClick = viewModel::lockNow,
-        modifier = Modifier.fillMaxWidth().height(52.dp).testTag("lock_now_button"),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("lock_now_button"),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand)
       ) {
@@ -371,7 +372,7 @@ private fun PinFlowDialog(
           error?.let {
             Text(
               it,
-              color = AccentRed,
+              color = AccentRedText,
               style = MaterialTheme.typography.bodySmall,
               textAlign = TextAlign.Center,
               modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }

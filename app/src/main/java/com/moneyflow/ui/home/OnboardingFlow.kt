@@ -114,7 +114,7 @@ fun OnboardingFlow(
         }
         OutlinedButton(
           onClick = { budget = null; step = onboardingNextStep(1, mode ?: HouseholdMode.SOLO) },
-          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding_budget_later"),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("onboarding_budget_later"),
           shape = RoundedCornerShape(14.dp)
         ) { Text("나중에 정할게요", color = Gray900, fontWeight = FontWeight.SemiBold) }
       }
@@ -126,7 +126,7 @@ fun OnboardingFlow(
         }
         OutlinedButton(
           onClick = { step = 3 },
-          modifier = Modifier.fillMaxWidth().height(48.dp).testTag("onboarding_invite_later"),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("onboarding_invite_later"),
           shape = RoundedCornerShape(14.dp)
         ) { Text("나중에 할게요", color = Gray900, fontWeight = FontWeight.SemiBold) }
       }
@@ -181,7 +181,7 @@ private fun PrimaryButton(label: String, enabled: Boolean, tag: String, onClick:
   Button(
     onClick = onClick,
     enabled = enabled,
-    modifier = Modifier.fillMaxWidth().height(56.dp).testTag(tag),
+    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag),
     shape = RoundedCornerShape(16.dp),
     colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand)
   ) { Text(label, fontWeight = FontWeight.Bold, fontSize = 16.sp) }

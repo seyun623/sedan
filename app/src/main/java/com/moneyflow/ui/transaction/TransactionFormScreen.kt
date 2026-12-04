@@ -94,6 +94,8 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import kotlinx.coroutines.launch
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentPurpleText
 
 private const val AI_TYPING_DEBOUNCE_MS = 800L
 
@@ -454,7 +456,7 @@ fun TransactionFormScreen(
                 Text(
                   if (showAi) "예: 스타벅스, 카카오택시 (입력하면 AI가 카테고리를 추천해요)"
                   else "예: 스타벅스, 점심 식사",
-                  color = Gray400,
+                  color = Gray600,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis
                 )
@@ -578,7 +580,7 @@ fun TransactionFormScreen(
                 Text(
                   "이체하려면 계좌가 2개 이상 필요해요.",
                   style = MaterialTheme.typography.bodySmall,
-                  color = AccentRed
+                  color = AccentRedText
                 )
               } else {
                 AccountDropdown(
@@ -698,7 +700,7 @@ fun TransactionFormScreen(
         onDismissRequest = { showDeleteConfirm = false },
         title = { Text("할부 내역을 삭제할까요?", fontWeight = FontWeight.Bold) },
         text = { Text("이 결제는 ${installmentParts}개월 할부로 나눠 기록돼 있어요. 이 달 것만 지우거나 모두 지울 수 있어요.") },
-        confirmButton = { TextButton(onClick = { showDeleteConfirm = false; viewModel.deleteInstallmentGroup() }) { Text("${installmentParts}건 모두 삭제", color = AccentRed, fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton(onClick = { showDeleteConfirm = false; viewModel.deleteInstallmentGroup() }) { Text("${installmentParts}건 모두 삭제", color = AccentRedText, fontWeight = FontWeight.Bold) } },
         dismissButton = {
           Row {
             TextButton(onClick = { showDeleteConfirm = false }) { Text("취소") }
@@ -858,12 +860,12 @@ private fun AiSuggestionPanel(
       Modifier.fillMaxWidth().background(purpleLight, RoundedCornerShape(12.dp)).padding(12.dp).testTag("ai_suggestion_loading_box"),
       verticalAlignment = Alignment.CenterVertically
     ) {
-      CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = AccentPurple)
+      CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = AccentPurpleText)
       Spacer(Modifier.width(10.dp))
       Text(
         "'${state.keyword}'에 맞는 카테고리를 찾고 있어요…",
         style = MaterialTheme.typography.labelMedium,
-        color = AccentPurple,
+        color = AccentPurpleText,
         fontWeight = FontWeight.SemiBold,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis
@@ -887,10 +889,10 @@ private fun AiSuggestionPanel(
             "AI 추천 결과",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            color = AccentPurple,
+            color = AccentPurpleText,
             modifier = Modifier.weight(1f)
           )
-          Text("정확도 ${rec.confidence}%", style = MaterialTheme.typography.labelSmall, color = AccentPurple, fontWeight = FontWeight.Bold)
+          Text("정확도 ${rec.confidence}%", style = MaterialTheme.typography.labelSmall, color = AccentPurpleText, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(4.dp))
         Row(
@@ -947,12 +949,12 @@ private fun AiSuggestionPanel(
       Text(
         state.message,
         style = MaterialTheme.typography.labelSmall,
-        color = AccentRed,
+        color = AccentRedText,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f).padding(vertical = 8.dp)
       )
-      TextButton(onClick = onRetry) { Text("재시도", color = AccentRed, fontWeight = FontWeight.Bold) }
+      TextButton(onClick = onRetry) { Text("재시도", color = AccentRedText, fontWeight = FontWeight.Bold) }
     }
   }
 }

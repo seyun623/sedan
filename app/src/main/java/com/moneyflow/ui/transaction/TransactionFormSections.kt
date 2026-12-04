@@ -171,7 +171,7 @@ internal fun AmountInput(
         cursorBrush = androidx.compose.ui.graphics.SolidColor(TossBlue),
         decorationBox = { inner ->
           Box {
-            if (value.isEmpty()) Text("0", fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = Gray400)
+            if (value.isEmpty()) Text("0", fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = Gray600)
             inner()
           }
         },
@@ -291,7 +291,7 @@ internal fun PaymentSheet(
         onClick = onDismiss,
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
-        modifier = Modifier.fillMaxWidth().height(56.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
       ) { Text("확인", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
     }
   }
@@ -388,17 +388,27 @@ internal fun QuickTemplatesCard(
 /** "+1천 / +5천 / +1만 / +5만 / +10만" quick increments. */
 @Composable
 internal fun AmountIncrementRow(onAdd: (Long) -> Unit) {
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-    listOf(1_000L to "+1천", 5_000L to "+5천", 10_000L to "+1만", 50_000L to "+5만", 100_000L to "+10만").forEach { (inc, label) ->
-      Surface(
-        onClick = { onAdd(inc) },
-        shape = RoundedCornerShape(10.dp),
-        color = Gray100,
-        modifier = Modifier.weight(1f).testTag("amount_add_$inc")
-      ) {
-        Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-          Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Gray900, maxLines = 1)
+  val all = listOf(1_000L to "+1천", 5_000L to "+5천", 10_000L to "+1만", 50_000L to "+5만", 100_000L to "+10만")
+  // Large font: five buttons in one row cut their labels, so use rows of three.
+  val rows = if (com.moneyflow.ui.common.mfLargeFont()) all.chunked(3) else listOf(all)
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    rows.forEach { row ->
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        row.forEach { (inc, label) ->
+          Surface(
+            onClick = { onAdd(inc) },
+            shape = RoundedCornerShape(10.dp),
+            color = Gray100,
+            modifier = Modifier.weight(1f).testTag("amount_add_$inc")
+              .semantics { contentDescription = "${Formatters.formatCurrency(inc)} 더하기" }
+          ) {
+            Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+              Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Gray900, maxLines = 1)
+            }
+          }
         }
+        // Keep the last short row's buttons the same width as the others.
+        repeat(rows.first().size - row.size) { Spacer(Modifier.weight(1f)) }
       }
     }
   }
@@ -420,15 +430,20 @@ internal fun DateTimeCard(
     val today = dayOffsetSelected(0)
     val yesterday = dayOffsetSelected(1)
     val other = !today && !yesterday
-    Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-      DateChip(if (today) "오늘 $time" else "오늘", today, Modifier.weight(1.2f).testTag("date_chip_0")) { onQuickDay(0) }
-      DateChip(if (yesterday) "어제 $time" else "어제", yesterday, Modifier.weight(1f).testTag("date_chip_1")) { onQuickDay(1) }
-      DateChip(
-        if (other) Formatters.formatDayHeader(timestamp) else "날짜 고르기",
-        other,
-        Modifier.weight(1.3f).testTag("open_date_picker_button"),
-        onPickDate
-      )
+    val dateLabel = if (other) Formatters.formatDayHeader(timestamp) else "날짜 고르기"
+    if (com.moneyflow.ui.common.mfLargeFont()) {
+      // Large font: three chips side by side cut "날짜 고르기", so stack them.
+      Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        DateChip(if (today) "오늘 $time" else "오늘", today, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date_chip_0")) { onQuickDay(0) }
+        DateChip(if (yesterday) "어제 $time" else "어제", yesterday, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("date_chip_1")) { onQuickDay(1) }
+        DateChip(dateLabel, other, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("open_date_picker_button"), onPickDate)
+      }
+    } else {
+      Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        DateChip(if (today) "오늘 $time" else "오늘", today, Modifier.weight(1.2f).testTag("date_chip_0").fillMaxHeight()) { onQuickDay(0) }
+        DateChip(if (yesterday) "어제 $time" else "어제", yesterday, Modifier.weight(1f).testTag("date_chip_1").fillMaxHeight()) { onQuickDay(1) }
+        DateChip(dateLabel, other, Modifier.weight(1.3f).testTag("open_date_picker_button").fillMaxHeight(), onPickDate)
+      }
     }
     androidx.compose.material3.TextButton(
       onClick = onPickTime,
@@ -448,15 +463,15 @@ private fun DateChip(label: String, on: Boolean, modifier: Modifier, onClick: ()
     shape = RoundedCornerShape(12.dp),
     color = if (on) CardSurface else Gray100,
     border = if (on) BorderStroke(1.5.dp, Gray500) else null,
-    modifier = modifier.fillMaxHeight().semantics { selected = on }
+    modifier = modifier.semantics { selected = on }
   ) {
-    Box(contentAlignment = Alignment.Center) {
+    Box(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
       Text(
         label,
         fontSize = 16.sp,
         color = Gray900,
         fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-        maxLines = 1,
+        maxLines = com.moneyflow.ui.common.mfMaxLines(),
         overflow = TextOverflow.Ellipsis
       )
     }
@@ -602,7 +617,7 @@ internal fun AccountDropdown(
               Text(
                 "${acc.bankName} · ${Formatters.formatCurrency(acc.balance)}",
                 style = MaterialTheme.typography.labelSmall,
-                color = Gray500,
+                color = Gray600,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
               )

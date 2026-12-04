@@ -45,6 +45,7 @@ import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.util.Formatters
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.moneyflow.ui.theme.AccentRedText
 
 private enum class PasswordPurpose { SAVE, SHARE, OPEN, AUTO, AUTO_DRIVE }
 
@@ -178,7 +179,7 @@ fun BackupScreen(
       if (auto.enabled && auto.sameAsFamilyPassword) {
         Text(
           "⚠ 자동 백업 비밀번호가 가족 비밀번호와 같아요. 가족도 백업 파일을 열 수 있어요. 자동 백업을 껐다가 다른 비밀번호로 다시 켜 주세요.",
-          style = MaterialTheme.typography.bodySmall, color = AccentRed,
+          style = MaterialTheme.typography.bodySmall, color = AccentRedText,
           modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("backup_same_as_family")
         )
       }
@@ -203,7 +204,7 @@ fun BackupScreen(
           modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         )
         auto.error?.let {
-          Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRed, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+          Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRedText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         }
         listOf(1 to "매일", 7 to "매주").forEach { (days, label) ->
           SettingsRadioItem(title = "$label 백업", selected = auto.intervalDays == days, onSelect = { viewModel.setAutoBackupInterval(days) })
@@ -392,7 +393,7 @@ private fun BackupPasswordDialog(
     text = {
       Column {
         if (confirm) {
-          Text("복원할 때 이 비밀번호가 필요해요. 직접 저장하는 백업 파일의 비밀번호는 잊으면 찾을 수 없어요. (자동 백업 비밀번호는 구글 비밀번호 관리자에 저장할 수 있어요)", style = MaterialTheme.typography.bodySmall, color = AccentRed)
+          Text("복원할 때 이 비밀번호가 필요해요. 직접 저장하는 백업 파일의 비밀번호는 잊으면 찾을 수 없어요. (자동 백업 비밀번호는 구글 비밀번호 관리자에 저장할 수 있어요)", style = MaterialTheme.typography.bodySmall, color = AccentRedText)
           note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Gray600, modifier = Modifier.padding(top = 4.dp)) }
           Spacer(Modifier.height(8.dp))
         }
@@ -407,7 +408,7 @@ private fun BackupPasswordDialog(
         )
         if (sameAsFamily) Text(
           BACKUP_SAME_AS_FAMILY,
-          style = MaterialTheme.typography.bodySmall, color = AccentRed,
+          style = MaterialTheme.typography.bodySmall, color = AccentRedText,
           modifier = Modifier.padding(top = 4.dp).testTag("backup_same_as_family_hint")
         )
         if (!confirm) GooglePasswordFetchButton(onPassword = { pw = it })

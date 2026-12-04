@@ -76,6 +76,7 @@ import com.moneyflow.ui.theme.TossBlueContainer
 import com.moneyflow.ui.theme.TossBlueText
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.moneyflow.ui.theme.Gray600
 
 /* 3.4 홈 윗부분 (시안 Main · ScoreSheet · MainNew). */
 
@@ -135,7 +136,8 @@ internal fun HomeSummaryCard(state: HomeUiState, onOpenBudget: () -> Unit, onOpe
             if (state.remainingBudget >= 0) { append("남은 예산 "); withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Gray900)) { append(formatManWon(state.remainingBudget)) } }
             else { append("예산 "); withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = AccentRedText)) { append("${formatManWon(-state.remainingBudget)} 넘음") } }
           },
-          fontSize = Body, color = Gray700
+          fontSize = Body, color = Gray700, textAlign = androidx.compose.ui.text.style.TextAlign.End,
+          modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)
         )
         MfChevron()
       }
@@ -206,7 +208,7 @@ internal fun HomeScoreCard(
             )
           )
         )
-        score.basisLabel?.let { Text(it, fontSize = Secondary, lineHeight = 20.sp, color = Gray500) }
+        score.basisLabel?.let { Text(it, fontSize = Secondary, lineHeight = 20.sp, color = Gray600) }
       }
       MfChevron()
     }
@@ -438,7 +440,7 @@ internal fun NewTitleCard(names: List<String>, onOpen: () -> Unit, onClose: () -
         )
         Text(
           names.take(3).joinToString(" · ") + (if (names.size > 3) " 외 ${names.size - 3}개" else "") + " · 칭호 도감에서 꾸미기를 골라 보세요",
-          fontSize = Secondary, lineHeight = 20.sp, color = Gray700, maxLines = 2
+          fontSize = Secondary, lineHeight = 20.sp, color = Gray700, maxLines = com.moneyflow.ui.common.mfMaxLines(2)
         )
       }
       IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "새 칭호 알림 닫기", tint = Gray700) }

@@ -69,6 +69,8 @@ import com.moneyflow.ui.theme.Gray900
 import com.moneyflow.ui.theme.OnBrand
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.util.Formatters
+import com.moneyflow.ui.theme.AccentRedText
+import androidx.compose.foundation.layout.heightIn
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -326,7 +328,7 @@ private fun AccountHeaderCard(account: AccountEntity, transferEnabled: Boolean, 
         if (account.isDebt) {
           Text(
             "부채",
-            color = AccentRed,
+            color = AccentRedText,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.background(AccentRed.copy(alpha = 0.12f), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp)
@@ -343,7 +345,7 @@ private fun AccountHeaderCard(account: AccountEntity, transferEnabled: Boolean, 
         Formatters.formatCurrency(account.balance),
         fontSize = 30.sp,
         fontWeight = FontWeight.Black,
-        color = if (account.isDebt) AccentRed else Gray900,
+        color = if (account.isDebt) AccentRedText else Gray900,
         maxLines = 1,
         modifier = Modifier.testTag("account_detail_balance")
       )
@@ -351,7 +353,7 @@ private fun AccountHeaderCard(account: AccountEntity, transferEnabled: Boolean, 
       Button(
         onClick = onTransfer,
         enabled = transferEnabled,
-        modifier = Modifier.fillMaxWidth().height(48.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand)
       ) {

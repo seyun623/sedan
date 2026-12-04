@@ -79,6 +79,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.YearMonth
 import javax.inject.Inject
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentGreenText
 
 @HiltViewModel
 class FamilyViewModel @Inject constructor(
@@ -288,7 +290,7 @@ fun FamilyScreen(
         modifier = Modifier.testTag("family_sync_status")
       )
       st.familySyncError?.let {
-        Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRed, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRedText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
       }
     }
   }
@@ -346,7 +348,7 @@ private fun FamilySummary(s: FamilyMonth, onEditBudget: () -> Unit) {
     Column(Modifier.padding(20.dp)) {
       Text("가족 전체 지출", color = Gray600, style = MaterialTheme.typography.labelLarge)
       Text(Formatters.formatCurrency(s.totalExpense), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall, color = Gray900)
-      Text("수입 ${Formatters.formatCurrency(s.totalIncome)}", color = AccentGreen, style = MaterialTheme.typography.bodyMedium)
+      Text("수입 ${Formatters.formatCurrency(s.totalIncome)}", color = AccentGreenText, style = MaterialTheme.typography.bodyMedium)
       Spacer(Modifier.height(8.dp))
       if (s.budget > 0) {
         val left = s.budget - s.budgetExpense
@@ -360,7 +362,7 @@ private fun FamilySummary(s: FamilyMonth, onEditBudget: () -> Unit) {
           Text(
             if (left >= 0) "가족 예산 ${Formatters.formatCurrency(s.budget)} 중 ${Formatters.formatCurrency(left)} 남음"
             else "가족 예산보다 ${Formatters.formatCurrency(-left)} 더 썼어요",
-            color = if (left < 0) AccentRed else Gray600, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f)
+            color = if (left < 0) AccentRedText else Gray600, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f)
           )
           TextButton(onClick = onEditBudget) { Text("수정") }
         }

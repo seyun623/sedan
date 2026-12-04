@@ -138,7 +138,7 @@ internal fun LedgerFilterBar(
         placeholder = {
           Text(
             "메모, 카테고리, 계좌, 금액 검색",
-            color = Gray400,
+            color = Gray600,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

@@ -51,7 +51,7 @@ val LightPalette = MoneyFlowPalette(
   gray900 = Color(0xFF191F28),
   gray800 = Color(0xFF333D4B),
   gray700 = Color(0xFF4E5968),
-  gray600 = Color(0xFF6B7684),
+  gray600 = Color(0xFF636E7B), // ≥4.5:1 on the page background too (was 6B7684, 4.2:1)
   gray500 = Color(0xFF8B95A1),
   gray400 = Color(0xFFB0B8C1),
   gray300 = Color(0xFFD1D6DB),
@@ -108,10 +108,15 @@ val AccentPurpleLight: Color @Composable @ReadOnlyComposable get() = LocalPalett
 
 /** Green / red for text (amounts): darker in light mode so small text stays readable (≥4.5:1). */
 val AccentGreenText: Color @Composable @ReadOnlyComposable get() = if (LocalPalette.current.isDark) AccentGreen else Color(0xFF00805A)
-val AccentRedText: Color @Composable @ReadOnlyComposable get() = if (LocalPalette.current.isDark) AccentRed else Color(0xFFD22D3B)
+val AccentRedText: Color @Composable @ReadOnlyComposable get() = if (LocalPalette.current.isDark) Color(0xFFFF6B77) else Color(0xFFD22D3B)
+
+/** Orange / purple for text: the brand orange is 2.4:1 on white and the purple 3.3:1 on dark cards. */
+val AccentOrangeText: Color @Composable @ReadOnlyComposable get() = if (LocalPalette.current.isDark) AccentOrange else Color(0xFFA85400)
+val AccentPurpleText: Color @Composable @ReadOnlyComposable get() = if (LocalPalette.current.isDark) Color(0xFF9C88FF) else AccentPurple
 
 /**
  * Blue for text and icons. The brand blue is too dark to read on dark-mode cards (~3.4:1), so a
- * lighter blue is used there (≥4.5:1). Filled blue buttons keep [TossBlue] with white text.
+ * lighter blue is used there (≥4.5:1). In light mode a slightly deeper blue keeps ≥4.5:1 on the grey page
+ * and on the blue container. Filled blue buttons keep [TossBlue] with white text.
  */
-val TossBlueText: Color @Composable @ReadOnlyComposable get() = if (LocalPalette.current.isDark) Color(0xFF5B9BFF) else TossBlue
+val TossBlueText: Color @Composable @ReadOnlyComposable get() = if (LocalPalette.current.isDark) Color(0xFF5B9BFF) else Color(0xFF005CE8)

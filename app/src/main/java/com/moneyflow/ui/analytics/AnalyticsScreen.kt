@@ -358,9 +358,11 @@ private fun NetWorthCard(points: List<com.moneyflow.domain.report.NetWorthPoint>
     )
     prev?.let { p ->
       val diff = last.netWorth - p.netWorth
+      val diffText = "지난달보다 " + (if (diff >= 0) "▲ " else "▼ ") + Formatters.formatCurrency(kotlin.math.abs(diff))
       Text(
-        "지난달보다 " + (if (diff >= 0) "▲ " else "▼ ") + Formatters.formatCurrency(kotlin.math.abs(diff)),
-        style = MaterialTheme.typography.bodySmall, color = Gray600
+        diffText,
+        style = MaterialTheme.typography.bodySmall, color = Gray600,
+        modifier = Modifier.semantics { contentDescription = com.moneyflow.ui.common.spokenText(diffText) }
       )
     }
     if (points.size >= 2) {
@@ -486,7 +488,7 @@ private fun StatItem(
       overflow = TextOverflow.Ellipsis
     )
     if (caption != null) {
-      Text(caption, style = MaterialTheme.typography.labelSmall, color = Gray500, maxLines = 1)
+      Text(caption, style = MaterialTheme.typography.labelSmall, color = Gray600, maxLines = 1)
     }
   }
 }
@@ -590,7 +592,7 @@ private fun CategoryRankRow(
           modifier = Modifier.weight(1f, fill = false)
         )
         Spacer(Modifier.width(6.dp))
-        Text("${count}건", style = MaterialTheme.typography.labelSmall, color = Gray500, maxLines = 1)
+        Text("${count}건", style = MaterialTheme.typography.labelSmall, color = Gray600, maxLines = 1)
       }
       Spacer(Modifier.width(8.dp))
       Text(

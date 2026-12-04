@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,6 +73,14 @@ fun TransactionRow(
     TransactionType.TRANSFER -> Formatters.formatCurrency(transaction.amount)
     TransactionType.REFUND -> "+${Formatters.formatCurrency(transaction.amount)} 환불"
   }
+  // Spoken form: TalkBack often skips "−", so say what kind of money it is.
+  val amountSpoken = when (transaction.type) {
+    TransactionType.EXPENSE -> "지출 "
+    TransactionType.INCOME -> "수입 "
+    TransactionType.TRANSFER -> "이체 "
+    TransactionType.REFUND -> "환불 "
+  } + Formatters.formatCurrency(transaction.amount)
+  val lines = mfMaxLines()
   // Red is kept for "예산 넘음" only; spending amounts are plain dark text.
   val amountColor = when (transaction.type) {
     TransactionType.EXPENSE -> Gray900
@@ -108,7 +118,7 @@ fun TransactionRow(
           lineHeight = 24.sp,
           fontWeight = FontWeight.SemiBold,
           color = Gray900,
-          maxLines = 1,
+          maxLines = lines,
           overflow = TextOverflow.Ellipsis,
           modifier = Modifier.weight(1f, fill = false)
         )
@@ -120,12 +130,15 @@ fun TransactionRow(
         fontSize = 14.sp,
         lineHeight = 20.sp,
         color = Gray700,
-        maxLines = 1,
+        maxLines = lines,
         overflow = TextOverflow.Ellipsis
       )
     }
     Spacer(Modifier.width(8.dp))
-    Text(amountText, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = amountColor, maxLines = 1)
+    Text(
+      amountText, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = amountColor, maxLines = 1,
+      modifier = Modifier.semantics { contentDescription = amountSpoken }
+    )
   }
 }
 

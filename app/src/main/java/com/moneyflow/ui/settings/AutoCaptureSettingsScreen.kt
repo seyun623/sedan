@@ -71,6 +71,7 @@ import com.moneyflow.ui.theme.Gray900
 import com.moneyflow.ui.theme.OnBrand
 import com.moneyflow.ui.theme.TossBlue
 import com.moneyflow.util.Formatters
+import com.moneyflow.ui.theme.AccentGreenText
 
 private data class SamplePreset(val label: String, val text: String)
 
@@ -155,7 +156,7 @@ fun AutoCaptureSettingsScreen(
         Text(
           "알림 내용은 기기 밖으로 전송되지 않습니다.",
           style = MaterialTheme.typography.bodySmall,
-          color = AccentGreen,
+          color = AccentGreenText,
           fontWeight = FontWeight.SemiBold
         )
       }

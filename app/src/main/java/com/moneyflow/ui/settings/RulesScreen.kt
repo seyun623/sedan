@@ -50,6 +50,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.moneyflow.ui.theme.AccentRedText
 
 @HiltViewModel
 class RulesViewModel @Inject constructor(
@@ -98,7 +99,7 @@ fun RulesScreen(onBack: () -> Unit, viewModel: RulesViewModel = hiltViewModel())
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
           rules.groupBy { if (it.action == RuleAction.IGNORE) "기록 안 함" else it.category }.toSortedMap().forEach { (group, list) ->
             Text("$group ${list.size}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
-              color = if (group == "기록 안 함") AccentRed else Gray600)
+              color = if (group == "기록 안 함") AccentRedText else Gray600)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
               list.sortedBy { it.keyword }.forEach { r ->
                 androidx.compose.material3.AssistChip(
@@ -206,7 +207,7 @@ private fun RuleDialog(
         } else {
           Text("이 단어가 들어간 결제 알림·문자는 가계부에 기록하지 않아요. (포인트 적립, 광고 문자 등)", style = MaterialTheme.typography.bodySmall, color = Gray600)
         }
-        if (onDelete != null) TextButton(onClick = onDelete) { Text("규칙 삭제", color = AccentRed) }
+        if (onDelete != null) TextButton(onClick = onDelete) { Text("규칙 삭제", color = AccentRedText) }
       }
     },
     confirmButton = {

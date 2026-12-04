@@ -102,6 +102,9 @@ import com.moneyflow.util.Formatters
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONArray
+import com.moneyflow.ui.theme.AccentRedText
+import com.moneyflow.ui.theme.AccentOrangeText
+import androidx.compose.foundation.layout.heightIn
 
 /** Wait after a remembered page has loaded so its script-filled lists appear. */
 private const val AUTO_SETTLE_MS = 2_500L
@@ -367,7 +370,7 @@ fun CardBrowserScreen(
                 onClick = { menuOpen = false; viewModel.savePage(web.front?.url, web.front?.title.orEmpty()) }
               )
               if (savedPages.isNotEmpty()) DropdownMenuItem(text = { Text("기억한 화면 관리") }, onClick = { menuOpen = false; managePages = true })
-              DropdownMenuItem(text = { Text("로그아웃하고 닫기", color = AccentRed) }, onClick = { menuOpen = false; onClose() })
+              DropdownMenuItem(text = { Text("로그아웃하고 닫기", color = AccentRedText) }, onClick = { menuOpen = false; onClose() })
             }
           }
         },
@@ -401,14 +404,14 @@ fun CardBrowserScreen(
                   Button(
                     onClick = { autoAsk = true },
                     enabled = !busy && !loading,
-                    modifier = Modifier.weight(1f).height(48.dp).testTag("card_auto_read_button"),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("card_auto_read_button"),
                     colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
                     shape = RoundedCornerShape(14.dp)
                   ) { Text("필요한 것만 가져오기", fontWeight = FontWeight.Bold, maxLines = 1) }
                   OutlinedButton(
                     onClick = readThisPage,
                     enabled = !busy && !loading,
-                    modifier = Modifier.height(48.dp).testTag("card_read_button")
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("card_read_button")
                   ) { Text("이 화면") }
                   IconButton(onClick = { folded = true }, modifier = Modifier.testTag("card_fold_bar")) {
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "버튼 접기")
@@ -418,7 +421,7 @@ fun CardBrowserScreen(
                   Button(
                     onClick = readThisPage,
                     enabled = !busy && !loading,
-                    modifier = Modifier.weight(1f).height(48.dp).testTag("card_read_button"),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("card_read_button"),
                     colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
                     shape = RoundedCornerShape(14.dp)
                   ) { Text("이 화면 가져오기", fontWeight = FontWeight.Bold) }
@@ -426,7 +429,7 @@ fun CardBrowserScreen(
                     OutlinedButton(
                       onClick = { viewModel.findLinks() },
                       enabled = !busy && !loading,
-                      modifier = Modifier.height(48.dp).testTag("card_find_links_button")
+                      modifier = Modifier.heightIn(min = 48.dp).testTag("card_find_links_button")
                     ) { Text("메뉴 찾기") }
                   }
                   IconButton(onClick = { folded = true }, modifier = Modifier.testTag("card_fold_bar")) {
@@ -629,7 +632,7 @@ fun CardBrowserScreen(
                 Text(p.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(p.url.substringAfter("://").take(60), style = MaterialTheme.typography.labelSmall, color = Gray600, maxLines = 1, overflow = TextOverflow.Ellipsis)
               }
-              TextButton(onClick = { viewModel.removePage(p) }) { Text("지우기", color = AccentRed) }
+              TextButton(onClick = { viewModel.removePage(p) }) { Text("지우기", color = AccentRedText) }
             }
           }
           Text("화면은 카드사마다 ${com.moneyflow.domain.cardimport.SavedPages.MAX_PER_SITE}개까지 기억해요. 아이디·비밀번호는 기억하지 않아요.", style = MaterialTheme.typography.labelSmall, color = Gray600)
@@ -704,7 +707,7 @@ fun CardImportPreviewScreen(
         Button(
           onClick = viewModel::import,
           enabled = s.canImport,
-          modifier = Modifier.fillMaxWidth().padding(12.dp).height(56.dp).testTag("card_import_button"),
+          modifier = Modifier.fillMaxWidth().padding(12.dp).heightIn(min = 56.dp).testTag("card_import_button"),
           colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
           shape = RoundedCornerShape(14.dp)
         ) {
@@ -737,7 +740,7 @@ fun CardImportPreviewScreen(
             if (s.site?.settingsId == "bc") {
               Text(
                 "BC카드 화면에는 BC 마크가 있는 여러 카드(우리·농협·IBK 등)의 내역이 섞여 있어요. 아래에서 이 카드 내역만 골라 가져오면, 남은 내역은 이어서 다른 카드를 골라 가져올 수 있어요.",
-                style = MaterialTheme.typography.bodySmall, color = AccentOrange, modifier = Modifier.padding(top = 4.dp).testTag("preview_bc_hint")
+                style = MaterialTheme.typography.bodySmall, color = AccentOrangeText, modifier = Modifier.padding(top = 4.dp).testTag("preview_bc_hint")
               )
             }
             Box {
@@ -759,7 +762,7 @@ fun CardImportPreviewScreen(
               }
             }
             if (s.accounts.isEmpty()) {
-              Text("먼저 자산 탭에서 카드 계좌를 추가해 주세요.", color = AccentRed, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+              Text("먼저 자산 탭에서 카드 계좌를 추가해 주세요.", color = AccentRedText, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
             }
           }
         }
@@ -896,7 +899,7 @@ fun CardImportPreviewScreen(
                 Text(
                   "${item.date.monthValue}.${item.date.dayOfMonth}${item.time?.let { " $it" } ?: ""} · ${tags.joinToString(" · ")}",
                   style = MaterialTheme.typography.bodySmall,
-                  color = if (row.isDuplicate || item.isCancel || row.cancelledInStatement) AccentOrange else Gray600,
+                  color = if (row.isDuplicate || item.isCancel || row.cancelledInStatement) AccentOrangeText else Gray600,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis
                 )
@@ -1005,14 +1008,14 @@ private fun ImportCompleteView(done: ImportDone, onOpenLedger: () -> Unit, onHom
     Spacer(Modifier.height(32.dp))
     Button(
       onClick = onOpenLedger,
-      modifier = Modifier.fillMaxWidth().height(56.dp).testTag("import_open_ledger"),
+      modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("import_open_ledger"),
       colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand),
       shape = RoundedCornerShape(16.dp)
     ) { Text("가져온 내역 보기", fontWeight = FontWeight.Bold) }
     Spacer(Modifier.height(8.dp))
     androidx.compose.material3.OutlinedButton(
       onClick = onHome,
-      modifier = Modifier.fillMaxWidth().height(56.dp).testTag("import_home"),
+      modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("import_home"),
       shape = RoundedCornerShape(16.dp)
     ) { Text("홈으로", fontWeight = FontWeight.Bold, color = Gray900) }
   }

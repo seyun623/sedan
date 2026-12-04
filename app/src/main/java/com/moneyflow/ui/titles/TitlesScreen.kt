@@ -80,6 +80,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.moneyflow.ui.theme.Gray600
 
 @HiltViewModel
 class TitlesViewModel @Inject constructor(
@@ -127,10 +128,11 @@ internal fun TitlesContent(
       Row(verticalAlignment = Alignment.Bottom) {
         Text("${state.unlockedCount}", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Gray900)
         Text(" / ${statuses.size}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Gray700, modifier = Modifier.padding(bottom = 2.dp))
-        Spacer(Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
+        Spacer(Modifier.width(12.dp))
+        // weight: at large font the caption wraps instead of drawing over "4 / 18".
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
           Text("${Titles.collectionPercent(statuses)}%", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TossBlueText)
-          Text("수집률 (가족 전용 제외)", fontSize = 14.sp, color = Gray700)
+          Text("수집률 (가족 전용 제외)", fontSize = 14.sp, color = Gray700, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
       }
       Spacer(Modifier.height(8.dp))
@@ -236,7 +238,11 @@ private fun TitleRow(st: TitleStatus, onClick: () -> Unit) {
       contentAlignment = Alignment.Center
     ) {
       if (st.unlocked) Icon(Icons.Filled.Check, contentDescription = null, tint = TossBlueText)
-      else Text("${(st.progress * 100).toInt()}%", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Gray700)
+      // Fixed size inside the 40dp circle; the progress is also in the row text ("6/15일").
+      else {
+        val fixed = with(androidx.compose.ui.platform.LocalDensity.current) { 13.dp.toSp() }
+        Text("${(st.progress * 100).toInt()}%", fontSize = fixed, lineHeight = fixed, fontWeight = FontWeight.SemiBold, color = Gray700)
+      }
     }
     Spacer(Modifier.width(12.dp))
     Column(Modifier.weight(1f)) {
@@ -244,8 +250,8 @@ private fun TitleRow(st: TitleStatus, onClick: () -> Unit) {
         st.def.name + if (st.def.familyOnly) " · 가족" else "",
         fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = Gray900
       )
-      Text(st.def.condition, fontSize = 14.sp, lineHeight = 20.sp, color = Gray700, maxLines = 2)
-      Text("보상 · " + st.def.rewards.joinToString(" + ") { it.label }, fontSize = 14.sp, lineHeight = 20.sp, color = if (st.unlocked) TossBlueText else Gray500, maxLines = 2)
+      Text(st.def.condition, fontSize = 14.sp, lineHeight = 20.sp, color = Gray700, maxLines = com.moneyflow.ui.common.mfMaxLines(2))
+      Text("보상 · " + st.def.rewards.joinToString(" + ") { it.label }, fontSize = 14.sp, lineHeight = 20.sp, color = if (st.unlocked) TossBlueText else Gray600, maxLines = com.moneyflow.ui.common.mfMaxLines(2))
     }
     Spacer(Modifier.width(8.dp))
     Text(if (st.unlocked) "받음" else st.progressText, fontSize = 14.sp, color = if (st.unlocked) TossBlueText else Gray700, fontWeight = FontWeight.SemiBold)
@@ -265,7 +271,7 @@ private fun DecorCard(state: TitlesState, onGauge: (GaugeStyle) -> Unit, onAccen
         StyledScoreGauge(89, s.scoreGauge, s.scoreAccent, Modifier.fillMaxWidth().height(64.dp))
       }
       Spacer(Modifier.width(12.dp))
-      Text("미리보기", fontSize = 14.sp, color = Gray500)
+      Text("미리보기", fontSize = 14.sp, color = Gray600)
     }
     Spacer(Modifier.height(12.dp))
     Text("게이지", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Gray700)

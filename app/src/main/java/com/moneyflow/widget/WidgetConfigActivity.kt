@@ -195,14 +195,15 @@ internal fun WidgetConfigScreen(
     ) {
       Button(
         onClick = onCancel,
-        modifier = Modifier.weight(1f).height(56.dp),
+        modifier = Modifier.weight(1f).heightIn(min = 56.dp),
         shape = RoundedCornerShape(16.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Gray200, contentColor = Gray900)
       ) { Text("취소", fontSize = Mf.BodySize, fontWeight = FontWeight.SemiBold) }
       Button(
         onClick = { onSave(config) },
         enabled = config.items.isNotEmpty(),
-        modifier = Modifier.weight(2f).height(56.dp).testTag("widget_cfg_save"),
+        modifier = Modifier.weight(2f).heightIn(min = 56.dp).testTag("widget_cfg_save"),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(containerColor = TossBlue, contentColor = OnBrand)
       ) {
@@ -234,7 +235,11 @@ private fun ItemRow(item: WidgetItem, order: Int, enabled: Boolean, onToggle: ()
         .border(1.5.dp, if (selected) TossBlue else Gray200, CircleShape),
       contentAlignment = Alignment.Center
     ) {
-      if (selected) Text("${order + 1}", color = OnBrand, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+      // Fixed size inside the 28dp circle (the order is also spoken via stateDescription).
+      if (selected) {
+        val fixed = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toSp() }
+        Text("${order + 1}", color = OnBrand, fontSize = fixed, lineHeight = fixed, fontWeight = FontWeight.Bold)
+      }
     }
     Column(Modifier.weight(1f)) {
       Text(item.label, fontSize = Mf.BodySize, fontWeight = FontWeight.Medium, color = if (enabled) Gray900 else Gray700)
@@ -281,14 +286,16 @@ private fun WidgetPreview(config: WidgetConfig) {
         }
       }
       if (d.headlineSub.isNotEmpty()) Text(d.headlineSub, fontSize = 14.sp, color = Gray700)
+      val large = com.moneyflow.ui.common.mfLargeFont()
       d.rows.forEachIndexed { i, (label, value) ->
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
           Text(label, fontSize = 14.sp, color = Gray700)
           Text(value, Modifier.weight(1f).padding(start = 8.dp), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gray900, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.End)
-          if (i == d.rows.lastIndex && d.showAddButton) AddChip()
+          if (i == d.rows.lastIndex && d.showAddButton && !large) AddChip()
         }
       }
-      if (d.rows.isEmpty() && d.showAddButton) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AddChip() }
+      // Large font: the "+ 기록" chip gets its own line so the amount next to it is not cut.
+      if ((d.rows.isEmpty() || large) && d.showAddButton) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AddChip() }
     }
   }
 }
@@ -298,7 +305,7 @@ private fun AddChip() {
   Box(
     Modifier
       .padding(start = 8.dp)
-      .height(40.dp)
+      .heightIn(min = 40.dp)
       .clip(RoundedCornerShape(12.dp))
       .background(TossBlue)
       .padding(horizontal = 16.dp),
