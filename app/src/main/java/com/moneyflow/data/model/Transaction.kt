@@ -98,8 +98,11 @@ object FinanceCategories {
   tableName = "transactions",
   indices = [
     Index("timestamp"),
-    Index("accountId"),
+    // (accountId, timestamp): card-import duplicate checks and per-account lists read one account's range.
+    Index(value = ["accountId", "timestamp"]),
     Index("toAccountId"),
+    // No index on deletedAt: SQLite would pick it for "deletedAt IS NULL" (almost every row) instead of
+    // the timestamp index and sort the whole table (measured in docs/perf-2026-12.md).
     Index(value = ["dedupKey"], unique = true)
   ]
 )

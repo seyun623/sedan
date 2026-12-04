@@ -163,3 +163,11 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
     db.execSQL("CREATE TABLE IF NOT EXISTS `purged_keys` (`dedupKey` TEXT NOT NULL, `purgedAt` INTEGER NOT NULL, PRIMARY KEY(`dedupKey`))")
   }
 }
+
+/** 12: index for large ledgers (perf pass) — one account's records in a time range. Data unchanged. */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    db.execSQL("DROP INDEX IF EXISTS `index_transactions_accountId`")
+    db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_accountId_timestamp` ON `transactions` (`accountId`, `timestamp`)")
+  }
+}

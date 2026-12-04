@@ -6,7 +6,6 @@ import com.moneyflow.data.model.FinanceCategories
 import com.moneyflow.data.model.TransactionEntity
 import com.moneyflow.data.model.TransactionType
 import com.moneyflow.data.model.spending
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -73,9 +72,15 @@ object HouseholdScore {
     val monthEnd = month.atEndOfMonth()
     // For a past month the whole month counts as elapsed.
     val asOf = if (today.isAfter(monthEnd)) monthEnd else today
-    fun dateOf(t: TransactionEntity) = Instant.ofEpochMilli(t.timestamp).atZone(zone).toLocalDate()
-    val upToNow = transactions.filter { !dateOf(it).isAfter(asOf) }
-    val inMonth = upToNow.filter { YearMonth.from(dateOf(it)) == month }
+    // Day/month boundaries as epoch millis: comparing timestamps is much cheaper than turning every
+    // record into a LocalDate (this runs over all records, twice per home refresh).
+    val asOfEnd = MonthKeys.dayEndMillis(asOf, zone)
+    val upToNow = transactions.filter { it.timestamp <= asOfEnd }
+    fun inMonthOf(m: YearMonth): (TransactionEntity) -> Boolean {
+      val start = MonthKeys.startMillis(m, zone); val end = MonthKeys.endMillis(m, zone)
+      return { it.timestamp in start..end }
+    }
+    val inMonth = upToNow.filter(inMonthOf(month))
 
     val spent = inMonth.filter { !it.isExcludedFromBudget }.sumOf { it.spending }.coerceAtLeast(0)
     val fixed = inMonth.filter { it.recurringId != null && !it.isExcludedFromBudget }.sumOf { it.spending }.coerceAtLeast(0)
@@ -89,17 +94,23 @@ object HouseholdScore {
     }.sumOf { it.amount }
 
     val lastMonths = (0L..2L).map { month.minusMonths(it) }
-    val incomeByMonth = lastMonths.map { m -> upToNow.filter { it.type == TransactionType.INCOME && YearMonth.from(dateOf(it)) == m }.sumOf { it.amount } }
+    val byLastMonth = lastMonths.map { m -> upToNow.filter(inMonthOf(m)) }
+    val incomeByMonth = byLastMonth.map { l -> l.filter { it.type == TransactionType.INCOME }.sumOf { it.amount } }
     val incomeMonths = incomeByMonth.filter { it > 0 }
     val avgIncome = if (incomeMonths.isEmpty()) 0.0 else incomeMonths.average()
-    val spendByMonth = lastMonths.map { m -> upToNow.filter { YearMonth.from(dateOf(it)) == m }.sumOf { it.spending }.coerceAtLeast(0) }.filter { it > 0 }
+    val spendByMonth = byLastMonth.map { l -> l.sumOf { it.spending }.coerceAtLeast(0) }.filter { it > 0 }
     val avgSpend = if (spendByMonth.isEmpty()) 0.0 else spendByMonth.average()
+
+    // recordHabit needs the first record date and the dates inside its (≤ 28 day) window only.
+    val windowStart = MonthKeys.dayStartMillis(asOf.minusDays(RECORD_WINDOW_DAYS - 1L), zone)
+    val firstDate = upToNow.minOfOrNull { it.timestamp }?.let { MonthKeys.toLocalDate(it, zone) }
+    val recordDates = listOfNotNull(firstDate) + upToNow.filter { it.timestamp >= windowStart }.map { MonthKeys.toLocalDate(it.timestamp, zone) }
 
     val parts = listOf(
       budgetPace(asOf, month, spent, fixed, budgetTotal),
       savingRate(saved, avgIncome),
       fixedRatio(fixed, avgIncome),
-      recordHabit(asOf, upToNow.map(::dateOf)),
+      recordHabit(asOf, recordDates),
       emergency(accounts, emergencyAccountIds, avgSpend)
     )
     val included = parts.filter { it.included }

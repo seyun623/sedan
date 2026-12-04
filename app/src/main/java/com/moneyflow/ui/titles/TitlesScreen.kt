@@ -77,6 +77,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -85,7 +86,8 @@ class TitlesViewModel @Inject constructor(
   private val titles: TitlesRepository,
   private val settings: SettingsRepository
 ) : ViewModel() {
-  val state: StateFlow<TitlesState?> = titles.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+  // Titles are worked out over every record: off the main thread.
+  val state: StateFlow<TitlesState?> = titles.state.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
   init {
     viewModelScope.launch { titles.state.collect { titles.persistNew(it) } }

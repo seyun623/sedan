@@ -133,7 +133,23 @@ class MigrationTest {
     db.query("SELECT COUNT(*) FROM purged_keys").use { c -> c.moveToNext(); assertEquals(1, c.getInt(0)) }
   }
 
+  @Test fun migrate11To12_addsIndicesKeepsRows() {
+    helper.createDatabase(DB12, 11).apply {
+      execSQL("INSERT INTO accounts(id,name,bankName,accountType,accountNumber,balance,colorHex,isFavorite,isDebt,paymentDay) VALUES(1,'통장','','BANK','',0,0,0,0,0)")
+      execSQL("INSERT INTO transactions(id,type,amount,category,accountId,accountName,timestamp,memo,paymentMethod,isExcludedFromBudget,source,owner,dealKind) VALUES(1,'EXPENSE',1000,'식비',1,'통장',1,'','현금',0,'MANUAL','SHARED','NORMAL')")
+      close()
+    }
+    val db = helper.runMigrationsAndValidate(DB12, 12, true, com.moneyflow.data.local.MIGRATION_11_12)
+    db.query("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='transactions'").use { c ->
+      val names = buildList { while (c.moveToNext()) add(c.getString(0)) }
+      assertTrue(names.toString(), "index_transactions_accountId_timestamp" in names)
+      assertTrue(names.toString(), "index_transactions_accountId" !in names)
+    }
+    db.query("SELECT COUNT(*) FROM transactions").use { c -> c.moveToNext(); assertEquals(1, c.getInt(0)) }
+  }
+
   private companion object {
+    const val DB12 = "migration-test-12"
     const val DB = "migration-test"
     const val DB4 = "migration-test-4"
     const val DB24 = "migration-test-24"

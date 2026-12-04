@@ -12,6 +12,8 @@ import com.moneyflow.domain.card.CardPick
 import com.moneyflow.domain.card.CardRecommender
 import com.moneyflow.domain.card.CardStatus
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -34,7 +36,9 @@ class CardRepository @Inject constructor(
   fun observeProfile(accountId: Long): Flow<CardProfileEntity?> = dao.observeProfile(accountId)
   fun observeBenefits(accountId: Long): Flow<List<CardBenefitEntity>> = dao.observeBenefits(accountId)
 
-  private val transactions = db.transactionDao().observeAll()
+  /** Shared with the ledger (one read of all records per change, not one per collector). */
+  private val transactions = com.moneyflow.data.local.SharedTransactions.of(db)
+  private val shareScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 
   /**
    * Status of every card that has 실적 settings or benefits, recomputed when transactions change.
@@ -45,7 +49,7 @@ class CardRepository @Inject constructor(
     val withProfile = profiles.map { it.accountId }.toSet()
     val benefitOnly = benefits.map { it.accountId }.distinct().filter { it !in withProfile }.map { CardProfileEntity(it, 0) }
     (profiles + benefitOnly).map { calc.status(it, benefits, txs, today) }
-  }
+  }.shareIn(shareScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), replay = 1)
 
   /** "어디서 어떤 카드?" rows for the home screen. */
   val guide: Flow<List<CardGuideRow>> = combine(statuses, transactions) { st, txs ->

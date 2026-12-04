@@ -10,7 +10,6 @@ import com.moneyflow.data.model.TransactionSource
 import com.moneyflow.data.model.TransactionType
 import com.moneyflow.data.model.spending
 import com.moneyflow.data.repository.HouseholdMode
-import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -140,9 +139,14 @@ object Titles {
     val zone = input.zone
     val today = input.today
     val current = YearMonth.from(today)
-    fun dateOf(t: TransactionEntity) = Instant.ofEpochMilli(t.timestamp).atZone(zone).toLocalDate()
-    val txs = input.transactions.filter { !it.isDeleted && !dateOf(it).isAfter(today) }
-    val byMonth = txs.groupBy { YearMonth.from(dateOf(it)) }
+    // Each record's date is worked out once (this runs over every record on each change).
+    val todayEnd = MonthKeys.dayEndMillis(today, zone)
+    val txs = input.transactions.filter { !it.isDeleted && it.timestamp <= todayEnd }
+    val dates = txs.map { MonthKeys.toLocalDate(it.timestamp, zone) }
+    val dated = txs.zip(dates)
+    val byMonth: Map<YearMonth, List<TransactionEntity>> =
+      dated.groupBy({ YearMonth.from(it.second) }, { it.first })
+    val datesByMonth: Map<YearMonth, List<LocalDate>> = dated.groupBy({ YearMonth.from(it.second) }, { it.second })
     val recordMonths = byMonth.keys
     val finished = recordMonths.filter { it.isBefore(current) }.sorted()
 
@@ -185,8 +189,8 @@ object Titles {
         2 -> s(def, if (input.budgets.any { it.totalBudget > 0 }) 1 else 0, 1, "")
         3 -> s(def, input.recurring.size, 3, "개")
         4 -> {
-          val first = txs.minOfOrNull { dateOf(it) }
-          val spendDays = txs.filter { it.type.isSpending }.map { dateOf(it) }.toSet()
+          val first = dates.minOrNull()
+          val spendDays = dated.filter { it.first.type.isSpending }.map { it.second }.toSet()
           val restDays = if (first == null) 0 else
             generateSequence(first) { it.plusDays(1) }.takeWhile { it.isBefore(today) }.count { it !in spendDays }
           s(def, restDays.coerceAtMost(1), 1, "일")
@@ -201,7 +205,7 @@ object Titles {
           )
         }
         6 -> s(def, if (input.mode != HouseholdMode.SOLO && input.familyMemberCount > 0) 1 else 0, 1, "명")
-        7 -> s(def, byMonth.values.maxOfOrNull { l -> l.map { dateOf(it) }.toSet().size } ?: 0, 15, "일")
+        7 -> s(def, datesByMonth.values.maxOfOrNull { l -> l.toSet().size } ?: 0, 15, "일")
         8 -> s(def, under.size.coerceAtMost(1), 1, "달")
         9 -> s(def, byMonth.count { (_, l) -> l.any(::isSaving) }, 3, "달")
         10 -> s(def, input.recurring.count { !it.isActive }.coerceAtMost(1), 1, "개")
@@ -211,7 +215,10 @@ object Titles {
         14 -> s(def, under.size, 3, "달")
         15 -> {
           val hit = finished.takeLast(12).any { m ->
-            val score = HouseholdScore.compute(today, m, txs, input.accounts, budgetFor(m), emptySet(), zone)
+            // Only the 저축률 part is read: it depends on month m and the two before it, so the score
+            // is worked out on those records only (12 months × all records was the slowest part here).
+            val window = txs.filter { it.timestamp in MonthKeys.startMillis(m.minusMonths(2), zone)..MonthKeys.endMillis(m, zone) }
+            val score = HouseholdScore.compute(today, m, window, input.accounts, budgetFor(m), emptySet(), zone)
             score.parts.firstOrNull { it.id == "saving" }?.score == 25
           }
           s(def, if (hit) 1 else 0, 1, "번")

@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -74,15 +75,16 @@ class DealLedgerViewModel @Inject constructor(
   /** 가족마다 받을 돈 (그 가족이 받을 돈, 내 장부와 따로). */
   val familyDebts: StateFlow<List<com.moneyflow.domain.MemberDebtBook>> = combine(family.members, family.allTransactions) { m, f ->
     DealLedgers.familyDebtBooks(m, f)
-  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+  }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
   val debts: StateFlow<DebtBook?> = combine(ledger.transactions, settings.settings) { txs, s ->
     DealLedgers.debtBook(txs, s.receivedDebts)
-  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+  }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
   val events: StateFlow<EventBook?> = combine(ledger.transactions, year, family.members, family.allTransactions, withFamily) { txs, y, m, f, wf ->
+    // Over every record (mine + imported family): off the main thread.
     DealLedgers.eventBook(txs, y, clock.zone, m, f, wf)
-  }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+  }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
   fun setReceived(key: String, received: Boolean) = viewModelScope.launch { settings.setDebtReceived(key, received) }
   fun setYear(y: Int) { year.value = y }

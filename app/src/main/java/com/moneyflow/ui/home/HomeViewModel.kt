@@ -198,9 +198,12 @@ class HomeViewModel @Inject constructor(
     fun dateOf(t: TransactionEntity) = java.time.Instant.ofEpochMilli(t.timestamp).atZone(zone).toLocalDate()
     val prevSameDay = stats.inMonth(txs, prevMonth).filter { dateOf(it).dayOfMonth <= today.dayOfMonth }
     val daysLeft = month.lengthOfMonth() - today.dayOfMonth + 1
-    val past = txs.filter { !dateOf(it).isAfter(today) }
-    fun spentBetween(from: java.time.LocalDate, to: java.time.LocalDate) =
-      past.filter { val d = dateOf(it); !d.isBefore(from) && !d.isAfter(to) }.sumOf { it.spending }.coerceAtLeast(0)
+    // Day boundaries in millis (no per-record date conversion over all records).
+    fun spentBetween(from: java.time.LocalDate, to: java.time.LocalDate): Long {
+      val start = com.moneyflow.domain.MonthKeys.dayStartMillis(from, zone)
+      val end = minOf(com.moneyflow.domain.MonthKeys.dayEndMillis(to, zone), com.moneyflow.domain.MonthKeys.dayEndMillis(today, zone))
+      return txs.filter { it.timestamp in start..end }.sumOf { it.spending }.coerceAtLeast(0)
+    }
     val debtBook = com.moneyflow.domain.DealLedgers.debtBook(txs, s.receivedDebts)
     HomeUiState(
       isLoading = false,

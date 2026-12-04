@@ -41,7 +41,12 @@ class LedgerRepository @Inject constructor(
   // ---- Observation -------------------------------------------------------------------------
 
   val accounts: Flow<List<AccountEntity>> = accountDao.observeAll()
-  val transactions: Flow<List<TransactionEntity>> = txDao.observeAll()
+  /**
+   * All live records, newest first. Shared: the home, titles, ledger, analysis… screens collect this at
+   * the same time, and each separate collector would otherwise read every row again on every change.
+   * The cache is dropped as soon as nobody listens, so a later one-shot `first()` reads fresh rows.
+   */
+  val transactions: Flow<List<TransactionEntity>> = com.moneyflow.data.local.SharedTransactions.of(db)
   val goals: Flow<List<SavingGoalEntity>> = goalDao.observeAll()
 
   fun observeAccount(id: Long): Flow<AccountEntity?> = accountDao.observeById(id)
