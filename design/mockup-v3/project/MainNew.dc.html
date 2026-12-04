@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>새 사용자 홈</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>@font-face{font-family:Pretendard;font-weight:400;src:url(/_blob/610ca6bc97b9df857c60f6a0f9802d27) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:500;src:url(/_blob/132b4f04178628abb3d3e0baf716a43b) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:600;src:url(/_blob/cdec9e42034817031014dacdd7d81563) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:700;src:url(/_blob/ed9bab4b15cdb08281636e467b3a0674) format('woff2');font-display:swap}
+:root{--chipLine:#8B95A1;--segBg:#E5E8EB;--warnT:#FFF4DB;--warn:#8A5300;--brand:#0064FF;--brandT:#0050CC;--tint:#E8F3FF;--t1:#191F28;--t2:#333D4B;--t3:#4E5968;--dis:#B0B8C1;
+--bg:#FFFFFF;--sunk:#F2F4F6;--surf:#FFFFFF;--line:#E5E8EB;--line2:#F2F4F6;--ok:#0A7A4B;--okT:#E6F7EF;--neg:#D6334F;--onBrand:#FFFFFF;--chev:#8B95A1}
+.dark{--brand:#6FA8FF;--brandT:#8DBBFF;--tint:#16294A;--t1:#F2F4F6;--t2:#C4CBD4;--t3:#A3ACB8;--dis:#4E5968;
+--bg:#0E1116;--sunk:#0E1116;--surf:#1F242D;--line:#3A414D;--line2:#2A303A;--chipLine:#5B6572;--segBg:#2A303A;--ok:#4FD18F;--okT:#12352A;--neg:#FF7A8C;--onBrand:#0B1B33;--chev:#4E5968}
+body{margin:0}
+*{box-sizing:border-box}
+.scr{width:390px;height:844px;background:var(--sunk);font-family:Pretendard,'Noto Sans KR',sans-serif;color:var(--t1);position:relative;overflow:hidden;font-size:16px;line-height:24px;letter-spacing:0;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.scr.white{background:var(--bg)}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;letter-spacing:inherit}
+.num{font-variant-numeric:tabular-nums}
+.body{position:absolute;top:0;left:0;right:0;bottom:72px;overflow:auto;padding:0 16px 24px;display:flex;flex-direction:column;gap:12px}
+.body.full{bottom:0}
+.h1{margin:0;font-size:22px;line-height:30px;font-weight:700}
+.h2{margin:0;font-size:18px;line-height:26px;font-weight:700}
+.cap{font-size:14px;line-height:20px;color:var(--t3)}
+.card{background:var(--surf);border-radius:20px;padding:20px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:4px 4px 0}
+.ib{width:48px;height:48px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;position:relative;color:var(--t1)}
+.press{transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+.press:active{transform:scale(.97)}
+.row{display:flex;align-items:center;gap:12px;min-height:56px}
+.row .tx{flex:1;min-width:0}
+.t{display:block;font-size:16px;line-height:24px;font-weight:500}
+.s{display:block;font-size:14px;line-height:20px;color:var(--t3)}
+.av{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border:0;border-radius:16px;background:var(--brand);color:var(--onBrand);font-size:17px;font-weight:600;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--tint);color:var(--brandT);font-size:15px;font-weight:600;cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--chipLine);background:var(--surf);font-size:15px;font-weight:500;color:var(--t1);cursor:pointer;position:relative}
+.chip:after{content:"";position:absolute;inset:-4px 0}
+.chip.on{background:var(--t1);border-color:var(--t1);color:var(--bg)}
+.segw{display:flex;flex:none;background:var(--segBg);border-radius:14px;padding:4px;height:56px}
+.white .segw,.card .segw{background:var(--segBg)}
+.seg{flex:1;border:0;border-radius:10px;background:transparent;font-size:16px;font-weight:600;color:var(--t2);cursor:pointer;transition:background .25s,color .25s}
+.seg.on{background:var(--surf);color:var(--t1);font-weight:700;box-shadow:inset 0 0 0 1.5px #6B7684}
+.bar{height:6px;border-radius:3px;background:var(--line)}
+.bar>i{display:block;height:6px;border-radius:3px;background:var(--brand)}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:8px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;line-height:18px;font-weight:600;color:#4E5968}
+.dark .tab{color:var(--t3)}
+.tab.on{color:var(--t1);font-weight:600}
+.fab{position:absolute;right:16px;bottom:88px;width:56px;height:56px;border-radius:28px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,100,255,.24)}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surf);border-radius:24px 24px 0 0;padding:12px 20px 24px;box-shadow:0 8px 24px rgba(0,0,0,.12);animation:rise .3s cubic-bezier(.05,.7,.1,1) both}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+.up{animation:up .4s cubic-bezier(.05,.7,.1,1) both}
+.devbar{position:absolute;top:-1px;left:0;right:0;z-index:5;display:flex;gap:4px;padding:6px 8px;background:repeating-linear-gradient(45deg,#FFF8D6,#FFF8D6 6px,#FFF1B0 6px,#FFF1B0 12px);font-size:11px;align-items:center;color:#5C4A00}
+.devbar button{border:1px solid #C9A800;background:#FFF;border-radius:6px;font-size:11px;padding:3px 6px;cursor:pointer;color:#5C4A00}
+.devbar button.on{background:#5C4A00;color:#FFF}
+.opt{display:flex;align-items:center;width:100%;min-height:64px;border-radius:16px;border:2px solid var(--line2);background:var(--sunk);padding:0 16px;font-size:16px;color:var(--t1);cursor:pointer;text-align:left}.opt.on{border-color:var(--brand);background:var(--tint)}.ghost{display:flex;align-items:center;justify-content:center;width:100%;height:52px;margin-top:8px;border:1px solid var(--chipLine);border-radius:16px;background:var(--surf);color:var(--t1);font-family:inherit;font-size:16px;font-weight:600;cursor:pointer}.li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:16px;line-height:24px}.li .dot{width:24px;height:24px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;margin-top:0}:focus-visible{outline:3px solid #0064FF;outline-offset:2px}.dark :focus-visible{outline-color:#FFFFFF}.pill{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap}.chk{width:28px;height:28px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}.ghost{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border:1px solid var(--chipLine);border-radius:16px;background:var(--surf);color:var(--t1);font-family:inherit;font-size:16px;font-weight:600;cursor:pointer}
+/* phase2 global */ /* devbar-collapse2 */
+.devbar:not(:hover):not(:focus-within){font-size:0!important;color:transparent}.devbar:not(:hover):not(:focus-within)>*{display:none!important}
+.btn{font-size:16px}
+.scr:has(.fab) .body{padding-bottom:96px}
+[role="switch"]{position:relative}[role="switch"]::before{content:"";position:absolute;inset:-10px -4px}
+.bar,.bar>i{height:8px;border-radius:4px}
+.btn2,.chip{font-size:16px}
+.devbar{top:0!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);max-width:96px;height:18px;padding:0 8px!important;overflow:hidden;flex-wrap:nowrap;border-radius:0 0 8px 8px;opacity:.85}
+.devbar::before{content:"미리보기 ▾";flex:none;font-weight:700;font-size:11px;line-height:18px}
+.devbar:hover,.devbar:focus-within{left:0!important;right:0!important;transform:none;max-width:none;height:auto;padding:6px 8px!important;flex-wrap:wrap;opacity:1;border-radius:0}
+</style>
+</helmet>
+<div class="scr "><div class="devbar" style="flex-wrap:wrap">새 사용자 홈 · 모드: <button class="{{ m0 }}" onClick="{{ pm0 }}">혼자</button><button class="{{ m1 }}" onClick="{{ pm1 }}">가족·부부</button> · 한 일: <button class="{{ d0 }}" onClick="{{ pd0 }}">0</button><button class="{{ d1 }}" onClick="{{ pd1 }}">1</button><button class="{{ d2 }}" onClick="{{ pd2 }}">2</button><button class="{{ d3 }}" onClick="{{ pd3 }}">모두</button></div><div class="body" style="padding-bottom:96px"><div class="top"><span style="display:flex;align-items:center;gap:8px" aria-label="머니플로우"><span style="width:28px;height:28px;border-radius:8px;background:linear-gradient(160deg,#3D8BFF,#0057E6);display:flex;align-items:center;justify-content:center" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 10c2.7-3 5.3-3 8 0s5.3 3 8 0"></path><path d="M4 15c2.7 3 5.3 3 8 0s5.3-3 8 0" stroke="#9FE8DA"></path></svg></span><span style="font-size:18px;line-height:24px;font-weight:700;letter-spacing:-.6px;color:var(--t1)">머니플로우</span></span><a href="NotifySettings.dc.html" class="ib" aria-label="알림 설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--t2)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></a></div><section class="card" style="padding:24px 20px 20px"><div style="font-size:16px;font-weight:600;color:var(--t2)">11월에 쓴 돈</div><div class="num" style="margin-top:4px;font-size:32px;line-height:40px;font-weight:700;color:var(--dis)">0<span style="font-size:24px;font-weight:600;margin-left:2px">원</span></div><p style="margin:8px 0 0;font-size:16px;line-height:24px;color:var(--t2)">{{ sumMsg }}</p></section><section class="card" style="padding:20px 20px 8px"><div style="display:flex;align-items:baseline;justify-content:space-between"><h2 class="h2">처음 할 일</h2><span class="num" style="font-size:16px;line-height:24px;font-weight:600;color:var(--brandT)">{{ doneLabel }}</span></div><div class="bar" style="margin:12px 0 4px;height:8px;border-radius:4px"><i style="width:{{ donePct }};height:8px;border-radius:4px;transition:width .3s"></i></div><sc-for list="{{ todos }}" as="it" hint-placeholder-count="4"><a href="{{ it.href }}" onClick="{{ it.go }}" class="row press" style="min-height:72px;border-bottom:1px solid var(--line2)"><span class="chk" style="background:{{ it.cBg }};color:{{ it.cFg }};box-shadow:{{ it.cRing }}" aria-hidden="true">{{ it.mark }}</span><span class="tx"><span class="t" style="font-weight:600;color:{{ it.tc }}">{{ it.t }}</span><span class="s">{{ it.s }}</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a></sc-for><a href="CardImport.dc.html" class="row press" style="min-height:56px"><span class="tx"><span class="t" style="color:var(--t2)">지난달 내역도 가져오기 <span class="cap">· 약 1분</span></span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B95A1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a></section><section class="card" style="text-align:center;padding:28px 20px"><span class="av" style="width:64px;height:64px;border-radius:32px;margin:0 auto;background:var(--tint);color:var(--brand)"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/></svg></span><h3 style="margin:16px 0 4px;font-size:18px;line-height:26px;font-weight:700">기록이 쌓이면 여기에 보여요</h3><p class="s" style="margin:0;">남은 예산, 오늘 챙길 것, 살림 점수가<br>첫 내역부터 하나씩 채워져요</p></section></div><a href="Add.dc.html" onClick="{{ toAdd }}" class="fab press" aria-label="내역 추가"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--onBrand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a><nav class="tabbar" aria-label="하단 탭"><a class="tab on" href="Main.dc.html" aria-current="page"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>홈</a><a class="tab" href="Ledger.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>가계부</a><a class="tab" href="Analysis.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/></svg>분석</a><a class="tab" href="Family.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4"/></svg>가족</a><a class="tab" href="More.dc.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="2"/><rect x="14" y="4" width="6" height="6" rx="2"/><rect x="4" y="14" width="6" height="6" rx="2"/><rect x="14" y="14" width="6" height="6" rx="2"/></svg>전체</a></nav></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  mfB = this.mfBoot('MainNew.dc.html', 'Main.dc.html', true);
+  mfGet(k) { try { const t = window.top.__mf; if (t && t[k] != null) return t[k]; } catch (e) {} try { const s = sessionStorage.getItem('mf_' + k); if (s != null) return s; } catch (e) {} try { const o = JSON.parse(window.name || '{}'); if (o[k] != null) return o[k]; } catch (e) {} return null; }
+  mfSet(k, v) { try { (window.top.__mf = window.top.__mf || {})[k] = v; } catch (e) {} try { sessionStorage.setItem('mf_' + k, v); } catch (e) {} try { const o = JSON.parse(window.name || '{}'); o[k] = v; window.name = JSON.stringify(o); } catch (e) {} }
+  mfGo(to, v) { this.mfSet('intent', JSON.stringify({ to: to, v: v })); }
+  mfBoot(me, def, tab) { let s = []; try { s = JSON.parse(this.mfGet('stack') || '[]') || []; } catch (e) { s = []; } if (tab) s = [me]; else if (s.length > 1 && s[s.length - 2] === me) s.pop(); else if (s[s.length - 1] !== me) s.push(me); this.mfSet('stack', JSON.stringify(s.slice(-12))); this.mfBack = s.length > 1 ? s[s.length - 2] : def; let it = null; try { const r = JSON.parse(this.mfGet('intent') || 'null'); if (r && r.to === me) it = r.v; else if (r) this.mfSet('intent', 'null'); } catch (e) {} this.mfIntent = it; return true; }
+
+  state = this.initState();
+  initState() { let o = {}; try { o = JSON.parse(this.mfIntent || '{}') || {}; } catch (e) { o = {}; }
+    const fam = o.who === 1 || o.who === 2; const done = []; if (o.b) done.push('budget'); if (o.inv) done.push('invite');
+    return { fam: o.who == null ? false : fam, done: done, budget: o.b || 0 }; }
+  renderVals() { return Object.assign({ back: this.mfBack || 'Main.dc.html' }, this._rv()); }
+  _rv() { const s = this.state, v = {};
+    const all = [
+      { id: 'tx', t: '첫 내역 적기', s: '직접 적거나 영수증을 찍어요', doneS: '첫 내역을 적었어요', href: 'Add.dc.html', go: () => this.mfGo('Add.dc.html', 'expense') },
+      { id: 'cap', t: '결제 자동 기록 켜기', s: '무엇을 읽는지 보고 하나씩 켜요', doneS: '카드사 앱 알림을 켰어요', href: 'CaptureStart.dc.html', go: () => {} },
+      { id: 'budget', t: '한 달 예산 정하기', s: '정하면 남은 돈을 매일 알려 드려요', doneS: s.budget ? '생활비 ' + s.budget + '만원으로 정했어요' : '예산을 정했어요', href: 'Budget.dc.html', go: () => {} },
+      { id: 'invite', t: '가족 초대하기', s: '링크나 QR로 초대해요', doneS: '초대 링크를 보냈어요', href: 'FamilyShare.dc.html', go: () => {}, fam: true } ];
+    const list = all.filter(x => !x.fam || s.fam);
+    v.todos = list.map(x => { const d = s.done.includes(x.id);
+      return { t: x.t, s: d ? x.doneS : x.s, href: x.href, go: x.go, mark: d ? '✓' : '', cBg: d ? 'var(--brand)' : 'var(--surf)', cFg: 'var(--onBrand)', cRing: d ? 'none' : 'inset 0 0 0 2px var(--chipLine)', tc: d ? 'var(--t3)' : 'var(--t1)' }; });
+    const n = list.filter(x => s.done.includes(x.id)).length;
+    v.doneLabel = n + '/' + list.length + ' 했어요'; v.donePct = Math.round(n / list.length * 100) + '%';
+    v.sumMsg = s.done.includes('tx') ? '첫 내역을 적었어요. 계속 적으면 지난달과 비교해 드려요' : '아직 적은 내역이 없어요. 아래 할 일부터 시작해 보세요';
+    v.m0 = s.fam ? '' : 'on'; v.m1 = s.fam ? 'on' : ''; v.pm0 = () => this.setState({ fam: false }); v.pm1 = () => this.setState({ fam: true });
+    const order = ['tx', 'cap', 'budget', 'invite'];
+    [0, 1, 2, 3].forEach(k => { const cnt = k === 3 ? 4 : k; v['d' + k] = (k === 3 ? n === list.length : n === k) ? 'on' : ''; v['pd' + k] = () => this.setState({ done: order.slice(0, cnt), budget: cnt >= 3 ? 200 : 0 }); });
+    v.toAdd = () => this.mfGo('Add.dc.html', 'expense');
+    return v; }
+}
+</script>
+</body>
+</html>

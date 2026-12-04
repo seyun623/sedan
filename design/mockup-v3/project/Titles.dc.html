@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>칭호 도감</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>@font-face{font-family:Pretendard;font-weight:400;src:url(/_blob/610ca6bc97b9df857c60f6a0f9802d27) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:500;src:url(/_blob/132b4f04178628abb3d3e0baf716a43b) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:600;src:url(/_blob/cdec9e42034817031014dacdd7d81563) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:700;src:url(/_blob/ed9bab4b15cdb08281636e467b3a0674) format('woff2');font-display:swap}
+:root{--chipLine:#8B95A1;--segBg:#E5E8EB;--warnT:#FFF4DB;--warn:#8A5300;--brand:#0064FF;--brandT:#0050CC;--tint:#E8F3FF;--t1:#191F28;--t2:#333D4B;--t3:#4E5968;--dis:#B0B8C1;
+--bg:#FFFFFF;--sunk:#F2F4F6;--surf:#FFFFFF;--line:#E5E8EB;--line2:#F2F4F6;--ok:#0A7A4B;--okT:#E6F7EF;--neg:#D6334F;--onBrand:#FFFFFF;--chev:#8B95A1}
+.dark{--brand:#6FA8FF;--brandT:#8DBBFF;--tint:#16294A;--t1:#F2F4F6;--t2:#C4CBD4;--t3:#A3ACB8;--dis:#4E5968;
+--bg:#0E1116;--sunk:#0E1116;--surf:#1F242D;--line:#3A414D;--line2:#2A303A;--chipLine:#5B6572;--segBg:#2A303A;--ok:#4FD18F;--okT:#12352A;--neg:#FF7A8C;--onBrand:#0B1B33;--chev:#4E5968}
+body{margin:0}
+*{box-sizing:border-box}
+.scr{width:390px;height:844px;background:var(--sunk);font-family:Pretendard,'Noto Sans KR',sans-serif;color:var(--t1);position:relative;overflow:hidden;font-size:16px;line-height:24px;letter-spacing:0;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.scr.white{background:var(--bg)}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;letter-spacing:inherit}
+.num{font-variant-numeric:tabular-nums}
+.body{position:absolute;top:0;left:0;right:0;bottom:72px;overflow:auto;padding:0 16px 24px;display:flex;flex-direction:column;gap:12px}
+.body.full{bottom:0}
+.h1{margin:0;font-size:22px;line-height:30px;font-weight:700}
+.h2{margin:0;font-size:18px;line-height:26px;font-weight:700}
+.cap{font-size:14px;line-height:20px;color:var(--t3)}
+.card{background:var(--surf);border-radius:20px;padding:20px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:4px 4px 0}
+.ib{width:48px;height:48px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;position:relative;color:var(--t1)}
+.press{transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+.press:active{transform:scale(.97)}
+.row{display:flex;align-items:center;gap:12px;min-height:56px}
+.row .tx{flex:1;min-width:0}
+.t{display:block;font-size:15px;font-weight:500}
+.s{display:block;font-size:14px;line-height:20px;color:var(--t3)}
+.av{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border:0;border-radius:16px;background:var(--brand);color:var(--onBrand);font-size:17px;font-weight:600;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--tint);color:var(--brandT);font-size:15px;font-weight:600;cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surf);font-size:14px;font-weight:500;color:var(--t1);cursor:pointer;position:relative}
+.chip:after{content:"";position:absolute;inset:-4px 0}
+.chip.on{background:var(--t1);border-color:var(--t1);color:var(--bg)}
+.segw{display:flex;flex:none;background:var(--segBg);border-radius:14px;padding:4px;height:56px}
+.white .segw,.card .segw{background:var(--segBg)}
+.seg{flex:1;border:0;border-radius:8px;background:transparent;font-size:14px;font-weight:600;color:var(--t2);cursor:pointer;transition:background .25s,color .25s}
+.seg.on{background:var(--surf);color:var(--t1);font-weight:700;box-shadow:inset 0 0 0 1.5px #6B7684}
+.bar{height:6px;border-radius:3px;background:var(--line)}
+.bar>i{display:block;height:6px;border-radius:3px;background:var(--brand)}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:8px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:14px;font-weight:500;color:#6B7684}
+.dark .tab{color:var(--t3)}
+.tab.on{color:var(--t1);font-weight:600}
+.fab{position:absolute;right:16px;bottom:88px;width:56px;height:56px;border-radius:28px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,100,255,.24)}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surf);border-radius:24px 24px 0 0;padding:12px 20px 24px;box-shadow:0 8px 24px rgba(0,0,0,.12);animation:rise .3s cubic-bezier(.05,.7,.1,1) both}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+.up{animation:up .4s cubic-bezier(.05,.7,.1,1) both}
+.devbar{position:absolute;top:-1px;left:0;right:0;z-index:5;display:flex;gap:4px;padding:6px 8px;background:repeating-linear-gradient(45deg,#FFF8D6,#FFF8D6 6px,#FFF1B0 6px,#FFF1B0 12px);font-size:11px;align-items:center;color:#5C4A00}
+.devbar button{border:1px solid #C9A800;background:#FFF;border-radius:6px;font-size:11px;padding:3px 6px;cursor:pointer;color:#5C4A00}
+.devbar button.on{background:#5C4A00;color:#FFF}
+:focus-visible{outline:3px solid #0064FF;outline-offset:2px}.dark :focus-visible{outline-color:#FFFFFF}
+/* phase2 global */ /* devbar-collapse2 */
+.devbar:not(:hover):not(:focus-within){font-size:0!important;color:transparent}.devbar:not(:hover):not(:focus-within)>*{display:none!important}
+.btn{font-size:16px}
+.scr:has(.fab) .body{padding-bottom:96px}
+[role="switch"]{position:relative}[role="switch"]::before{content:"";position:absolute;inset:-10px -4px}
+.bar,.bar>i{height:8px;border-radius:4px}
+.btn2,.chip{font-size:16px}
+.devbar{top:0!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);max-width:96px;height:18px;padding:0 8px!important;overflow:hidden;flex-wrap:nowrap;border-radius:0 0 8px 8px;opacity:.85}
+.devbar::before{content:"미리보기 ▾";flex:none;font-weight:700;font-size:11px;line-height:18px}
+.devbar:hover,.devbar:focus-within{left:0!important;right:0!important;transform:none;max-width:none;height:auto;padding:6px 8px!important;flex-wrap:wrap;opacity:1;border-radius:0}
+</style>
+</helmet>
+<div class="scr "><div class="body full" style="padding:0 16px 32px">
+<div style="display:flex;align-items:center;min-height:56px;padding:4px 4px 0;gap:4px"><a href="{{ back }}" class="ib" aria-label="뒤로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="h2" style="flex:1">칭호 도감</h1></div>
+<section class="card" style="padding:20px"><div class="cap">대표 칭호</div><div style="font-size:18px;line-height:26px;font-weight:700">예산 지킴이</div>
+<div style="display:flex;gap:24px;margin-top:12px" class="num"><div><div style="font-size:28px;line-height:36px;font-weight:700">9<span style="font-size:16px;color:var(--t3);font-weight:600"> / 18</span></div><div class="cap">받은 칭호</div></div><div><div style="font-size:28px;line-height:36px;font-weight:700">50<span style="font-size:16px;color:var(--t3);font-weight:600">%</span></div><div class="cap">수집률 (가족 전용 제외)</div></div></div>
+<p class="s" style="margin:12px 0 0">보상은 꾸미기만 있어요. 연속 기록, 돈 쓰기, 앱 열기는 조건에 없어요. 받은 칭호는 사라지지 않아요.</p></section>
+<section class="card" style="background:var(--tint);padding:18px 20px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="color:var(--brandT)">곧 받을 칭호 · 든든한 살림꾼</b><span class="num" style="font-weight:700;color:var(--brandT);white-space:nowrap">2/3회</span></div>
+<div class="bar" style="margin-top:10px;background:#FFFFFF"><i style="width:66%"></i></div>
+<p style="margin:10px 0 0">이번 달도 예산 안에서 마치면 받아요. 연속이 아니어도 돼요.</p><p class="s" style="margin:4px 0 0">받으면 → 점수 모양 "이중 링"</p></section>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button class="{{ t.cls }}" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for></div>
+<section class="card" style="padding:8px 20px 12px"><sc-for list="{{ rows }}" as="it" hint-placeholder-count="10"><sc-if value="{{ it.head }}" hint-placeholder-val="{{ false }}"><h2 class="h2" style="margin:16px 0 0">{{ it.title }}</h2><p class="s" style="margin:0 0 4px">{{ it.sub }}</p></sc-if><sc-if value="{{ it.item }}" hint-placeholder-val="{{ true }}"><button class="row press" onClick="{{ it.open }}" style="width:100%;min-height:72px;border:0;background:transparent;text-align:left;padding:8px 0;font-family:inherit;color:var(--t1);cursor:pointer;border-top:1px solid var(--line2)">
+<span class="av" aria-hidden="true" style="background:{{ it.bg }};color:{{ it.fg }};font-weight:700">{{ it.mark }}</span>
+<span class="tx"><span class="t" style="font-weight:600">{{ it.name }}<span style="font-size:14px;font-weight:500;color:var(--t3)">{{ it.tag }}</span></span><span class="s">{{ it.cond }}</span><span class="s" style="color:var(--t2)">보상 · {{ it.reward }}</span></span>
+<span class="num" style="flex:none;font-size:14px;font-weight:600;color:{{ it.stC }};text-align:right">{{ it.st }}</span></button></sc-if></sc-for></section>
+</div>
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}"><button class="sheetbg" aria-label="닫기" onClick="{{ close }}" style="border:0"></button><div class="sheet" role="dialog" aria-modal="true" aria-label="{{ cur.name }}"><div class="grab"></div><button onClick="{{ close }}" aria-label="닫기" style="position:absolute;right:12px;top:12px;width:48px;height:48px;border:0;background:transparent;font-size:22px;color:var(--t2);cursor:pointer">✕</button>
+<h2 class="h2">{{ cur.name }}</h2><p class="s" style="margin:2px 0 0">{{ cur.lv }}{{ cur.tag }}</p>
+<div style="margin-top:16px;padding:12px 16px;border-radius:12px;background:var(--sunk)"><span class="s" style="font-weight:600">받는 조건</span><span style="display:block">{{ cur.cond }}</span><span class="s" style="font-weight:600;margin-top:8px">보상</span><span style="display:block">{{ cur.reward }}</span></div>
+<p class="s" style="margin:12px 0 0">{{ cur.note }}</p>
+<button class="btn press" onClick="{{ close }}" style="margin-top:16px">{{ cur.cta }}</button></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  mfB = this.mfBoot('Titles.dc.html', 'More.dc.html', false);
+  mfGet(k) { try { const t = window.top.__mf; if (t && t[k] != null) return t[k]; } catch (e) {} try { const s = sessionStorage.getItem('mf_' + k); if (s != null) return s; } catch (e) {} try { const o = JSON.parse(window.name || '{}'); if (o[k] != null) return o[k]; } catch (e) {} return null; }
+  mfSet(k, v) { try { (window.top.__mf = window.top.__mf || {})[k] = v; } catch (e) {} try { sessionStorage.setItem('mf_' + k, v); } catch (e) {} try { const o = JSON.parse(window.name || '{}'); o[k] = v; window.name = JSON.stringify(o); } catch (e) {} }
+  mfGo(to, v) { this.mfSet('intent', JSON.stringify({ to: to, v: v })); }
+  mfBoot(me, def, tab) { let s = []; try { s = JSON.parse(this.mfGet('stack') || '[]') || []; } catch (e) { s = []; } if (tab) s = [me]; else if (s.length > 1 && s[s.length - 2] === me) s.pop(); else if (s[s.length - 1] !== me) s.push(me); this.mfSet('stack', JSON.stringify(s.slice(-12))); this.mfBack = s.length > 1 ? s[s.length - 2] : def; let it = null; try { const r = JSON.parse(this.mfGet('intent') || 'null'); if (r && r.to === me) it = r.v; else if (r) this.mfSet('intent', 'null'); } catch (e) {} this.mfIntent = it; return true; }
+
+  state = { f: 0, open: -1 };
+  renderVals() { return Object.assign({ back: this.mfBack || 'More.dc.html' }, this._rv()); }
+  _rv() { const s = this.state;
+    const T = [
+      ['쉬움', '첫 장', '첫 내역을 적으면', '강조색 "민트"', 'got'],
+      ['쉬움', '계획의 시작', '처음으로 한 달 예산을 정하면', '점수 모양 "원형 링"', 'got'],
+      ['쉬움', '정리의 달인', '고정비·구독을 3개 이상 등록하면', '카드 테두리 "점선"', 'got'],
+      ['쉬움', '쉬어 가는 날', '"오늘 무지출"을 한 번 체크하면', '강조색 "하늘"', 'got'],
+      ['쉬움', '깔끔한 장부', '분류 안 된 내역을 0건으로 만들면 (1회)', '카드 테두리 "라운드"', 'got'],
+      ['쉬움', '함께 쓰는 집', '가족을 1명 이상 초대하면', '앱 아이콘 "두 잎"', 'got', '가족·부부 전용', true],
+      ['보통', '꾸준한 기록가', '한 달에 15일 이상 기록하면 (연속 아니어도 돼요)', '점수 모양 "막대"', 'got'],
+      ['보통', '예산 지킴이', '예산 안에서 한 달을 마치면', '점수 모양 "저금통 채우기"', 'got'],
+      ['보통', '저축 새싹', '저축한 달이 모두 3달이 되면 (연속 아니어도 돼요)', '강조색 "골드"', '2/3달'],
+      ['보통', '구독 다이어트', '구독을 1개 해지하거나 멈추면', '카드 테두리 "리본"', '0/1'],
+      ['보통', '한 달 방석', '비상금이 한 달 생활비 이상이면 (입력한 경우만)', '강조색 "코랄"', 'got', '선택'],
+      ['보통', '다시 일어서기', '예산을 넘긴 다음 달에 예산 안에서 마치면', '점수 모양 "계단"', '아직'],
+      ['보통', '꼼꼼한 메모', '메모를 남긴 내역이 모두 30건이 되면', '카드 테두리 "노트"', '18/30'],
+      ['어려움', '든든한 살림꾼', '예산 안에서 마친 달이 모두 3번이 되면', '점수 모양 "이중 링"', '2/3회'],
+      ['어려움', '20% 클럽', '한 달 저축률 20% 이상 (3개월 평균 소득 기준)', '테마 "딥그린"', '14.5%'],
+      ['어려움', '등대', '비상금이 3개월 생활비 이상이면 (입력한 경우만)', '앱 아이콘 "등대"', '1.9/3개월', '선택', true],
+      ['어려움', '일 년의 기록', '기록이 있는 달이 모두 12달이 되면', '점수 모양 "숫자만" · 캐릭터 포즈', '5/12달', '', true],
+      ['어려움', '모두의 가계부', '한 달 동안 3명 이상이 각자 1건 이상 기록하면', '카드 테두리 "가족"', '2/3명', '가족 전용']];
+    const L = ['전체', '쉬움', '보통', '어려움'], SUB = { '쉬움': '첫 주 안에 대부분 받아요', '보통': '1~3달', '어려움': '반년~1년' };
+    const tabs = L.map((l, i) => ({ label: l, on: String(s.f === i), cls: 'chip press' + (s.f === i ? ' on' : ''), pick: () => this.setState({ f: i }) }));
+    const mk = (t, i) => { const got = t[4] === 'got', fam = (t[5] || '').indexOf('가족') >= 0, later = !!t[6];
+      return { name: t[1], cond: t[2], reward: t[3] + (later ? ' (추후)' : ''), tag: t[5] ? ' · ' + t[5] : '', lv: t[0], st: got ? '✓ 받음' : t[4], stC: got ? 'var(--ok)' : 'var(--t2)',
+        mark: got ? '✓' : t[1].slice(0, 1), bg: got ? 'var(--okT)' : 'var(--sunk)', fg: got ? 'var(--ok)' : 'var(--t3)',
+        note: (fam ? '가족 전용 칭호는 수집률에 넣지 않아요. ' : '') + (later ? '아이콘·캐릭터 보상은 만드는 중이에요. 칭호는 지금 받고, 보상은 나오면 자동으로 드려요.' : got ? '받은 칭호와 보상은 점수가 내려가도 그대로예요.' : '놓쳐도 알림을 보내지 않아요. 천천히 해도 돼요.'),
+        cta: got && !later ? '보상 쓰기' : '확인', open: () => this.setState({ open: i }) }; };
+    const all = T.map(mk);
+    const rows = []; ['쉬움', '보통', '어려움'].forEach((g, gi) => { if (s.f !== 0 && s.f !== gi + 1) return; rows.push({ head: true, item: false, title: g, sub: SUB[g] }); all.forEach((x, i) => { if (T[i][0] === g) rows.push(Object.assign({ head: false, item: true }, x)); }); });
+    const cur = s.open >= 0 ? all[s.open] : all[0];
+    return { tabs, rows, sheet: s.open >= 0, cur, close: () => this.setState({ open: -1 }) }; }
+}
+</script>
+</body>
+</html>

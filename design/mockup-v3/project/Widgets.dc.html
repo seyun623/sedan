@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>위젯</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>@font-face{font-family:Pretendard;font-weight:400;src:url(/_blob/610ca6bc97b9df857c60f6a0f9802d27) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:500;src:url(/_blob/132b4f04178628abb3d3e0baf716a43b) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:600;src:url(/_blob/cdec9e42034817031014dacdd7d81563) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:700;src:url(/_blob/ed9bab4b15cdb08281636e467b3a0674) format('woff2');font-display:swap}
+:root{--chipLine:#8B95A1;--segBg:#E5E8EB;--warnT:#FFF4DB;--warn:#8A5300;--brand:#0064FF;--brandT:#0050CC;--tint:#E8F3FF;--t1:#191F28;--t2:#333D4B;--t3:#4E5968;--dis:#B0B8C1;
+--bg:#FFFFFF;--sunk:#F2F4F6;--surf:#FFFFFF;--line:#E5E8EB;--line2:#F2F4F6;--ok:#0A7A4B;--okT:#E6F7EF;--neg:#D6334F;--onBrand:#FFFFFF;--chev:#8B95A1}
+.dark{--brand:#6FA8FF;--brandT:#8DBBFF;--tint:#16294A;--t1:#F2F4F6;--t2:#C4CBD4;--t3:#A3ACB8;--dis:#4E5968;
+--bg:#0E1116;--sunk:#0E1116;--surf:#1F242D;--line:#3A414D;--line2:#2A303A;--chipLine:#5B6572;--segBg:#2A303A;--ok:#4FD18F;--okT:#12352A;--neg:#FF7A8C;--onBrand:#0B1B33;--chev:#4E5968}
+body{margin:0}
+*{box-sizing:border-box}
+.scr{width:390px;height:844px;background:var(--sunk);font-family:Pretendard,'Noto Sans KR',sans-serif;color:var(--t1);position:relative;overflow:hidden;font-size:16px;line-height:24px;letter-spacing:0;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.scr.white{background:var(--bg)}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;letter-spacing:inherit}
+.num{font-variant-numeric:tabular-nums}
+.body{position:absolute;top:0;left:0;right:0;bottom:72px;overflow:auto;padding:0 16px 24px;display:flex;flex-direction:column;gap:12px}
+.body.full{bottom:0}
+.h1{margin:0;font-size:22px;line-height:30px;font-weight:700}
+.h2{margin:0;font-size:18px;line-height:26px;font-weight:700}
+.cap{font-size:14px;line-height:20px;color:var(--t3)}
+.card{background:var(--surf);border-radius:20px;padding:20px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:4px 4px 0}
+.ib{width:48px;height:48px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;position:relative;color:var(--t1)}
+.press{transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+.press:active{transform:scale(.97)}
+.row{display:flex;align-items:center;gap:12px;min-height:56px}
+.row .tx{flex:1;min-width:0}
+.t{display:block;font-size:16px;line-height:24px;font-weight:500}
+.s{display:block;font-size:14px;line-height:20px;color:var(--t3)}
+.av{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border:0;border-radius:16px;background:var(--brand);color:var(--onBrand);font-size:17px;font-weight:600;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--tint);color:var(--brandT);font-size:15px;font-weight:600;cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--chipLine);background:var(--surf);font-size:15px;font-weight:500;color:var(--t1);cursor:pointer;position:relative}
+.chip:after{content:"";position:absolute;inset:-4px 0}
+.chip.on{background:var(--t1);border-color:var(--t1);color:var(--bg)}
+.segw{display:flex;flex:none;background:var(--segBg);border-radius:14px;padding:4px;height:56px}
+.white .segw,.card .segw{background:var(--segBg)}
+.seg{flex:1;border:0;border-radius:10px;background:transparent;font-size:16px;font-weight:600;color:var(--t2);cursor:pointer;transition:background .25s,color .25s}
+.seg.on{background:var(--surf);color:var(--t1);font-weight:700;box-shadow:inset 0 0 0 1.5px #6B7684}
+.bar{height:6px;border-radius:3px;background:var(--line)}
+.bar>i{display:block;height:6px;border-radius:3px;background:var(--brand)}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:8px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;line-height:18px;font-weight:600;color:#4E5968}
+.dark .tab{color:var(--t3)}
+.tab.on{color:var(--t1);font-weight:600}
+.fab{position:absolute;right:16px;bottom:88px;width:56px;height:56px;border-radius:28px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,100,255,.24)}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surf);border-radius:24px 24px 0 0;padding:12px 20px 24px;box-shadow:0 8px 24px rgba(0,0,0,.12);animation:rise .3s cubic-bezier(.05,.7,.1,1) both}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+.up{animation:up .4s cubic-bezier(.05,.7,.1,1) both}
+.devbar{position:absolute;top:-1px;left:0;right:0;z-index:5;display:flex;gap:4px;padding:6px 8px;background:repeating-linear-gradient(45deg,#FFF8D6,#FFF8D6 6px,#FFF1B0 6px,#FFF1B0 12px);font-size:11px;align-items:center;color:#5C4A00}
+.devbar button{border:1px solid #C9A800;background:#FFF;border-radius:6px;font-size:11px;padding:3px 6px;cursor:pointer;color:#5C4A00}
+.devbar button.on{background:#5C4A00;color:#FFF}
+:focus-visible{outline:3px solid #0064FF;outline-offset:2px}.dark :focus-visible{outline-color:#FFFFFF}
+/* phase2 global */ /* devbar-collapse2 */
+.devbar:not(:hover):not(:focus-within){font-size:0!important;color:transparent}.devbar:not(:hover):not(:focus-within)>*{display:none!important}
+.btn{font-size:16px}
+.scr:has(.fab) .body{padding-bottom:96px}
+[role="switch"]{position:relative}[role="switch"]::before{content:"";position:absolute;inset:-10px -4px}
+.bar,.bar>i{height:8px;border-radius:4px}
+.btn2,.chip{font-size:16px}
+.devbar{top:0!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);max-width:96px;height:18px;padding:0 8px!important;overflow:hidden;flex-wrap:nowrap;border-radius:0 0 8px 8px;opacity:.85}
+.devbar::before{content:"미리보기 ▾";flex:none;font-weight:700;font-size:11px;line-height:18px}
+.devbar:hover,.devbar:focus-within{left:0!important;right:0!important;transform:none;max-width:none;height:auto;padding:6px 8px!important;flex-wrap:wrap;opacity:1;border-radius:0}
+</style>
+</helmet>
+<div class="scr "><div class="devbar"><span>상태:</span><button class="{{ v0 }}" onClick="{{ w0 }}">보통</button><button class="{{ v1 }}" onClick="{{ w1 }}">예산 미설정</button><button class="{{ v2 }}" onClick="{{ w2 }}">예산 초과</button><button class="{{ v3 }}" onClick="{{ w3 }}">월말(30일)</button></div><div style="position:absolute;inset:0;background:linear-gradient(160deg,#4A6A92,#22344F);padding:28px 16px 16px;display:flex;flex-direction:column;gap:12px;overflow:auto"><div style="color:#FFF;font-size:14px;line-height:20px;opacity:.9">휴대폰 홈 화면 · 기본 위젯 (4×2)</div>
+<div style="background:var(--surf);border-radius:24px;padding:16px 20px">
+<sc-if value="{{ showB }}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="cap">{{ bLabel }}</span><span class="cap num">{{ dateLabel }}</span></div><div class="num" style="font-size:28px;line-height:36px;font-weight:700;color:{{ bColor }}">{{ bValue }}</div></sc-if><sc-if value="{{ showBar2 }}" hint-placeholder-val="{{ true }}"><div style="position:relative;margin-top:8px"><div style="height:8px;border-radius:4px;background:var(--line)"><i style="display:block;height:8px;border-radius:4px;width:{{ barW }};background:{{ barC }}"></i></div><i aria-hidden="true" style="position:absolute;top:-4px;bottom:-4px;left:{{ baseL }};width:2px;background:var(--t1)"></i></div><div style="display:flex;justify-content:space-between;margin-top:4px" class="cap num"><span>0</span><span>세로 선 = 오늘까지 쓸 만한 선</span><span>{{ budgetLabel }}</span></div></sc-if><sc-if value="{{ showB }}" hint-placeholder-val="{{ true }}"><div class="s" style="margin-top:4px;color:var(--t2)">{{ bCap }}</div></sc-if>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;align-items:center;min-height:40px;border-top:1px solid var(--line2);margin-top:4px"><span style="font-size:16px;color:var(--t2)">{{ r.label }}</span><b class="num" style="font-size:16px;font-weight:600">{{ r.value }}</b></div></sc-for>
+<sc-if value="{{ showRec }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:8px;margin-top:8px"><span class="btn2" style="flex:1">+ 기록</span><span class="btn2" style="flex:1;background:var(--sunk);color:var(--t2)">영수증</span></div></sc-if></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div style="background:var(--surf);border-radius:24px;padding:16px"><div class="cap">오늘 지출 (2×2)</div><div class="num" style="font-size:22px;line-height:30px;font-weight:700;margin-top:2px">{{ today }}</div><div class="cap" style="margin-top:4px">이마트 외 1건</div><div style="margin-top:12px;display:flex;justify-content:flex-end"><span class="av" style="width:40px;height:40px;border-radius:20px;background:var(--brand);color:#FFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></div></div><div style="background:var(--surf);border-radius:24px;padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center"><div class="cap" style="align-self:flex-start">살림 점수 (고를 때만)</div><span style="position:relative;display:block;width:120px;height:72px;margin-top:4px"><svg width="120" height="72" viewBox="0 0 120 72" aria-hidden="true" style="position:absolute;inset:0"><path d="M12 64a48 48 0 0 1 96 0" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/><path d="M12 64a48 48 0 0 1 96 0" fill="none" stroke="var(--brand)" stroke-width="10" stroke-linecap="round" stroke-dasharray="134 400"/></svg><b class="num" style="position:absolute;left:0;right:0;bottom:0;font-size:22px;line-height:28px">89점</b></span><div class="cap num" style="display:flex;justify-content:space-between;width:120px"><span>0</span><span>100점</span></div></div></div>
+<div style="background:var(--surf);border-radius:24px;padding:16px 20px"><b style="display:block;font-size:18px;line-height:26px">위젯 놓을 때 항목 고르기</b><div class="s" style="margin-top:2px">최대 3개 · 위에서부터 크게 보여요</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><sc-for list="{{ picks }}" as="k" hint-placeholder-count="5"><button class="{{ k.cls }}" onClick="{{ k.pick }}" aria-pressed="{{ k.on }}">{{ k.label }}</button></sc-for></div><button role="switch" aria-checked="{{ recA }}" onClick="{{ recT }}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:8px;border:0;background:none;padding:0;font-family:inherit;text-align:left;cursor:pointer;color:var(--t1)"><span style="flex:1;font-size:16px">기록 버튼 보이기</span><span style="flex:none;width:48px;height:28px;border-radius:14px;background:{{ recBg }};position:relative"><i style="position:absolute;top:3px;left:{{ recL }};width:22px;height:22px;border-radius:11px;background:#FFF"></i></span></button><button role="switch" aria-checked="{{ hideA }}" onClick="{{ hideT }}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;border-top:1px solid var(--line2);background:none;padding:0;font-family:inherit;text-align:left;cursor:pointer;color:var(--t1)"><span style="flex:1"><span style="display:block;font-size:16px">위젯에서 금액 가리기</span><span class="s">앱 잠금을 켜면 자동으로 켜져요 · ●●●원</span></span><span style="flex:none;width:48px;height:28px;border-radius:14px;background:{{ hideBg }};position:relative"><i style="position:absolute;top:3px;left:{{ hideL }};width:22px;height:22px;border-radius:11px;background:#FFF"></i></span></button></div></div></div></x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  mfB = this.mfBoot('Widgets.dc.html', 'Main.dc.html', false);
+  mfGet(k) { try { const t = window.top.__mf; if (t && t[k] != null) return t[k]; } catch (e) {} try { const s = sessionStorage.getItem('mf_' + k); if (s != null) return s; } catch (e) {} try { const o = JSON.parse(window.name || '{}'); if (o[k] != null) return o[k]; } catch (e) {} return null; }
+  mfSet(k, v) { try { (window.top.__mf = window.top.__mf || {})[k] = v; } catch (e) {} try { sessionStorage.setItem('mf_' + k, v); } catch (e) {} try { const o = JSON.parse(window.name || '{}'); o[k] = v; window.name = JSON.stringify(o); } catch (e) {} }
+  mfGo(to, v) { this.mfSet('intent', JSON.stringify({ to: to, v: v })); }
+  mfBoot(me, def, tab) { let s = []; try { s = JSON.parse(this.mfGet('stack') || '[]') || []; } catch (e) { s = []; } if (tab) s = [me]; else if (s.length > 1 && s[s.length - 2] === me) s.pop(); else if (s[s.length - 1] !== me) s.push(me); this.mfSet('stack', JSON.stringify(s.slice(-12))); this.mfBack = s.length > 1 ? s[s.length - 2] : def; let it = null; try { const r = JSON.parse(this.mfGet('intent') || 'null'); if (r && r.to === me) it = r.v; else if (r) this.mfSet('intent', 'null'); } catch (e) {} this.mfIntent = it; return true; }
+
+  renderVals() { return Object.assign({ back: this.mfBack || 'Main.dc.html' }, this._rv()); }
+
+  state = { st: 0, sel: ['b', 't'], rec: true, hide: false };
+  _rv() {
+    const S = this.state, st = S.st, hide = S.hide;
+    const H = (v) => hide ? '●●●원' : v;
+    const lab = { b: '남은 예산', t: '오늘 지출', m: '이번 달 지출', s: '살림 점수', u: '다가오는 결제' };
+    const val = { b: H('71.6만원'), t: H('15,060원'), m: H(st === 2 ? '208.2만원' : st === 3 ? '187만원' : '128.4만원'), s: '89점', u: H('12/1 헬스장 69,000원') };
+    const B = [
+      { bLabel: '남은 예산', bValue: H('71.6만원'), bColor: 'var(--t1)', showBar: true, barW: '64%', barC: 'var(--brand)', baseL: '67%', bCap: '하루 7.1만원씩 쓰면 돼요', dateLabel: '11월 20일' },
+      { bLabel: '이번 달 쓴 돈', bValue: H('128.4만원'), bColor: 'var(--t1)', showBar: false, barW: '0%', barC: 'var(--brand)', baseL: '0%', bCap: '예산을 정하면 남은 돈을 보여 줘요 · 눌러서 정하기', dateLabel: '11월 20일' },
+      { bLabel: '예산을 넘었어요', bValue: H('8.2만원 넘음'), bColor: 'var(--neg)', showBar: true, barW: '100%', barC: 'var(--neg)', baseL: '67%', bCap: '200만원 중 208.2만원 썼어요', dateLabel: '11월 20일' },
+      { bLabel: '이번 달 남은 예산', bValue: H('13만원'), bColor: 'var(--t1)', showBar: true, barW: '93.5%', barC: 'var(--brand)', baseL: '100%', bCap: '오늘이 마지막 날 · 남은 돈은 다음 달로 넘길 수 있어요', dateLabel: '11월 30일' }][st];
+    const sel = S.sel, showB = sel.indexOf('b') >= 0;
+    let rows = sel.filter(k => k !== 'b').map(k => ({ label: lab[k], value: k === 'm' && st === 1 ? val.m : val[k] }));
+    if (!showB && rows.length === 0) rows = [{ label: '항목을 하나 이상 골라 주세요', value: '' }];
+    const tog = (k) => { const has = sel.indexOf(k) >= 0; if (has) this.setState({ sel: sel.filter(x => x !== k) }); else if (sel.length < 3) this.setState({ sel: sel.concat([k]) }); };
+    const on = (i) => st === i ? 'on' : '';
+    return Object.assign({}, B, { showB, showBar2: showB && B.showBar, rows, showRec: S.rec, budgetLabel: '200만원', today: H(st === 3 ? '8,200원' : '15,060원'),
+      picks: ['b', 't', 'm', 's', 'u'].map(k => { const o = sel.indexOf(k) >= 0; return { label: (o ? '✓ ' : '') + lab[k], cls: 'chip press' + (o ? ' on' : ''), on: String(o), pick: () => tog(k) }; }),
+      recA: String(S.rec), recT: () => this.setState({ rec: !S.rec }), recBg: S.rec ? 'var(--brand)' : '#8B95A1', recL: S.rec ? '23px' : '3px',
+      hideA: String(hide), hideT: () => this.setState({ hide: !hide }), hideBg: hide ? 'var(--brand)' : '#8B95A1', hideL: hide ? '23px' : '3px',
+      v0: on(0), v1: on(1), v2: on(2), v3: on(3), w0: () => this.setState({ st: 0 }), w1: () => this.setState({ st: 1 }), w2: () => this.setState({ st: 2 }), w3: () => this.setState({ st: 3 }) });
+  }
+}
+</script>
+</body>
+</html>
