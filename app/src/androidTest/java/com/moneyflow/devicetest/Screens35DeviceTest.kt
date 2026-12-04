@@ -174,7 +174,10 @@ class Screens35DeviceTest {
     rule.onNode(hasText("칭호 ", substring = true) and androidx.compose.ui.test.hasClickAction()).performScrollTo().performClick()
     rule.waitTag("titles_summary")
     // 쉬움 필터: 쉬운 칭호 '첫 장'(1번)은 보이고, 어려운 칭호(18번)는 안 보인다.
-    rule.onNode(hasText("쉬움") and androidx.compose.ui.test.isSelectable()).performScrollTo().performClick()
+    // 필터 칩은 가로 스크롤 줄 안에 있어 performScrollTo가 세로로는 움직이지 않는다: 아래 목록까지 먼저 내린다.
+    rule.waitTag("title_1")
+    rule.onNodeWithTag("title_1").performScrollTo()
+    rule.onNode(hasText("쉬움") and androidx.compose.ui.test.isSelectable()).performClick()
     rule.waitTag("title_1")
     rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("title_18")).fetchSemanticsNodes().isEmpty() }
     // '첫 장'은 내역이 있으니 받은 상태: 상세 시트에서 강조색 '민트'를 적용한다.
@@ -188,7 +191,7 @@ class Screens35DeviceTest {
     // 시트를 닫고 점수 꾸미기에서 게이지 '반원'을 고른다(기본으로 늘 열려 있는 모양).
     rule.onNodeWithContentDescriptionFirst("닫기")
     rule.onNodeWithTag("titles_decor").performScrollTo()
-    rule.onAllNodes(hasText("반원") and androidx.compose.ui.test.isSelectable()).onFirst().performScrollTo().performClick()
+    rule.onAllNodes(hasText("반원") and androidx.compose.ui.test.isSelectable()).onFirst().performClick()
     assertEquals(com.moneyflow.domain.GaugeStyle.HALF, eventually(read = { settings.current().scoreGauge }) { it == com.moneyflow.domain.GaugeStyle.HALF })
   }
 
