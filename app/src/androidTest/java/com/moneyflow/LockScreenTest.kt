@@ -19,7 +19,8 @@ import org.junit.runner.RunWith
 /** The lock screen on a device: PIN entry, wrong PIN message, unlock. */
 @RunWith(AndroidJUnit4::class)
 class LockScreenTest {
-  @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+  @get:Rule(order = 0) val awake = com.moneyflow.devicetest.DeviceAwakeRule()
+  @get:Rule(order = 1) val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
   @Test fun pinEntryWrongThenRight() {
     val entered = mutableListOf<String>()

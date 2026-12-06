@@ -84,3 +84,56 @@ class FakeDriveFolder : DriveTransport {
     }
   }
 }
+
+/**
+ * CI 에뮬레이터는 부팅 후 약 1분이면 화면이 꺼진다. 화면이 꺼지면 테스트 Activity가 멈추고(onPause)
+ * Compose 테스트는 그 화면을 잃어 "No compose hierarchies found"나 시간 초과로 실패한다.
+ * 테스트마다 Activity가 뜨기 전에 화면을 켜고, 잠금을 풀고, 꺼지지 않게 해 둔다.
+ */
+object DeviceScreen {
+  private fun shell(cmd: String) {
+    runCatching {
+      val pfd = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+      android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+    }
+  }
+
+  fun keepAwake() {
+    shell("input keyevent KEYCODE_WAKEUP")
+    shell("wm dismiss-keyguard")
+    shell("svc power stayon true")
+    shell("settings put system screen_off_timeout 1800000")
+    shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
+  }
+}
+
+/** 컴포즈 규칙보다 먼저(order = 0) 돌려 Activity가 뜨기 전에 화면을 깨운다. */
+class DeviceAwakeRule : org.junit.rules.TestRule {
+  override fun apply(base: org.junit.runners.model.Statement, description: org.junit.runner.Description) =
+    object : org.junit.runners.model.Statement() {
+      override fun evaluate() { DeviceScreen.keepAwake(); base.evaluate() }
+    }
+}
+
+/**
+ * [androidx.compose.ui.test.junit4.ComposeTestRule.waitUntil] 대신 쓴다. 화면이 잠깐 멈춰 컴포즈 화면을 못 찾으면
+ * (IllegalStateException) 실패로 끝내지 않고 화면을 다시 깨운 뒤 계속 기다린다.
+ */
+fun androidx.compose.ui.test.junit4.ComposeTestRule.waitSafely(timeoutMs: Long = 20_000, condition: () -> Boolean) {
+  var lastWake = 0L
+  waitUntil(timeoutMs) {
+    try { condition() } catch (e: IllegalStateException) {
+      val now = System.currentTimeMillis()
+      if (now - lastWake > 2_000) { lastWake = now; DeviceScreen.keepAwake() }
+      false
+    }
+  }
+}
+
+fun androidx.compose.ui.test.junit4.ComposeTestRule.waitForNode(
+  matcher: androidx.compose.ui.test.SemanticsMatcher, timeoutMs: Long = 20_000
+) = waitSafely(timeoutMs) { onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
+fun androidx.compose.ui.test.junit4.ComposeTestRule.waitForNoNode(
+  matcher: androidx.compose.ui.test.SemanticsMatcher, timeoutMs: Long = 20_000
+) = waitSafely(timeoutMs) { onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }

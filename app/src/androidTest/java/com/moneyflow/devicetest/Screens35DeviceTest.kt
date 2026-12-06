@@ -81,7 +81,8 @@ import java.time.LocalDateTime
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class Screens35DeviceTest {
-  @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+  @get:Rule(order = 0) val awake = DeviceAwakeRule()
+  @get:Rule(order = 1) val rule = createAndroidComposeRule<ComponentActivity>()
 
   private val nov21 = DeviceClock(LocalDateTime.of(2026, 11, 21, 12, 0))
   private val dec2 = DeviceClock(LocalDateTime.of(2026, 12, 2, 9, 0))
@@ -109,10 +110,10 @@ class Screens35DeviceTest {
     rule.setContent { MoneyFlowTheme { content() } }
 
   private fun SemanticsNodeInteractionsProvider.waitTag(tag: String) =
-    rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+    rule.waitForNode(hasTestTag(tag))
 
   private fun waitText(text: String, substring: Boolean = false) =
-    rule.waitUntil(10_000) { rule.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty() }
+    rule.waitForNode(hasText(text, substring = substring))
 
   private fun <T> eventually(timeoutMs: Long = 10_000, read: suspend () -> T, check: (T) -> Boolean): T {
     val end = System.currentTimeMillis() + timeoutMs
@@ -146,8 +147,9 @@ class Screens35DeviceTest {
       }
     }
     // 분석 목록은 데이터를 읽은 뒤 길어진다: 찾을 때까지 다시 스크롤해 본다.
-    rule.waitUntil(15_000) {
-      runCatching { rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("open_recap")) }.isSuccess
+    rule.waitSafely(30_000) {
+      try { rule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("open_recap")); true }
+      catch (e: AssertionError) { false }
     }
     rule.onNodeWithTag("open_recap").performClick()
     rule.waitTag("recap_carry")
@@ -155,7 +157,7 @@ class Screens35DeviceTest {
     rule.onNodeWithTag("recap_carry").performScrollTo().performClick()
     val s = eventually(read = { settings.current() }) { it.budgetCarryOver }
     assertTrue("carry-over turned on", s.budgetCarryOver)
-    rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("recap_carry")).fetchSemanticsNodes().isEmpty() }
+    rule.waitSafely(20_000) { rule.onAllNodes(hasTestTag("recap_carry")).fetchSemanticsNodes().isEmpty() }
   }
 
   /** 전체 → "칭호 N/18" → 칭호 도감: 필터, 상세 시트, 보상 적용. */
@@ -179,7 +181,7 @@ class Screens35DeviceTest {
     rule.onNodeWithTag("title_1").performScrollTo()
     rule.onNode(hasText("쉬움") and androidx.compose.ui.test.isSelectable()).performClick()
     rule.waitTag("title_1")
-    rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag("title_18")).fetchSemanticsNodes().isEmpty() }
+    rule.waitSafely(20_000) { rule.onAllNodes(hasTestTag("title_18")).fetchSemanticsNodes().isEmpty() }
     // '첫 장'은 내역이 있으니 받은 상태: 상세 시트에서 강조색 '민트'를 적용한다.
     rule.onNodeWithTag("title_1").performScrollTo().performClick()
     rule.waitTag("title_sheet")
@@ -224,7 +226,7 @@ class Screens35DeviceTest {
     rule.onNodeWithText("받을 돈").performClick()
     rule.waitTag("debts_summary")
     rule.onNode(hasContentDescription("지수 빌려준 돈 받았어요")).performScrollTo().performClick()
-    rule.waitUntil(10_000) { rule.onAllNodes(hasText("✓ 받음")).fetchSemanticsNodes().isNotEmpty() }
+    rule.waitSafely(20_000) { rule.onAllNodes(hasText("✓ 받음")).fetchSemanticsNodes().isNotEmpty() }
     rule.onNodeWithText("다 받았어요").assertExists()
     rule.onNodeWithText("경조사").performClick()
     rule.waitTag("events_summary")
@@ -275,7 +277,7 @@ class Screens35DeviceTest {
       rule.onNodeWithTag("family_remove_member").performClick()
       waitText("아내님을 내보낼까요?")
       rule.onNodeWithText("내보내기").performClick()
-      rule.waitUntil(20_000) { rule.onAllNodes(hasTestTag("family_new_password")).fetchSemanticsNodes().isNotEmpty() }
+      rule.waitSafely(20_000) { rule.onAllNodes(hasTestTag("family_new_password")).fetchSemanticsNodes().isNotEmpty() }
       val members = eventually(read = { me.family.members.first() }) { it.isEmpty() }
       assertTrue("removed member's records are gone", members.isEmpty())
       val newPw = runBlocking { me.settings.current().familySyncPasswordEncrypted }
@@ -311,7 +313,7 @@ class Screens35DeviceTest {
     rule.onNodeWithTag("trash_restore_$id").performClick()
     val back = eventually(read = { ledger.transactions.first() }) { list -> list.any { it.memo == "쿠팡 세탁세제" } }
     assertTrue("restored", back.any { it.memo == "쿠팡 세탁세제" })
-    rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("trash_row_$id")).fetchSemanticsNodes().isEmpty() }
+    rule.waitSafely(20_000) { rule.onAllNodes(hasTestTag("trash_row_$id")).fetchSemanticsNodes().isEmpty() }
   }
 
   /** 분석 카드: '근거 보기'를 펼치고, '다른 질문 보기'에서 다른 질문의 답을 연다. */
@@ -328,11 +330,11 @@ class Screens35DeviceTest {
     val shownBefore = titles.filter { rule.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() }.toSet()
     rule.onNodeWithTag("analyst_more").performScrollTo().performClick()
     // 펼친 목록에만 있는 질문(처음엔 안 보이던 것) 하나를 눌러 답을 연다.
-    rule.waitUntil(10_000) { titles.any { it !in shownBefore && rule.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() } }
+    rule.waitSafely(20_000) { titles.any { it !in shownBefore && rule.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() } }
     val before = rule.onAllNodes(hasText("근거 보기")).fetchSemanticsNodes().size
     val other = titles.first { it !in shownBefore && rule.onAllNodes(hasText(it)).fetchSemanticsNodes().isNotEmpty() }
     rule.onAllNodesWithText(other).onFirst().performScrollTo().performClick()
-    rule.waitUntil(10_000) {
+    rule.waitSafely(20_000) {
       rule.onAllNodes(hasText("근거 보기")).fetchSemanticsNodes().size > before ||
         rule.onAllNodes(hasText("자동 분석")).fetchSemanticsNodes().size > 1
     }
@@ -348,7 +350,7 @@ class Screens35DeviceTest {
     rule.onNodeWithTag("widget_cfg_item_score").performScrollTo().performClick()
     rule.onNodeWithTag("widget_cfg_mask").performScrollTo().performClick()
     rule.onNodeWithTag("widget_cfg_save").performClick()
-    rule.waitUntil(5_000) { saved != null }
+    rule.waitSafely(20_000) { saved != null }
     val cfg = saved!!
     assertEquals(listOf(WidgetItem.REMAINING, WidgetItem.TODAY, WidgetItem.MONTH), cfg.items)
     assertTrue(cfg.maskAmounts)
