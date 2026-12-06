@@ -41,7 +41,9 @@ data class FamilyMonth(
   /** Everyone's spending that counts toward the budget ("예산 제외" left out). */
   val budgetExpense: Long = 0,
   /** 가족 정산: #공동 spending each person paid (this phone first). */
-  val sharedPaid: List<Pair<String, Long>> = emptyList()
+  val sharedPaid: List<Pair<String, Long>> = emptyList(),
+  /** 같은 지출을 둘이 각자 기록한 쌍: 합산에서 한 번만 셌다 (dropped 쪽이 빠짐). */
+  val merged: List<com.moneyflow.domain.family.SharedDuplicate> = emptyList()
 ) {
   val totalIncome: Long get() = people.sumOf { it.income }
   val totalExpense: Long get() = people.sumOf { it.expense }
@@ -127,7 +129,9 @@ class FamilyRepository @Inject constructor(
         FamilyTransactionEntity(
           memberId = memberId, type = it.type, amount = it.amount, category = it.category,
           timestamp = it.timestamp, memo = it.memo, isExcludedFromBudget = it.isExcludedFromBudget,
-          dealKind = it.dealKind, splitPeople = it.splitPeople
+          dealKind = it.dealKind, splitPeople = it.splitPeople,
+          // Their record's own id: keeps '서로 다른 지출이에요' across re-imports (every backup file has it).
+          sourceId = it.id.takeIf { id -> id > 0 }
         )
       })
       // 그 가족이 표시한 '받았어요' (3.5 이후 백업에만 있음). 예전 파일이면 null로 둬서 "상대 휴대폰에서 표시"로 보인다.
@@ -184,9 +188,16 @@ class FamilyRepository @Inject constructor(
       dao.observeBetween(start, end),
       dao.observeMembers(),
       settings.settings
-    ) { allMine, family, members, s ->
+    ) { allMine, allFamily, members, s ->
       // 3.5: 가족 생활비 합계에는 '내 돈'으로 표시한 내 기록을 넣지 않는다 (가족에게 보내는 파일에서도 빠지는 것과 같게).
-      val mine = allMine.filter { it.owner == com.moneyflow.data.model.MoneyOwner.SHARED }
+      val sharedMine = allMine.filter { it.owner == com.moneyflow.data.model.MoneyOwner.SHARED }
+      // A2: the same expense recorded by two people counts once (each person's own ledger keeps it).
+      val dup = com.moneyflow.domain.family.SharedDuplicates
+      val merged = dup.find(dup.mine(sharedMine) + dup.family(allFamily, members), s.familyUnmergedPairs, clock.zone)
+      val dropped = merged.mapTo(HashSet()) { it.dropped.key }
+      val devices = members.associate { it.id to it.deviceId }
+      val mine = sharedMine.filter { dup.myKey(it) !in dropped }
+      val family = allFamily.filter { t -> devices[t.memberId]?.let { dup.familyKey(it, t) } !in dropped }
       val me = FamilyPersonTotal(
         null, "나",
         mine.filter { it.type == TransactionType.INCOME }.sumOf { it.amount },
@@ -217,7 +228,7 @@ class FamilyRepository @Inject constructor(
       val shared = com.moneyflow.domain.family.FamilySettlement
       val sharedPaid = listOf("나" to mine.filter { shared.isShared(it.memo) }.sumOf { it.spending }) +
         members.map { m -> m.name to family.filter { it.memberId == m.id && shared.isShared(it.memo) }.sumOf { it.spending } }
-      FamilyMonth(month, listOf(me) + others, categories, s.familyBudget, budgetExpense, sharedPaid)
+      FamilyMonth(month, listOf(me) + others, categories, s.familyBudget, budgetExpense, sharedPaid, merged)
     }
   }
 }

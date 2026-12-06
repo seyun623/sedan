@@ -37,12 +37,21 @@ object CoupleHome {
     partner: List<FamilyTransactionEntity>,
     members: List<FamilyMemberEntity>,
     myBudget: Long,
-    familyBudget: Long
+    familyBudget: Long,
+    /** '서로 다른 지출이에요'로 푼 쌍 (가족 화면과 같게). */
+    unmerged: Set<String> = emptySet(),
+    zone: java.time.ZoneId = APP_ZONE
   ): CoupleHomeSummary? {
     if (members.isEmpty()) return null
-    val shared = mine.filter { it.owner != MoneyOwner.PERSONAL }
     val ids = members.map { it.id }.toSet()
-    val theirs = partner.filter { it.memberId in ids }
+    // A2: 둘이 각자 기록한 같은 지출은 한 번만 센다 (가족 화면 합산과 같은 규칙).
+    val dup = com.moneyflow.domain.family.SharedDuplicates
+    val sharedAll = mine.filter { it.owner != MoneyOwner.PERSONAL }
+    val theirAll = partner.filter { it.memberId in ids }
+    val dropped = dup.find(dup.mine(sharedAll) + dup.family(theirAll, members), unmerged, zone).mapTo(HashSet()) { it.dropped.key }
+    val devices = members.associate { it.id to it.deviceId }
+    val shared = sharedAll.filter { dup.myKey(it) !in dropped }
+    val theirs = theirAll.filter { t -> devices[t.memberId]?.let { dup.familyKey(it, t) } !in dropped }
     val expense = (shared.sumOf { it.spending } + theirs.sumOf { it.spending }).coerceAtLeast(0)
     val budgetExpense = (shared.filter { !it.isExcludedFromBudget }.sumOf { it.spending } +
       theirs.filter { !it.isExcludedFromBudget }.sumOf { it.spending }).coerceAtLeast(0)

@@ -137,6 +137,8 @@ data class AppSettings(
   val familyBudget: Long = 0L,
   /** 가족 정산 transfers marked "보냈어요" (FamilySettlement.doneKey). */
   val settledTransfers: Set<String> = emptySet(),
+  /** 가족 합산: '서로 다른 지출이에요'로 푼 쌍 ([com.moneyflow.domain.family.SharedDuplicates.pairKey]). */
+  val familyUnmergedPairs: Set<String> = emptySet(),
   /** 받을 돈 장부에서 '받았어요'로 표시한 몫 (DealLedgers.key). */
   val receivedDebts: Set<String> = emptySet(),
   /** 총급여 (세전 연봉) for the 연말정산 카드 소득공제 미리보기; 0 = not entered. */
@@ -269,6 +271,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     val RECEIPT_AUTO = booleanPreferencesKey("receipt_auto")
     val RECEIPT_LAST_SCAN = longPreferencesKey("receipt_last_scan")
     val SETTLED_TRANSFERS = androidx.datastore.preferences.core.stringSetPreferencesKey("settled_transfers")
+    val FAMILY_UNMERGED_PAIRS = androidx.datastore.preferences.core.stringSetPreferencesKey("family_unmerged_pairs")
     val RECEIVED_DEBTS = androidx.datastore.preferences.core.stringSetPreferencesKey("received_debts")
     val WIDGET_SHOW_LOCKED = booleanPreferencesKey("widget_show_amounts_locked")
     val SPLIT_INSTALLMENTS = booleanPreferencesKey("split_installments")
@@ -386,6 +389,7 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
       dismissedRecurringSuggestions = p[Keys.RECURRING_DISMISSED] ?: emptySet(),
       familyBudget = p[Keys.FAMILY_BUDGET] ?: 0L,
       settledTransfers = p[Keys.SETTLED_TRANSFERS].orEmpty(),
+      familyUnmergedPairs = p[Keys.FAMILY_UNMERGED_PAIRS].orEmpty(),
       receivedDebts = p[Keys.RECEIVED_DEBTS].orEmpty(),
       annualSalary = p[Keys.ANNUAL_SALARY] ?: 0L,
       budgetCarryOver = p[Keys.BUDGET_CARRY_OVER] ?: false,
@@ -725,6 +729,11 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
     // Keep only the newest 200 marks (keys start with the month).
     val recent = now.sorted().takeLast(200).toSet()
     it[Keys.SETTLED_TRANSFERS] = if (done) recent + key else recent - key
+  }
+  /** 가족 합산에서 한 번만 센 같은 지출을 '서로 다른 지출이에요'로 풀거나(true) 다시 묶는다(false). */
+  suspend fun setFamilyPairUnmerged(pairKey: String, unmerged: Boolean) = store.edit {
+    val now = it[Keys.FAMILY_UNMERGED_PAIRS].orEmpty()
+    it[Keys.FAMILY_UNMERGED_PAIRS] = if (unmerged) now + pairKey else now - pairKey
   }
   suspend fun setDebtReceived(key: String, received: Boolean) = store.edit {
     val now = it[Keys.RECEIVED_DEBTS].orEmpty()

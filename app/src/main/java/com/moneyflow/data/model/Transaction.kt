@@ -103,7 +103,9 @@ object FinanceCategories {
     Index("toAccountId"),
     // No index on deletedAt: SQLite would pick it for "deletedAt IS NULL" (almost every row) instead of
     // the timestamp index and sort the whole table (measured in docs/perf-2026-12.md).
-    Index(value = ["dedupKey"], unique = true)
+    Index(value = ["dedupKey"], unique = true),
+    // '중복 같아요' (v13): almost always NULL, so the index stays tiny; read only as "IS NOT NULL" / "= id".
+    Index("dupOfId")
   ]
 )
 data class TransactionEntity(
@@ -135,7 +137,12 @@ data class TransactionEntity(
   /** 더치페이로 나눈 사람 이름 (쉼표로 구분, 나는 빼고). */
   val splitPeople: String? = null,
   /** 휴지통에 넣은 시각. null이면 살아 있는 기록. 휴지통 기록은 잔액·합계·통계에서 빠진다. */
-  val deletedAt: Long? = null
+  val deletedAt: Long? = null,
+  /**
+   * '중복 같아요' (v13): 자동 기록이 30분 안의 같은 가게·같은 금액·같은 계좌 자동 기록과 겹칠 때, 먼저 기록된
+   * 쪽의 id. 지우지 않고 표시만 한다. '둘 다 맞아요'를 누르면 null로 돌아가고 다시 표시되지 않는다.
+   */
+  val dupOfId: Long? = null
 ) {
   val isDeleted: Boolean get() = deletedAt != null
   val splitPeopleList: List<String> get() = splitPeople?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()

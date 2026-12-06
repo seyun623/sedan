@@ -83,7 +83,7 @@ internal fun familyShareTransactions(all: List<TransactionEntity>, scope: Family
       .map {
         it.copy(
           splitPeople = null, accountName = "", toAccountId = null, toAccountName = null, paymentMethod = "",
-          dedupKey = null, recurringId = null, goalId = null
+          dedupKey = null, recurringId = null, goalId = null, dupOfId = null
         )
       }
   }
@@ -434,6 +434,9 @@ class BackupRepository @Inject constructor(
     w.name("owner").value(t.owner.name).name("dealKind").value(t.dealKind.name)
     w.name("splitPeople").value(t.splitPeople)
     w.name("deletedAt"); t.deletedAt?.let { w.value(it) } ?: w.nullValue()
+    // v13 '중복 같아요': only on flagged records, at the end, so every other record is byte-for-byte what
+    // older versions wrote (they ignore the extra key).
+    t.dupOfId?.let { w.name("dupOfId").value(it) }
     w.endObject()
   }
 
@@ -449,7 +452,8 @@ class BackupRepository @Inject constructor(
     // Files from before 3.4.0 have none of these: everything shared, normal, not in the trash.
     owner = enumOf(o.optString("owner", "SHARED"), com.moneyflow.data.model.MoneyOwner.SHARED),
     dealKind = enumOf(o.optString("dealKind", "NORMAL"), com.moneyflow.data.model.DealKind.NORMAL),
-    splitPeople = o.optStringOrNull("splitPeople"), deletedAt = o.optLongOrNull("deletedAt")
+    splitPeople = o.optStringOrNull("splitPeople"), deletedAt = o.optLongOrNull("deletedAt"),
+    dupOfId = o.optLongOrNull("dupOfId")
   )
 
   private fun goalJson(g: SavingGoalEntity) = JSONObject()

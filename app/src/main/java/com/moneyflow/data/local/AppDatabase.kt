@@ -44,7 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
   abstract fun familyDao(): FamilyDao
 
   companion object {
-    const val VERSION = 12
+    const val VERSION = 13
     const val NAME = "moneyflow_finance.db"
   }
 }

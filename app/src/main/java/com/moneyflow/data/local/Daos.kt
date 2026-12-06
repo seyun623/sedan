@@ -128,6 +128,18 @@ interface TransactionDao {
   )
   suspend fun findAutoCapturedNear(type: TransactionType, amount: Long, from: Long, to: Long): List<TransactionEntity>
 
+  /** '중복 같아요'로 표시된 살아 있는 자동 기록 (먼저 기록된 쪽은 [TransactionEntity.dupOfId]). */
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND dupOfId IS NOT NULL ORDER BY timestamp DESC, id DESC")
+  fun observeSuspectedDuplicates(): Flow<List<TransactionEntity>>
+
+  /** '둘 다 맞아요': 표시를 지운다 (다시 표시되지 않는다: 표시는 기록하는 순간에만 붙는다). */
+  @Query("UPDATE transactions SET dupOfId = NULL WHERE id = :id")
+  suspend fun clearDupOf(id: Long)
+
+  /** The record [id] went to the trash: nothing is '중복 같아요' with it any more. */
+  @Query("UPDATE transactions SET dupOfId = NULL WHERE dupOfId = :id")
+  suspend fun clearDupOfPointingTo(id: Long)
+
   /** Existing transactions of an account in a time range (duplicate check for card imports). */
   @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND accountId = :accountId AND timestamp BETWEEN :from AND :to")
   suspend fun getForAccountBetween(accountId: Long, from: Long, to: Long): List<TransactionEntity>

@@ -121,6 +121,10 @@ class LedgerViewModel @Inject constructor(
     settings.settings.map { it.ledgerSavedFilters }.distinctUntilChanged().map { SavedFilters.decode(it) }
   ) { tags, saved -> tags to saved }
 
+  /** '중복 같아요' 쌍 개수 (가계부 위 안내). */
+  val duplicateCount: StateFlow<Int> = ledger.suspectedDuplicates.map { it.size }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
   val uiState: StateFlow<LedgerUiState> = combine(
     ledger.transactions, ledger.accounts, monthStore.month, filters, extras
   ) { all, accounts, month, f, (tags, saved) -> build(all, accounts, month, f).copy(allTags = tags, savedFilters = saved) }

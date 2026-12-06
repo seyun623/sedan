@@ -10,6 +10,7 @@ import com.moneyflow.data.model.TransactionSource
 import com.moneyflow.data.model.TransactionType
 import com.moneyflow.domain.AppClock
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,6 +21,9 @@ sealed interface LedgerResult {
   data object Ok : LedgerResult
   data class Rejected(val reason: String) : LedgerResult
 }
+
+/** '중복 같아요': [later] was auto-recorded up to 30 minutes after [earlier], same shop, amount and account. */
+data class DuplicatePair(val earlier: TransactionEntity, val later: TransactionEntity)
 
 /**
  * Accounts, transactions and saving goals. Every write that changes a balance runs in a
@@ -126,6 +130,19 @@ class LedgerRepository @Inject constructor(
 
   // ---- 휴지통 --------------------------------------------------------------------------------
 
+  /**
+   * '중복 같아요' pairs (later record + the earlier one it may repeat), newest first. A pair whose
+   * earlier record is gone is left out.
+   */
+  val suspectedDuplicates: Flow<List<DuplicatePair>> = txDao.observeSuspectedDuplicates().map { later ->
+    later.mapNotNull { tx ->
+      tx.dupOfId?.let { txDao.getById(it) }?.takeIf { !it.isDeleted }?.let { DuplicatePair(earlier = it, later = tx) }
+    }
+  }
+
+  /** '둘 다 맞아요': both are real payments; the mark goes and does not come back. */
+  suspend fun markNotDuplicate(id: Long) = txDao.clearDupOf(id)
+
   /** Records in the trash, newest deletion first. */
   val trash: Flow<List<TransactionEntity>> = txDao.observeDeleted()
 
@@ -163,6 +180,8 @@ class LedgerRepository @Inject constructor(
   private suspend fun softDelete(current: TransactionEntity) {
     txDao.update(current.copy(deletedAt = clock.nowMillis()))
     revertEffects(current)
+    // One of a '중복 같아요' pair is gone: the other one is no longer in question.
+    txDao.clearDupOfPointingTo(current.id)
   }
 
   private suspend fun undelete(stored: TransactionEntity) {

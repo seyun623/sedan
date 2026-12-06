@@ -92,9 +92,12 @@ fun LedgerScreen(
   onOpenTransaction: (Long) -> Unit,
   viewModel: LedgerViewModel = hiltViewModel(),
   /** Shown as a back arrow when the screen is opened from 간단 모드 (no bottom tabs there). */
-  onBack: (() -> Unit)? = null
+  onBack: (() -> Unit)? = null,
+  /** '중복 같은 내역 n건' 안내를 누르면. */
+  onOpenDuplicates: () -> Unit = {}
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val duplicateCount by viewModel.duplicateCount.collectAsStateWithLifecycle()
   val query by viewModel.queryInput.collectAsStateWithLifecycle()
   val context = LocalContext.current
   val exportScope = rememberCoroutineScope()
@@ -157,6 +160,17 @@ fun LedgerScreen(
           onOpenDetail = { showDetail = true },
           onApplySaved = viewModel::applySaved
         )
+      }
+
+      if (duplicateCount > 0) {
+        item(key = "duplicates", contentType = "duplicates") {
+          com.moneyflow.ui.common.MfLinkBox(
+            title = "중복 같은 내역 ${duplicateCount}건",
+            subtitle = "같은 결제가 두 번 기록된 것 같아요. 눌러서 확인해 주세요.",
+            modifier = Modifier.testTag("ledger_duplicates"),
+            onClick = onOpenDuplicates
+          )
+        }
       }
 
       if (filters.isCalendarView) {

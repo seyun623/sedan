@@ -44,7 +44,12 @@ data class FamilyTransactionEntity(
   @ColumnInfo(defaultValue = "NORMAL")
   val dealKind: DealKind = DealKind.NORMAL,
   /** 더치페이를 나눈 사람 / 받을 돈의 받을 사람 (쉼표 구분). */
-  val splitPeople: String? = null
+  val splitPeople: String? = null,
+  /**
+   * 그 가족 휴대폰에서의 기록 번호 (v13, 백업 파일의 "id"). 다시 불러와도 같아서, '서로 다른 지출이에요'
+   * 표시를 기억하는 데 쓴다. v13 전에 불러온 기록은 null (다음 합산 때 채워진다).
+   */
+  val sourceId: Long? = null
 )
 
 /** A family member's saving goal, copied from their backup (for shared goals). */

@@ -185,7 +185,7 @@ class HomeViewModel @Inject constructor(
     val debts = accounts.filter { it.isDebt }.sumOf { it.balance }
     val monthTxs = stats.inMonth(txs, month)
     val couple = if (s.effectiveHouseholdMode == com.moneyflow.data.repository.HouseholdMode.COUPLE && s.coupleHomeCombined)
-      com.moneyflow.domain.CoupleHome.summarize(monthTxs, family.second, family.first, myBudget.total, s.familyBudget) else null
+      com.moneyflow.domain.CoupleHome.summarize(monthTxs, family.second, family.first, myBudget.total, s.familyBudget, s.familyUnmergedPairs, clock.zone) else null
     val coupleWanted = s.effectiveHouseholdMode == com.moneyflow.data.repository.HouseholdMode.COUPLE && s.coupleHomeCombined
     val budget = if (couple != null) myBudget.copy(total = couple.budget) else myBudget
     val budgetExpense = couple?.budgetExpense ?: stats.budgetExpense(monthTxs)
