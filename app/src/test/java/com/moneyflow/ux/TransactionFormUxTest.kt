@@ -93,8 +93,8 @@ class TransactionFormUxTest {
     val id = ledger.addTransaction(expense(9_000, bankId))
     val vm = vm(id)
     withTimeout(5_000) { vm.editing.filterNotNull().first() }
-    val msg = async { withTimeout(5_000) { bus.messages.first() } }
-    val closed = async { withTimeout(5_000) { vm.events.first() } }
+    val msg = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { withTimeout(5_000) { bus.messages.first() } }
+    val closed = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { withTimeout(5_000) { vm.events.first() } }
     vm.requestDelete()
     assertEquals(FormEvent.Closed, closed.await())
     val m: UserMessage = msg.await()
