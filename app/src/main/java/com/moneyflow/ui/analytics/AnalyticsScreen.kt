@@ -361,7 +361,7 @@ private fun NetWorthCard(points: List<com.moneyflow.domain.report.NetWorthPoint>
     )
     prev?.let { p ->
       val diff = last.netWorth - p.netWorth
-      val diffText = "지난달보다 " + (if (diff >= 0) "▲ " else "▼ ") + Formatters.formatCurrency(kotlin.math.abs(diff))
+      val diffText = if (diff == 0L) "지난달과 같아요" else "지난달보다 " + (if (diff > 0) "▲ " else "▼ ") + Formatters.formatCurrency(kotlin.math.abs(diff))
       Text(
         diffText,
         style = MaterialTheme.typography.bodySmall, color = Gray600,

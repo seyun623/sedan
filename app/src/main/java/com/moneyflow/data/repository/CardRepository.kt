@@ -44,12 +44,14 @@ class CardRepository @Inject constructor(
    * Status of every card that has 실적 settings or benefits, recomputed when transactions change.
    * A card with benefits only gets a profile without a 실적 target (target = 0).
    */
-  val statuses: Flow<List<CardStatus>> = combine(dao.observeProfiles(), dao.observeBenefits(), transactions) { profiles, benefits, txs ->
+  private val computedStatuses: Flow<List<CardStatus>> = combine(dao.observeProfiles(), dao.observeBenefits(), transactions) { profiles, benefits, txs ->
     val today = clock.today()
     val withProfile = profiles.map { it.accountId }.toSet()
     val benefitOnly = benefits.map { it.accountId }.distinct().filter { it !in withProfile }.map { CardProfileEntity(it, 0) }
     (profiles + benefitOnly).map { calc.status(it, benefits, txs, today) }
-  }.shareIn(shareScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), replay = 1)
+  }
+
+  val statuses: Flow<List<CardStatus>> = computedStatuses.shareIn(shareScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), replay = 1)
 
   /** "어디서 어떤 카드?" rows for the home screen. */
   val guide: Flow<List<CardGuideRow>> = combine(statuses, transactions) { st, txs ->
@@ -63,7 +65,11 @@ class CardRepository @Inject constructor(
     )
   }
 
-  suspend fun currentStatuses(): List<CardStatus> = statuses.first()
+  /**
+   * Freshly computed for today. Not the shared [statuses]: a screen that kept listening across
+   * midnight would hand back statuses for an old 'today' (old 실적 period) since no data changed.
+   */
+  suspend fun currentStatuses(): List<CardStatus> = computedStatuses.first()
 
   fun recommend(statuses: List<CardStatus>, category: String, memo: String, amount: Long): List<CardPick> =
     recommender.recommend(statuses, category, memo, amount)

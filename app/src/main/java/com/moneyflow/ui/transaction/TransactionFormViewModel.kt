@@ -240,7 +240,7 @@ class TransactionFormViewModel @Inject constructor(
     val removed = ledger.deleteTransaction(tx)
     if (removed != null) {
       messages.show(
-        UserMessage("'${removed.memo}' 내역을 휴지통으로 옮겼어요.", "실행 취소") { ledger.restoreTransaction(removed) }
+        UserMessage("'${removed.memo.ifBlank { removed.category }}' 내역을 휴지통으로 옮겼어요.", "실행 취소") { ledger.restoreTransaction(removed) }
       )
     }
     _events.send(FormEvent.Closed)
