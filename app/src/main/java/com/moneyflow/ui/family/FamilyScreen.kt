@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -130,6 +131,12 @@ class FamilyViewModel @Inject constructor(
   fun setSettled(key: String, done: Boolean) = viewModelScope.launch { settingsRepository.setTransferSettled(key, done) }
 
   fun moveMonth(delta: Long) { _month.value = _month.value.plusMonths(delta) }
+
+  /** '서로 다른 지출이에요': the pair is counted twice again, and never merged again. */
+  fun unmerge(pairKey: String) = viewModelScope.launch {
+    settingsRepository.setFamilyPairUnmerged(pairKey, true)
+    messages.show("서로 다른 지출로 따로 셌어요.")
+  }
 
   fun setHouseholdMode(mode: com.moneyflow.data.repository.HouseholdMode) = viewModelScope.launch { settingsRepository.setHouseholdMode(mode) }
   fun setCoupleHomeCombined(on: Boolean) = viewModelScope.launch { settingsRepository.setCoupleHomeCombined(on) }
@@ -269,7 +276,7 @@ fun FamilyScreen(
       onNext = { viewModel.moveMonth(1) },
       modifier = Modifier.padding(horizontal = 8.dp)
     )
-    summary?.let { s -> FamilySummary(s, onEditBudget = { editBudget = true }) }
+    summary?.let { s -> FamilySummary(s, onEditBudget = { editBudget = true }, onUnmerge = viewModel::unmerge) }
 
     // 3.4: #공동 반반 정산은 쓰지 않기로 해서 화면에서 뺐어요 (기록·메모 태그는 그대로).
 
@@ -345,7 +352,7 @@ private fun FamilyMemberChip(names: List<String>, onClick: () -> Unit) {
 }
 
 @Composable
-private fun FamilySummary(s: FamilyMonth, onEditBudget: () -> Unit) {
+private fun FamilySummary(s: FamilyMonth, onEditBudget: () -> Unit, onUnmerge: (String) -> Unit = {}) {
   androidx.compose.material3.Surface(
     shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
     color = com.moneyflow.ui.theme.CardSurface,
@@ -385,6 +392,7 @@ private fun FamilySummary(s: FamilyMonth, onEditBudget: () -> Unit) {
           }
         }
       }
+      if (s.merged.isNotEmpty()) MergedDuplicates(s.merged, onUnmerge)
       if (s.categories.isNotEmpty()) {
         Spacer(Modifier.height(12.dp))
         Text("함께 많이 쓴 곳", fontWeight = FontWeight.Bold, color = Gray900)
@@ -457,3 +465,39 @@ private fun SharedGoalRow(g: com.moneyflow.data.repository.SharedGoal) {
   }
 }
 
+/** A2: "같은 지출 n건은 한 번만 셌어요" — 눌러서 어떤 것인지 보고, 잘못 묶였으면 푼다. */
+@Composable
+private fun MergedDuplicates(merged: List<com.moneyflow.domain.family.SharedDuplicate>, onUnmerge: (String) -> Unit) {
+  var open by rememberSaveable { mutableStateOf(false) }
+  Spacer(Modifier.height(8.dp))
+  TextButton(
+    onClick = { open = !open },
+    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("family_merged")
+  ) {
+    Text(
+      "같은 지출 ${merged.size}건은 한 번만 셌어요 ${if (open) "▲" else "▼"}",
+      color = Gray900, fontSize = 15.sp, modifier = Modifier.weight(1f)
+    )
+  }
+  if (open) {
+    Text(
+      "둘이 각자 기록한 같은 지출(같은 금액·가게, 하루 안)이에요. 각자의 가계부에는 그대로 있어요.",
+      color = Gray600, fontSize = 13.sp
+    )
+    merged.forEach { d ->
+      Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("family_merged_${d.pairKey}"), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+          Text(
+            "${d.kept.memo.ifBlank { "지출" }} ${Formatters.formatCurrency(d.kept.amount)}",
+            color = Gray900, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+          )
+          Text(
+            "${Formatters.formatDateTime(d.kept.timestamp)} · ${d.kept.person}·${d.dropped.person} 둘 다 기록",
+            color = Gray600, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+          )
+        }
+        TextButton(onClick = { onUnmerge(d.pairKey) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("서로 다른 지출이에요") }
+      }
+    }
+  }
+}

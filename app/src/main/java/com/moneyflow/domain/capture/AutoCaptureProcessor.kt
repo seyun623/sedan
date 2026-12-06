@@ -24,7 +24,14 @@ enum class CaptureChannel {
 }
 
 sealed interface CaptureOutcome {
-  data class Recorded(val transactionId: Long, val payment: ParsedPayment, val account: AccountEntity, val newAccount: Boolean = false) : CaptureOutcome
+  data class Recorded(
+    val transactionId: Long,
+    val payment: ParsedPayment,
+    val account: AccountEntity,
+    val newAccount: Boolean = false,
+    /** Recorded but marked '중복 같아요' (a late copy of a payment already recorded, see [TransactionEntity.dupOfId]). */
+    val suspectDuplicate: Boolean = false
+  ) : CaptureOutcome
   data class CancelledOriginal(val removed: TransactionEntity) : CaptureOutcome
   /** Foreign-currency payment: the user was asked to enter the KRW amount. */
   data class NeedsKrwAmount(val prompt: ForeignPaymentPrompt) : CaptureOutcome
@@ -43,6 +50,9 @@ sealed interface CaptureOutcome {
  *   always rejected. SMS must name a card company or bank.
  * - The same payment is stored once even if it arrives via SMS, the SMS app's notification and the
  *   card app's push: a content-based dedup key plus a ±3 minute same-amount check.
+ * - A copy arriving later than that (a late SMS) is still recorded — the same price at the same shop
+ *   can be two real purchases — but marked '중복 같아요' for the user to decide (±30 minutes, same
+ *   shop, same account).
  * - "승인취소" removes the matching purchase instead of adding another expense.
  */
 @Singleton
@@ -279,6 +289,14 @@ class AutoCaptureProcessor @Inject constructor(
         append(payment.merchant)
         payment.installmentMonths?.let { append(" (할부 ${it}개월)") }
       }
+      val months = payment.installmentMonths
+      val splitting = s.splitInstallments && months != null && months > 1 && payment.type == TransactionType.EXPENSE
+      // '중복 같아요': not within 3 minutes (those were skipped above), but within 30 at the same shop on
+      // the same account. Split installments are left alone (their parts are checked above).
+      val dupOf = if (payment.type == TransactionType.TRANSFER || splitting) null else
+        db.transactionDao().findAutoCapturedNear(payment.type, payment.amount, timestamp - SUSPECT_WINDOW_MS, timestamp + SUSPECT_WINDOW_MS)
+          .filter { it.accountId == account.id && sameShopStrict(it.memo, payment.merchant) }
+          .minByOrNull { kotlin.math.abs(it.timestamp - timestamp) }
       val tx =
         TransactionEntity(
           type = payment.type,
@@ -296,16 +314,16 @@ class AutoCaptureProcessor @Inject constructor(
           source = if (channel == CaptureChannel.SMS) TransactionSource.SMS else TransactionSource.NOTIFICATION,
           dedupKey = key,
           toAccountId = billTarget?.id,
-          toAccountName = billTarget?.name
+          toAccountName = billTarget?.name,
+          dupOfId = dupOf?.id
         )
       if (dryRun) return@withTransaction CaptureOutcome.WouldRecord(payment, account, account.id == 0L)
-      val months = payment.installmentMonths
-      val id = if (s.splitInstallments && months != null && months > 1 && payment.type == TransactionType.EXPENSE) {
-        InstallmentSplitter.split(tx, months, clock.zone).map { ledger.insertWithEffects(it) }.first()
+      val id = if (splitting) {
+        InstallmentSplitter.split(tx, months!!, clock.zone).map { ledger.insertWithEffects(it) }.first()
       } else {
         ledger.insertWithEffects(tx)
       }
-      CaptureOutcome.Recorded(id, payment, account, createdAccount)
+      CaptureOutcome.Recorded(id, payment, account, createdAccount, suspectDuplicate = dupOf != null)
     }
   }
 
@@ -420,6 +438,18 @@ class AutoCaptureProcessor @Inject constructor(
     return a.name.contains(core) || a.bankName.contains(core)
   }
 
+  /**
+   * The same shop for '중복 같아요': the names match after spaces / (주) are dropped, or one contains the
+   * other. Stricter than [sameShop] (no "first two letters" rule, unknown shop never matches).
+   */
+  private fun sameShopStrict(memo: String, merchant: String): Boolean {
+    fun norm(s: String) = s.substringBefore(" (").replace(Regex("[\\s()（）㈜]|주식회사"), "").lowercase()
+    if (merchant == UNKNOWN_MERCHANT || memo.startsWith(UNKNOWN_MERCHANT)) return false
+    val a = norm(memo)
+    val b = norm(merchant)
+    return a.length >= 2 && b.length >= 2 && (a == b || a.contains(b) || b.contains(a))
+  }
+
   private fun sameShop(memo: String, merchant: String): Boolean {
     fun norm(s: String) = s.substringBefore(" (").replace(Regex("[\\s()（）㈜]|주식회사"), "").lowercase()
     val a = norm(memo)
@@ -509,6 +539,8 @@ class AutoCaptureProcessor @Inject constructor(
 
   companion object {
     const val DUPLICATE_WINDOW_MS = 3 * 60_000L
+    /** '중복 같아요': a copy arriving up to 30 minutes apart is recorded but marked. */
+    const val SUSPECT_WINDOW_MS = 30 * 60_000L
     const val CANCEL_LOOKBACK_MS = 60L * 24 * 60 * 60_000
     private const val DAY_MS = 24 * 60 * 60_000L
     private const val UNKNOWN_MERCHANT = "알 수 없는 가맹점"

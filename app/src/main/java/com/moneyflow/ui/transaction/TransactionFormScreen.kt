@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.moneyflow.ai.CategorySuggestionUiState
@@ -110,6 +111,7 @@ fun TransactionFormScreen(
   val accounts by viewModel.accounts.collectAsStateWithLifecycle()
   val editing by viewModel.editing.collectAsStateWithLifecycle()
   val editingNotFound by viewModel.editingNotFound.collectAsStateWithLifecycle()
+  val duplicateOf by viewModel.duplicateOf.collectAsStateWithLifecycle()
   val suggestion by viewModel.categorySuggestionState.collectAsStateWithLifecycle()
   // The AI suggestion UI appears only when AI is turned on with an API key (Settings → AI 설정).
   val showAi by viewModel.aiReady.collectAsStateWithLifecycle()
@@ -385,6 +387,10 @@ fun TransactionFormScreen(
               val valid = FinanceCategories.categoriesFor(newType)
               if (category !in valid) category = valid.first()
             }
+          }
+
+          duplicateOf?.let { earlier ->
+            DuplicateNotice(earlier, onDelete = { viewModel.requestDelete() }, onKeepBoth = { viewModel.keepBothNotDuplicate() })
           }
 
           if (!isEditMode) {
@@ -1046,4 +1052,25 @@ private fun ReceiptButtons(
     ) { Text("앨범에서 고르기") }
   }
   if (busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth(), color = TossBlue)
+}
+
+/** '중복 같아요' (편집 화면): 먼저 기록된 같은 결제를 보여 주고, 이 내역을 지우거나 둘 다 둔다. */
+@Composable
+private fun DuplicateNotice(earlier: com.moneyflow.data.model.TransactionEntity, onDelete: () -> Unit, onKeepBoth: () -> Unit) {
+  com.moneyflow.ui.common.MfCard(modifier = Modifier.testTag("form_duplicate_notice")) {
+    Text("중복 같아요", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = com.moneyflow.ui.theme.Gray900)
+    Text(
+      "${com.moneyflow.util.Formatters.formatDateTime(earlier.timestamp)}에 '${earlier.memo.ifBlank { earlier.category }}' " +
+        "${com.moneyflow.util.Formatters.formatCurrency(earlier.amount)}이(가) 먼저 기록돼 있어요. 같은 결제라면 이 내역을 지워 주세요.",
+      fontSize = 14.sp, lineHeight = 20.sp, color = com.moneyflow.ui.theme.Gray700
+    )
+    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+      androidx.compose.material3.TextButton(onClick = onKeepBoth, modifier = Modifier.heightIn(min = 48.dp).testTag("form_duplicate_keep")) {
+        Text("둘 다 맞아요", fontSize = 16.sp, color = com.moneyflow.ui.theme.Gray700)
+      }
+      androidx.compose.material3.TextButton(onClick = onDelete, modifier = Modifier.heightIn(min = 48.dp).testTag("form_duplicate_delete")) {
+        Text("이 내역 지우기", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = com.moneyflow.ui.theme.TossBlueText)
+      }
+    }
+  }
 }

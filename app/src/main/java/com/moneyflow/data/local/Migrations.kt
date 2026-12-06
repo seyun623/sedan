@@ -171,3 +171,15 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
     db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_accountId_timestamp` ON `transactions` (`accountId`, `timestamp`)")
   }
 }
+
+/**
+ * 13: '중복 같아요' 표시(transactions.dupOfId)와 가족 기록의 원래 번호(family_transactions.sourceId).
+ * 둘 다 비어 있는 칸을 더하기만 한다 (기존 기록 그대로).
+ */
+val MIGRATION_12_13 = object : Migration(12, 13) {
+  override fun migrate(db: SupportSQLiteDatabase) {
+    db.execSQL("ALTER TABLE `transactions` ADD COLUMN `dupOfId` INTEGER")
+    db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_dupOfId` ON `transactions` (`dupOfId`)")
+    db.execSQL("ALTER TABLE `family_transactions` ADD COLUMN `sourceId` INTEGER")
+  }
+}

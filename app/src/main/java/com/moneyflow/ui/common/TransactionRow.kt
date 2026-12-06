@@ -124,6 +124,7 @@ fun TransactionRow(
         )
         if (transaction.isExcludedFromBudget) Badge("예산제외")
         if (transaction.source.isAutoCaptured) Badge("자동")
+        if (transaction.dupOfId != null) Badge("중복 같아요")
       }
       Text(
         text = subtitle,

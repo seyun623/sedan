@@ -31,6 +31,8 @@ object Routes {
   const val FAMILY_SHARE = "family/share"
   const val PRIVACY = "settings/privacy"
   const val TRASH = "settings/trash"
+  /** '중복 같아요' 내역 확인. */
+  const val DUPLICATES = "ledger/duplicates"
   const val TITLES = "settings/titles"
   /** 받을 돈·경조사 장부 (tab = DEBTS | EVENTS). */
   const val LEDGERS = "ledgers/{tab}"

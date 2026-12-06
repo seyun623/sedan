@@ -191,7 +191,8 @@ fun MoneyFlowNavHost(
         LedgerScreen(
           onAddTransaction = { openTransaction(null) },
           onOpenTransaction = { openTransaction(it) },
-          onBack = if (simpleMode) ({ navController.popBackStack() }) else null
+          onBack = if (simpleMode) ({ navController.popBackStack() }) else null,
+          onOpenDuplicates = { navController.navigate(Routes.DUPLICATES) }
         )
       }
       composable(Routes.ANALYTICS) {
@@ -282,6 +283,9 @@ fun MoneyFlowNavHost(
       }
       composable(Routes.TITLES) { com.moneyflow.ui.titles.TitlesScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.TRASH) { com.moneyflow.ui.settings.TrashScreen(onBack = { navController.popBackStack() }) }
+      composable(Routes.DUPLICATES) {
+        com.moneyflow.ui.ledger.DuplicateReviewScreen(onBack = { navController.popBackStack() }, onOpenTransaction = { openTransaction(it) })
+      }
       composable(Routes.PRIVACY) { com.moneyflow.ui.settings.PrivacyScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.DRIVE) { com.moneyflow.ui.settings.DriveSettingsScreen(onBack = { navController.popBackStack() }) }
       composable(Routes.FAMILY) {

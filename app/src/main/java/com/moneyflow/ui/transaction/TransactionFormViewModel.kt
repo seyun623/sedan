@@ -120,12 +120,26 @@ class TransactionFormViewModel @Inject constructor(
   val categorySuggestionState: StateFlow<CategorySuggestionUiState> = _suggestion.asStateFlow()
   private var suggestionJob: Job? = null
 
+  /** '중복 같아요': the earlier record this one may repeat (edit mode, still alive). */
+  private val _duplicateOf = MutableStateFlow<TransactionEntity?>(null)
+  val duplicateOf: StateFlow<TransactionEntity?> = _duplicateOf.asStateFlow()
+
   init {
     if (editingId > 0) viewModelScope.launch {
       val tx = ledger.getTransaction(editingId)
       _editing.value = tx
       _editingNotFound.value = tx == null
+      _duplicateOf.value = tx?.dupOfId?.let { ledger.getTransaction(it) }?.takeIf { !it.isDeleted }
     }
+  }
+
+  /** '둘 다 맞아요' on the form: the mark goes and is not shown again. */
+  fun keepBothNotDuplicate() = viewModelScope.launch {
+    val tx = _editing.value ?: return@launch
+    ledger.markNotDuplicate(tx.id)
+    _editing.value = tx.copy(dupOfId = null)
+    _duplicateOf.value = null
+    messages.show("둘 다 맞는 내역으로 두었어요.")
   }
 
   /**
@@ -187,7 +201,9 @@ class TransactionFormViewModel @Inject constructor(
         source = original?.source ?: base.source,
         dedupKey = original?.dedupKey,
         recurringId = original?.recurringId,
-        goalId = original?.goalId
+        goalId = original?.goalId,
+        // Still '중복 같아요' until the user says which (editing isn't an answer).
+        dupOfId = original?.dupOfId
       )
       when (val r = ledger.updateTransaction(updated)) {
         LedgerResult.Ok -> { messages.show("내역을 수정했어요."); _events.send(FormEvent.Closed) }
