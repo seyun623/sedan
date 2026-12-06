@@ -22,7 +22,7 @@ object CsvExportHelper {
     titleSuffix: String = ""
   ) {
     if (transactions.isEmpty()) {
-      Toast.makeText(context, "내보낼 거래 내역이 없습니다.", Toast.LENGTH_SHORT).show()
+      Toast.makeText(context, "내보낼 내역이 없어요. 기간을 바꿔 보세요.", Toast.LENGTH_SHORT).show()
       return
     }
 
@@ -32,7 +32,7 @@ object CsvExportHelper {
     } catch (e: kotlinx.coroutines.CancellationException) {
       throw e
     } catch (e: Exception) {
-      Toast.makeText(context, "CSV 내보내기 중 오류가 발생했습니다: ${e.message}", Toast.LENGTH_LONG).show()
+      Toast.makeText(context, com.moneyflow.util.UserErrors.message(e, "CSV 파일을 만들지 못했어요.", network = false), Toast.LENGTH_LONG).show()
     }
   }
 

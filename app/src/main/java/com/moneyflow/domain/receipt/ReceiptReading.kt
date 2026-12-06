@@ -49,7 +49,7 @@ class ReceiptReading @Inject constructor(
     val parser = ReceiptParser(today)
     var phoneError: String? = null
     val text = runCatching { ReceiptScanner.read(bitmap, rotation) }
-      .onFailure { com.moneyflow.util.ProblemLog.record("영수증 글자 인식", it); phoneError = "휴대폰 글자 인식 오류: ${it.javaClass.simpleName} ${it.message.orEmpty().take(80)}" }
+      .onFailure { com.moneyflow.util.ProblemLog.record("영수증 글자 인식", it); phoneError = "휴대폰 글자 인식이 실패했어요." }
       .getOrDefault("")
     parser.parse(text)?.let { return Outcome.Read(ReceiptRead(it, "휴대폰")) }
     // Faded thermal paper: black-and-white with more contrast often reads better.
@@ -69,7 +69,7 @@ class ReceiptReading @Inject constructor(
         val b64 = withContext(Dispatchers.Default) { android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP) }
         parser.parse(vision.readText(visionKey, b64))?.let { return Outcome.Read(ReceiptRead(it, "구글 Vision")) }
       } catch (e: Exception) {
-        error = e.message
+        error = com.moneyflow.util.UserErrors.short(e, "구글 Vision 오류")
       }
     }
     if (ai.canRead()) {
@@ -77,7 +77,7 @@ class ReceiptReading @Inject constructor(
       try {
         ai.read(jpeg, today)?.let { return Outcome.Read(ReceiptRead(it, "Gemini")) }
       } catch (e: Exception) {
-        error = error ?: e.message
+        error = error ?: com.moneyflow.util.UserErrors.short(e, "AI 오류")
       }
     }
     return Outcome.NotFound(phoneText.isNotBlank(), phoneText, listOfNotNull(phoneError, error).joinToString(" / ").ifEmpty { null })

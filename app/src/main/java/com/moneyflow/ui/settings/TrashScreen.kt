@@ -1,5 +1,6 @@
 package com.moneyflow.ui.settings
 
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,11 +94,11 @@ fun TrashScreen(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel())
     val list = items
     when {
       list == null -> {}
-      list.isEmpty() -> Text(
-        "휴지통이 비어 있어요.",
-        fontSize = 16.sp,
-        color = Gray700,
-        modifier = Modifier.padding(16.dp).testTag("trash_empty")
+      list.isEmpty() -> com.moneyflow.ui.common.EmptyState(
+        icon = androidx.compose.material.icons.Icons.Default.DeleteOutline,
+        title = "휴지통이 비어 있어요.",
+        description = "가계부에서 지운 내역이 ${TRASH_DAYS}일 동안 여기에 모여요.",
+        modifier = Modifier.testTag("trash_empty")
       )
       else -> {
         SettingsSection("지운 내역 ${list.size}건") {

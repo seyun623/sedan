@@ -135,7 +135,7 @@ class AiService @Inject constructor(
           else -> compat.completeJson(p.defaultBaseUrl!!, key!!, s.aiModelFor(p), "$prompt\n\n반드시 다음 형식의 JSON 객체 하나로만 답하세요:\n{\"category\":\"카테고리\"}")
         }
         "✅ 응답 성공 (${s.aiModelFor(p)}): ${answer.take(60)}"
-      }.getOrElse { "⚠ ${it.message ?: "실패"}" }
+      }.getOrElse { "⚠ " + com.moneyflow.util.UserErrors.short(it, "실패했어요") }
     }
   }
 

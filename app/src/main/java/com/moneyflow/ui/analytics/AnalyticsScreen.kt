@@ -186,7 +186,10 @@ private fun AnalyticsContent(
           EmptyState(
             icon = Icons.Default.BarChart,
             title = "${state.monthLabel}에 기록된 거래가 없어요",
-            description = "거래를 기록하면 카테고리·요일별 소비 패턴을 분석해 드려요."
+            description = "거래를 기록하면 카테고리·요일별 소비 패턴을 분석해 드려요.",
+            actionLabel = if (state.isCurrentMonth) "지난달 보기" else "이번 달로 가기",
+            onAction = if (state.isCurrentMonth) onPrevMonth else onCurrentMonth,
+            modifier = Modifier.testTag("analytics_empty")
           )
         }
       }

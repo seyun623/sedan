@@ -199,6 +199,6 @@ class BudgetViewModel @Inject constructor(
           )
         )
       }
-      .onFailure { messages.show(it.message ?: "저축하지 못했어요.") }
+      .onFailure { messages.show(com.moneyflow.util.UserErrors.message(it, "저축하지 못했어요.")) }
   }
 }

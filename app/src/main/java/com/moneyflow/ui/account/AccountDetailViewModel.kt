@@ -172,7 +172,7 @@ class AccountDetailViewModel @Inject constructor(
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
       } catch (e: Exception) {
-        BenefitReadState.Failed(e.message ?: "AI가 혜택을 읽지 못했어요.")
+        BenefitReadState.Failed(com.moneyflow.util.UserErrors.message(e, "AI가 혜택을 읽지 못했어요."))
       }
     }
   }
@@ -189,7 +189,7 @@ class AccountDetailViewModel @Inject constructor(
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
       } catch (e: com.moneyflow.ai.AiBusyException) {
-        BenefitReadState.Failed(e.message ?: "AI 사용 한도를 넘었어요.", retryName = query.trim())
+        BenefitReadState.Failed(com.moneyflow.util.UserErrors.message(e, "AI 사용 한도를 넘었어요."), retryName = query.trim())
       } catch (e: Exception) {
         // Can't list cards: search with the name as typed.
         BenefitReadState.Candidates(query.trim(), emptyList())
@@ -218,9 +218,9 @@ class AccountDetailViewModel @Inject constructor(
       } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
       } catch (e: com.moneyflow.ai.AiBusyException) {
-        BenefitReadState.Failed(e.message ?: "AI 사용 한도를 넘었어요.", retryName = cardName.trim())
+        BenefitReadState.Failed(com.moneyflow.util.UserErrors.message(e, "AI 사용 한도를 넘었어요."), retryName = cardName.trim())
       } catch (e: Exception) {
-        BenefitReadState.Failed(e.message ?: "검색하지 못했어요.")
+        BenefitReadState.Failed(com.moneyflow.util.UserErrors.message(e, "검색하지 못했어요."))
       }
     }
   }
@@ -252,6 +252,6 @@ class AccountDetailViewModel @Inject constructor(
     val from = uiState.value.account ?: return@launch
     runCatching { ledger.transfer(from, to, amount, memo) }
       .onSuccess { messages.show("${to.name}(으)로 이체를 기록했어요.") }
-      .onFailure { _events.send(AccountEvent.Error(it.message ?: "이체하지 못했어요.")) }
+      .onFailure { _events.send(AccountEvent.Error(com.moneyflow.util.UserErrors.message(it, "이체하지 못했어요."))) }
   }
 }

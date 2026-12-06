@@ -88,7 +88,7 @@ class DriveRepository @Inject constructor(
     val c = try {
       client().also { it.accessToken() }
     } catch (e: Exception) {
-      out += DriveCheck("① 봇 로그인", false, e.message ?: "실패")
+      out += DriveCheck("① 봇 로그인", false, com.moneyflow.util.UserErrors.message(e, "실패했어요."))
       return@withContext out
     }
     out += DriveCheck("① 봇 로그인", true, s.driveBotEmail.orEmpty())
@@ -98,7 +98,7 @@ class DriveRepository @Inject constructor(
       return@withContext out
     }
     val files = try { c.filesIn(folderId) } catch (e: Exception) {
-      out += DriveCheck("② 폴더 보기", false, e.message ?: "실패")
+      out += DriveCheck("② 폴더 보기", false, com.moneyflow.util.UserErrors.message(e, "실패했어요."))
       return@withContext out
     }
     out += DriveCheck("② 폴더 보기", true, "'${s.driveFolderName}' 안 파일 ${files.size}개")
@@ -114,7 +114,7 @@ class DriveRepository @Inject constructor(
       val text = c.download(test.id).toString(Charsets.UTF_8)
       out += DriveCheck("③ 시험 파일 읽기", true, "내용: ${text.take(60)}" + (test.ownerName?.let { " · 주인: $it" } ?: ""))
     } catch (e: Exception) {
-      out += DriveCheck("③ 시험 파일 읽기", false, e.message ?: "실패")
+      out += DriveCheck("③ 시험 파일 읽기", false, com.moneyflow.util.UserErrors.message(e, "실패했어요."))
       return@withContext out
     }
     try {
@@ -124,7 +124,7 @@ class DriveRepository @Inject constructor(
       out += if (back == stamp) DriveCheck("④ 봇으로 덮어쓰기", true, "덮어쓰고 다시 읽기까지 성공")
       else DriveCheck("④ 봇으로 덮어쓰기", false, "덮어쓴 내용이 다시 읽히지 않아요: ${back.take(40)}")
     } catch (e: Exception) {
-      out += DriveCheck("④ 봇으로 덮어쓰기", false, e.message ?: "실패")
+      out += DriveCheck("④ 봇으로 덮어쓰기", false, com.moneyflow.util.UserErrors.message(e, "실패했어요."))
     }
     out
   }

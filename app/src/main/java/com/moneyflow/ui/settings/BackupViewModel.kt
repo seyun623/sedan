@@ -82,7 +82,7 @@ class BackupViewModel @Inject constructor(
   }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AutoBackupUi())
 
   /** Turns auto backup on with a folder from the system picker and makes the first backup. */
-  fun enableAutoBackup(tree: Uri, password: String, intervalDays: Int) = run {
+  fun enableAutoBackup(tree: Uri, password: String, intervalDays: Int) = run(network = false) {
     withContext(Dispatchers.IO) {
       context.contentResolver.takePersistableUriPermission(
         tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -148,7 +148,7 @@ class BackupViewModel @Inject constructor(
   val events = _events.receiveAsFlow()
 
   /** Saves an encrypted backup to a document the user picked. */
-  fun saveBackup(uri: Uri, password: String) = run {
+  fun saveBackup(uri: Uri, password: String) = run(network = false) {
     val bytes = backups.createBackup(password.toCharArray(), BuildConfig.VERSION_NAME)
     withContext(Dispatchers.IO) {
       context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
@@ -158,7 +158,7 @@ class BackupViewModel @Inject constructor(
   }
 
   /** Writes an encrypted backup to the share cache and asks the UI to share it. */
-  fun shareBackup(password: String, fileName: String) = run {
+  fun shareBackup(password: String, fileName: String) = run(network = false) {
     val bytes = backups.createBackup(password.toCharArray(), BuildConfig.VERSION_NAME)
     val file = withContext(Dispatchers.IO) {
       val dir = File(context.cacheDir, "exports").apply { mkdirs() }
@@ -169,7 +169,7 @@ class BackupViewModel @Inject constructor(
   }
 
   /** Reads and checks a backup file; on success it becomes [pendingRestore]. */
-  fun openBackup(uri: Uri, password: String) = run {
+  fun openBackup(uri: Uri, password: String) = run(network = false) {
     val bytes = withContext(Dispatchers.IO) {
       context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("파일을 열 수 없어요.")
     }
@@ -180,7 +180,7 @@ class BackupViewModel @Inject constructor(
 
   fun cancelRestore() { _pendingRestore.value = null }
 
-  fun confirmRestore() = run {
+  fun confirmRestore() = run(network = false) {
     val content = _pendingRestore.value ?: return@run
     // A safety copy first, so a wrong file can be undone.
     autoBackup.saveBeforeRestore()
@@ -196,7 +196,7 @@ class BackupViewModel @Inject constructor(
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
   /** Puts back the records from just before the last restore. */
-  fun undoRestore() = run {
+  fun undoRestore() = run(network = false) {
     val content = autoBackup.readBeforeRestore()
     backups.restore(content)
     autoBackup.clearBeforeRestore()
@@ -205,13 +205,13 @@ class BackupViewModel @Inject constructor(
     _events.send(BackupEvent.Restored)
   }
 
-  private fun run(block: suspend () -> Unit) = viewModelScope.launch {
+  private fun run(network: Boolean = true, block: suspend () -> Unit) = viewModelScope.launch {
     if (_busy.value) return@launch
     _busy.value = true
     try {
       block()
     } catch (e: Exception) {
-      _events.send(BackupEvent.Error(com.moneyflow.util.UserErrors.message(e)))
+      _events.send(BackupEvent.Error(com.moneyflow.util.UserErrors.message(e, network = network)))
     } finally {
       _busy.value = false
     }

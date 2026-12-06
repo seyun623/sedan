@@ -59,7 +59,7 @@ class AiSettingsViewModel @Inject constructor(
         _check.value = AiKeyCheck(models = models)
         messages.show("API 키를 확인하고 저장했어요.")
       }
-      .onFailure { _check.value = AiKeyCheck(error = it.message ?: "키를 확인하지 못했어요.") }
+      .onFailure { _check.value = AiKeyCheck(error = com.moneyflow.util.UserErrors.message(it, "키를 확인하지 못했어요.")) }
   }
 
   /** Re-checks the stored key and refreshes the model list. */
@@ -70,7 +70,7 @@ class AiSettingsViewModel @Inject constructor(
     val s = settingsRepo.current()
     runCatching { ai.listModels(s.aiProvider, key, s.aiCustomBaseUrl) }
       .onSuccess { _check.value = AiKeyCheck(models = it) }
-      .onFailure { _check.value = AiKeyCheck(error = it.message ?: "연결에 실패했어요.") }
+      .onFailure { _check.value = AiKeyCheck(error = com.moneyflow.util.UserErrors.message(it, "연결하지 못했어요.")) }
   }
 
   fun removeKey() = viewModelScope.launch {
@@ -98,7 +98,7 @@ class AiSettingsViewModel @Inject constructor(
         _backupCheck.value = AiKeyCheck()
         messages.show("${provider.label} 키를 확인했어요. 이제 기본 AI 한도가 차면 ${provider.label}(으)로 넘어가요.")
       }
-      .onFailure { _backupCheck.value = AiKeyCheck(error = it.message ?: "키를 확인하지 못했어요.") }
+      .onFailure { _backupCheck.value = AiKeyCheck(error = com.moneyflow.util.UserErrors.message(it, "키를 확인하지 못했어요.")) }
   }
 
   fun removeBackupKey(provider: AiProvider) = viewModelScope.launch {
@@ -122,7 +122,7 @@ class AiSettingsViewModel @Inject constructor(
         _visionCheck.value = AiKeyCheck()
         messages.show("구글 Vision 키를 확인했어요. 휴대폰에서 못 읽은 영수증은 구글 Vision으로 읽어요.")
       }
-      .onFailure { _visionCheck.value = AiKeyCheck(error = it.message ?: "키를 확인하지 못했어요.") }
+      .onFailure { _visionCheck.value = AiKeyCheck(error = com.moneyflow.util.UserErrors.message(it, "키를 확인하지 못했어요.")) }
   }
 
   fun removeVisionKey() = viewModelScope.launch {

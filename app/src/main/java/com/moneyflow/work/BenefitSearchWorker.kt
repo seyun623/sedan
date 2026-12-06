@@ -41,7 +41,7 @@ class BenefitSearchWorker @AssistedInject constructor(
     } catch (e: AiBusyException) {
       return if (runAttemptCount < MAX_TRIES) Result.retry() else { notify(name, "AI 한도가 계속 차 있어 찾지 못했어요. 내일 다시 '혜택 찾기'를 눌러 주세요."); Result.failure() }
     } catch (e: Exception) {
-      notify(name, "혜택을 찾지 못했어요: ${e.message ?: "오류"}")
+      notify(name, com.moneyflow.util.UserErrors.message(e, "혜택을 찾지 못했어요."))
       return Result.failure()
     } ?: return Result.failure()
     // The automatic search registers only what a card company's own site says.

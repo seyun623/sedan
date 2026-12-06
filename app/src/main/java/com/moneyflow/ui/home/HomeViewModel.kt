@@ -313,7 +313,7 @@ class HomeViewModel @Inject constructor(
   fun transfer(from: AccountEntity, to: AccountEntity, amount: Long, memo: String) = viewModelScope.launch {
     runCatching { ledger.transfer(from, to, amount, memo) }
       .onSuccess { messages.show("${to.name}(으)로 ${Formatters.formatCurrency(amount)} 이체를 기록했어요.") }
-      .onFailure { messages.show(it.message ?: "이체를 기록하지 못했어요.") }
+      .onFailure { messages.show(com.moneyflow.util.UserErrors.message(it, "이체를 기록하지 못했어요.")) }
   }
 
   /** 시작하기 마침: 함께 쓰는 사람과 (고른 경우) 이번 달 예산을 저장. */

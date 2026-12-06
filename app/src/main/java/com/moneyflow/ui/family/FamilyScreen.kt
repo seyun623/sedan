@@ -140,7 +140,7 @@ class FamilyViewModel @Inject constructor(
       val r = repo.import(bytes, password.toCharArray(), name)
       messages.show(if (r.updated) "${r.member.name}님의 기록을 새 백업으로 바꿨어요. (${r.transactionCount}건)" else "${r.member.name}님의 기록 ${r.transactionCount}건을 불러왔어요.")
     } catch (e: Exception) {
-      _errors.send(com.moneyflow.util.UserErrors.message(e, "불러오지 못했어요."))
+      _errors.send(com.moneyflow.util.UserErrors.message(e, "불러오지 못했어요.", network = false))
     } finally {
       _busy.value = false
     }

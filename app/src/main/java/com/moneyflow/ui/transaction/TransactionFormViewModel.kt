@@ -200,7 +200,7 @@ class TransactionFormViewModel @Inject constructor(
           messages.show(if (split) "할부 ${installmentMonths}개월로 나눠 저장했어요." else "${type.title} 내역을 저장했어요.")
           _events.send(if (keepOpen) FormEvent.SavedKeepOpen else FormEvent.Closed)
         }
-        .onFailure { _events.send(FormEvent.Error(it.message ?: "저장하지 못했어요.")) }
+        .onFailure { _events.send(FormEvent.Error(com.moneyflow.util.UserErrors.message(it, "저장하지 못했어요."))) }
     }
     resetCategorySuggestion()
   }
@@ -270,7 +270,7 @@ class TransactionFormViewModel @Inject constructor(
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
-        _suggestion.value = CategorySuggestionUiState.Error(e.localizedMessage ?: "AI 카테고리 추천 중 오류가 발생했습니다.")
+        _suggestion.value = CategorySuggestionUiState.Error(com.moneyflow.util.UserErrors.message(e, "AI가 분류를 추천하지 못했어요."))
       }
     }
   }

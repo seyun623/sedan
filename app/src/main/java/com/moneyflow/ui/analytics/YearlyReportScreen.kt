@@ -1,5 +1,6 @@
 package com.moneyflow.ui.analytics
 
+import androidx.compose.material.icons.filled.CalendarMonth
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -122,7 +123,14 @@ fun YearlyReportScreen(onBack: () -> Unit, viewModel: YearlyReportViewModel = hi
     val report = r ?: return@SettingsScaffold
     MonthSwitcher(label = "${report.year}년", onPrevious = { viewModel.move(-1) }, onNext = { viewModel.move(1) }, modifier = Modifier.padding(horizontal = 8.dp))
     if (report.isEmpty) {
-      Text("${report.year}년에 기록된 거래가 없어요.", color = Gray600, modifier = Modifier.padding(16.dp))
+      com.moneyflow.ui.common.EmptyState(
+        icon = androidx.compose.material.icons.Icons.Default.CalendarMonth,
+        title = "${report.year}년에 기록된 거래가 없어요.",
+        description = "다른 해를 보려면 위의 화살표를 눌러 주세요.",
+        actionLabel = "지난해 보기",
+        onAction = { viewModel.move(-1) },
+        modifier = Modifier.testTag("yearly_empty")
+      )
       return@SettingsScaffold
     }
     SettingsSection(null) {

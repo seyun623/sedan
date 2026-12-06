@@ -206,11 +206,11 @@ class FamilySyncRepository @Inject constructor(
           // Drive busy for a moment (429 / 5xx): try the whole run later, don't mark the file failed.
           if (e.transient) throw e
           failed[f.id] = f.modifiedTime
-          problems += "'${f.name}': " + (e.message ?: "읽지 못했어요.")
+          problems += "'${f.name}': " + com.moneyflow.util.UserErrors.message(e, "읽지 못했어요.")
         } catch (e: Exception) {
           // One bad file (newer app version, deleted meanwhile …) must not stop the others.
           failed[f.id] = f.modifiedTime
-          problems += "'${f.name}': " + (if (e is BackupFormatException) "더 새 버전의 앱에서 만든 파일이에요. 앱을 업데이트해 주세요." else e.message ?: "읽지 못했어요.")
+          problems += "'${f.name}': " + (if (e is BackupFormatException) "더 새 버전의 앱에서 만든 파일이에요. 앱을 업데이트해 주세요." else com.moneyflow.util.UserErrors.message(e, "읽지 못했어요."))
         }
       }
       // Two members with the same name (a reinstalled phone sends a new file): both are counted.
@@ -228,7 +228,7 @@ class FamilySyncRepository @Inject constructor(
       throw e
     } catch (e: Exception) {
       if (e is com.moneyflow.drive.DriveException && e.transient) throw e
-      settings.setFamilySyncResult(now, uploadedGen?.let { now }, uploadedGen, e.message ?: "가족 합산에 실패했어요.")
+      settings.setFamilySyncResult(now, uploadedGen?.let { now }, uploadedGen, com.moneyflow.util.UserErrors.message(e, "가족 합산에 실패했어요."))
       throw e
     }
   }

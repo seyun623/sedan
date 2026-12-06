@@ -154,7 +154,7 @@ fun AutoCaptureSettingsScreen(
         Icon(Icons.Filled.Shield, contentDescription = null, tint = AccentGreen, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(
-          "알림 내용은 기기 밖으로 전송되지 않습니다.",
+          "알림 내용은 휴대폰 밖으로 보내지 않아요.",
           style = MaterialTheme.typography.bodySmall,
           color = AccentGreenText,
           fontWeight = FontWeight.SemiBold

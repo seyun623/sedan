@@ -68,7 +68,7 @@ class RulesViewModel @Inject constructor(
           else "'${rule.keyword.trim()}' → ${rule.category} 규칙을 저장했어요." + if (changed > 0) " 이미 있던 내역 ${changed}건도 ${rule.category}(으)로 바꿨어요." else ""
         )
       }
-      .onFailure { messages.show(it.message ?: "저장하지 못했어요.") }
+      .onFailure { messages.show(com.moneyflow.util.UserErrors.message(it, "저장하지 못했어요.")) }
   }
 
   fun delete(rule: CategoryRuleEntity) = viewModelScope.launch {

@@ -164,7 +164,7 @@ class CardBrowserViewModel @Inject constructor(
         try {
           aiOrders.read(screenText, clock.today(), site.provider)
         } catch (e: com.moneyflow.ai.AiRequestException) {
-          _events.send(BrowserEvent.Info("AI가 응답하지 않아 기기에서 읽었어요. (${e.message})"))
+          _events.send(BrowserEvent.Info("AI가 응답하지 않아 기기에서 읽었어요. (" + com.moneyflow.util.UserErrors.short(e, "AI 오류") + ")"))
           withContext(Dispatchers.Default) { local() }
         }
       } else withContext(Dispatchers.Default) { local() }
@@ -332,7 +332,7 @@ class CardBrowserViewModel @Inject constructor(
         else try {
           aiReader.read(text, clock.today())
         } catch (e: com.moneyflow.ai.AiRequestException) {
-          aiFailed = e.message
+          aiFailed = com.moneyflow.util.UserErrors.short(e, "AI 오류")
           local()
         }
       }
@@ -371,7 +371,7 @@ class CardBrowserViewModel @Inject constructor(
           // The AI didn't answer: what the device can read is better than nothing.
           val local = withContext(Dispatchers.Default) { StatementTextParser(clock.today()).parse(screenText) }
           if (local.isEmpty) throw e
-          _events.send(BrowserEvent.Info("AI가 응답하지 않아 기기에서 읽었어요. (${e.message})"))
+          _events.send(BrowserEvent.Info("AI가 응답하지 않아 기기에서 읽었어요. (" + com.moneyflow.util.UserErrors.short(e, "AI 오류") + ")"))
           local
         }
       } else {

@@ -172,12 +172,13 @@ class AutoBackupRepository @Inject constructor(
     } catch (e: java.io.IOException) {
       // No connection (Drive): try again on the next run without warning the user.
       if (s.autoBackupFolder?.let(::isDrive) == true) throw e
-      settings.setAutoBackupResult(now, e.message ?: "자동 백업에 실패했어요.")
-      throw IllegalStateException(e.message ?: "자동 백업에 실패했어요.", e)
+      val msg = com.moneyflow.util.UserErrors.message(e, "백업 폴더에 저장하지 못했어요. 저장 공간과 폴더를 확인해 주세요.", network = false)
+      settings.setAutoBackupResult(now, msg)
+      throw IllegalStateException(msg, e)
     } catch (e: Exception) {
       val msg = when (e) {
         is SecurityException -> "백업 폴더 권한이 없어요. 폴더를 다시 골라 주세요."
-        else -> e.message ?: "자동 백업에 실패했어요."
+        else -> com.moneyflow.util.UserErrors.message(e, "자동 백업에 실패했어요.", network = false)
       }
       settings.setAutoBackupResult(now, msg)
       throw IllegalStateException(msg, e)

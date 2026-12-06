@@ -1,5 +1,6 @@
 package com.moneyflow.ui.analytics
 
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -168,7 +169,14 @@ internal fun RecapContent(
   SettingsScaffold(title = "${state.monthLabel} 결산", onBack = onBack) {
     val d = state.data ?: return@SettingsScaffold
     if (!d.hasRecords) {
-      MfInfoBox("${state.monthLabel}에 기록된 내역이 없어요.")
+      com.moneyflow.ui.common.EmptyState(
+        icon = androidx.compose.material.icons.Icons.Default.CalendarMonth,
+        title = "${state.monthLabel}에 기록된 내역이 없어요.",
+        description = "내역을 기록하면 이 달의 결산을 정리해 드려요.",
+        actionLabel = "돌아가기",
+        onAction = onBack,
+        modifier = Modifier.testTag("recap_empty")
+      )
       return@SettingsScaffold
     }
     var choiceDone by rememberSaveable { mutableStateOf(false) }

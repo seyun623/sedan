@@ -173,7 +173,7 @@ class FeatureCheckViewModel @Inject constructor(
         "benefit_search" -> benefitLaterTest()
         "start_guide" -> { settings.resetStartGuide(); messages.show("홈에 '시작하기'를 다시 보여 드려요. 할 일을 모두 해 둔 상태면 '모두 완료'로 보여요.") }
       }
-    }.onFailure { messages.show("시험하지 못했어요: ${it.message ?: "오류"}") }
+    }.onFailure { messages.show(com.moneyflow.util.UserErrors.message(it, "시험하지 못했어요.")) }
   }
 
   private fun canNotify(): Boolean = Notifications.canNotify(context).also {
@@ -207,7 +207,7 @@ class FeatureCheckViewModel @Inject constructor(
       val info = com.moneyflow.domain.receipt.ReceiptParser(clock.today()).parse(text)
       (if (info != null) "✅ 구글 Vision으로 읽었어요: 합계 ${com.moneyflow.util.Formatters.formatCurrency(info.total)} (정답 9,460원), ${info.memo}" else "⚠ 글자는 읽었지만 합계를 못 찾았어요.") +
         "\n\n읽은 글자:\n${text.take(400)}"
-    }.getOrElse { "⚠ ${it.message}" }
+    }.getOrElse { "⚠ " + com.moneyflow.util.UserErrors.short(it, "실패했어요") }
   }
 
   private suspend fun receiptAutoTest() {

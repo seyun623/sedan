@@ -64,7 +64,7 @@ class LedgerRepository @Inject constructor(
   }
 
   suspend fun updateTransaction(updated: TransactionEntity): LedgerResult = db.withTransaction {
-    val old = txDao.getById(updated.id) ?: return@withTransaction LedgerResult.Rejected("거래를 찾을 수 없습니다.")
+    val old = txDao.getById(updated.id) ?: return@withTransaction LedgerResult.Rejected("이미 지워진 내역이에요. 목록을 새로 확인해 주세요.")
     if (old.isDeleted) return@withTransaction LedgerResult.Rejected("휴지통에 있는 내역이에요. 되살린 뒤 고쳐 주세요.")
     validate(updated)?.let { return@withTransaction LedgerResult.Rejected(it) }
     revertEffects(old)
@@ -200,10 +200,10 @@ class LedgerRepository @Inject constructor(
 
   private suspend fun validate(tx: TransactionEntity): String? {
     if (tx.amount <= 0) return "금액은 0보다 커야 합니다."
-    if (accountDao.getById(tx.accountId) == null) return "계좌를 찾을 수 없습니다."
+    if (accountDao.getById(tx.accountId) == null) return "계좌를 찾지 못했어요. 지워졌는지 확인하고 다른 계좌를 골라 주세요."
     if (tx.type == TransactionType.TRANSFER && tx.toAccountId != null) {
-      if (tx.toAccountId == tx.accountId) return "같은 계좌로는 이체할 수 없습니다."
-      if (accountDao.getById(tx.toAccountId) == null) return "받는 계좌를 찾을 수 없습니다."
+      if (tx.toAccountId == tx.accountId) return "같은 계좌로는 이체할 수 없어요. 받는 계좌를 바꿔 주세요."
+      if (accountDao.getById(tx.toAccountId) == null) return "받는 계좌를 찾지 못했어요. 다른 계좌를 골라 주세요."
     }
     return null
   }
@@ -259,9 +259,9 @@ class LedgerRepository @Inject constructor(
    * recorded while the edit form was open are not overwritten.
    */
   suspend fun updateAccount(updated: AccountEntity, balanceShownWhenEditing: Long? = null): LedgerResult = db.withTransaction {
-    val old = accountDao.getById(updated.id) ?: return@withTransaction LedgerResult.Rejected("계좌를 찾을 수 없습니다.")
+    val old = accountDao.getById(updated.id) ?: return@withTransaction LedgerResult.Rejected("계좌를 찾지 못했어요. 지워졌는지 확인하고 다른 계좌를 골라 주세요.")
     if (old.isDebt != updated.isDebt && txDao.countByAccount(old.id) > 0) {
-      return@withTransaction LedgerResult.Rejected("거래 내역이 있는 계좌는 자산/부채 구분을 바꿀 수 없습니다.")
+      return@withTransaction LedgerResult.Rejected("내역이 있는 계좌는 자산·부채 구분을 바꿀 수 없어요. 새 계좌를 만들어 주세요.")
     }
     val balance = if (balanceShownWhenEditing != null && updated.balance == balanceShownWhenEditing) old.balance else updated.balance
     accountDao.update(updated.copy(balance = balance))
@@ -294,7 +294,7 @@ class LedgerRepository @Inject constructor(
     val recurringCount = recurringDao.countByAccount(accountId)
     // Records only in the trash don't block deleting the account (they go with it).
     if ((liveCount > 0 || recurringCount > 0) && !deleteRelated) {
-      return@withTransaction LedgerResult.Rejected("이 계좌를 사용하는 거래 ${liveCount}건, 고정 거래 ${recurringCount}건이 있습니다.")
+      return@withTransaction LedgerResult.Rejected("이 계좌를 사용하는 거래 ${liveCount}건, 고정 거래 ${recurringCount}건이 있어요.")
     }
     related.forEach { tx ->
       txDao.delete(tx)
