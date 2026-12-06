@@ -100,8 +100,9 @@ data class WidgetContent(
         monthLabel = "${today.monthValue}월",
         remainingBudget = if (budgetTotal > 0) budgetTotal - budgetSpent else null,
         budgetTotal = budgetTotal,
-        topCategories = expenses.groupBy { it.category }.map { (c, l) -> c to l.sumOf { it.amount } }
-          .sortedByDescending { it.second }.take(3)
+        // Refunds lower their category (they were added to it before).
+        topCategories = expenses.groupBy { it.category }.map { (c, l) -> c to l.sumOf { it.spending } }
+          .filter { it.second > 0 }.sortedByDescending { it.second }.take(3)
       )
     }
   }

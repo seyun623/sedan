@@ -56,10 +56,11 @@ class CardAlertWorker @AssistedInject constructor(
     val names = ledger.getAccounts().associate { it.id to it.name }
     val alerts = CardAlerts.due(cards.currentStatuses(), names, s.sentCardAlerts)
     if (alerts.isEmpty()) return Result.success()
-    alerts.forEach { a ->
+    // Only alerts that were really shown count as sent; the rest are tried again next time.
+    val posted = alerts.filter { a ->
       Notifications.post(applicationContext, com.moneyflow.domain.alerts.Reminder(a.key, com.moneyflow.domain.alerts.ReminderChannel.CARD, a.title, a.text))
     }
-    settings.markCardAlertsSent(alerts.map { it.key })
+    if (posted.isNotEmpty()) settings.markCardAlertsSent(posted.map { it.key })
     return Result.success()
   }
 

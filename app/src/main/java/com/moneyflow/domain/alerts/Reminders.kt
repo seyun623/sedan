@@ -155,6 +155,8 @@ object WeeklyReport {
 object BillReminders {
   const val CARD_DAYS_BEFORE = 3L
   const val RECURRING_DAYS_BEFORE = 1L
+  /** A typed-in payment day this close after the card company's past due date is that same bill. */
+  const val SAME_BILL_DAYS = 10L
 
   /** The next date with day [day] (clamped to the month's length) on or after [from]. */
   fun nextDate(from: LocalDate, day: Int): LocalDate {
@@ -176,6 +178,10 @@ object BillReminders {
       val bill = bills[a.id]?.takeIf { b -> b.dueDate?.let { !it.isBefore(today) } == true }
       // The card company's own date wins over the day typed in (it moves on weekends and holidays).
       val date = bill?.dueDate ?: a.paymentDay.takeIf { it in 1..31 }?.let { nextDate(today, it) } ?: return@forEach
+      // This month's bill was already due on the card company's (earlier) date: the typed-in day a
+      // few days later is the same bill, not a new one.
+      val paid = bills[a.id]?.dueDate?.takeIf { bill == null && it.isBefore(today) }
+      if (paid != null && ChronoUnit.DAYS.between(paid, date) <= SAME_BILL_DAYS) return@forEach
       val days = ChronoUnit.DAYS.between(today, date)
       val key = "bill|card|${a.id}|$date"
       if (days in 0..CARD_DAYS_BEFORE && key !in sent) {

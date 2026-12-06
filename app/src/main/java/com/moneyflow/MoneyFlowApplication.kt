@@ -71,6 +71,18 @@ class MoneyFlowApplication : Application(), Configuration.Provider {
       }
     }
     watchWidgetPrivacy()
+    // Budgets, accounts and 고정 거래 change what the widget shows (남은 예산, 다가오는 결제) but
+    // are not records: refresh only the widget, without the family / reminder work below.
+    appScope.launch {
+      try {
+        db.get().invalidationTracker.createFlow(
+          "budgets", "category_budgets", "accounts", "recurring_transactions", emitInitialState = false
+        ).debounce(3_000).collect { runCatching { com.moneyflow.widget.SpendingWidget.updateAll(this@MoneyFlowApplication) } }
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+      } catch (e: Exception) {
+      }
+    }
     // When records change (typed in, auto-captured, imported), check budget alerts and the widget soon.
     appScope.launch {
       try {
@@ -89,7 +101,8 @@ class MoneyFlowApplication : Application(), Configuration.Provider {
   private fun watchWidgetPrivacy() = appScope.launch {
     try {
       settings.get().settings
-        .map { it.isLockEnabled to it.widgetShowAmountsWhenLocked }
+        // Everything else the widget reads from settings: lock, carried-over budget, score shown.
+        .map { listOf(it.isLockEnabled, it.widgetShowAmountsWhenLocked, it.budgetCarryOver, it.homeScoreHidden) }
         .distinctUntilChanged()
         .drop(1)
         .collect { runCatching { com.moneyflow.widget.SpendingWidget.updateAll(this@MoneyFlowApplication) } }

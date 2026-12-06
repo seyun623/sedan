@@ -60,8 +60,12 @@ object TableFileReader {
   // ---- CSV / TSV ---------------------------------------------------------------------------
 
   internal fun readDelimited(text: String): List<List<String>> {
-    val sample = text.lineSequence().take(20).joinToString("\n")
-    val delimiter = listOf(',', '\t', ';', '|').maxByOrNull { d -> sample.count { it == d } } ?: ','
+    val sampleLines = text.lineSequence().filter { it.isNotBlank() }.take(20).toList()
+    val sample = sampleLines.joinToString("\n")
+    // Tabs on (nearly) every line are the separator even when amounts carry more commas ("1,234,567");
+    // a title line above the table may have none.
+    val delimiter = if (sampleLines.isNotEmpty() && sampleLines.count { '\t' in it } * 10 >= sampleLines.size * 8) '\t'
+      else listOf(',', '\t', ';', '|').maxByOrNull { d -> sample.count { it == d } } ?: ','
     val rows = mutableListOf<List<String>>()
     var row = mutableListOf<String>()
     val cell = StringBuilder()

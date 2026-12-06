@@ -118,8 +118,9 @@ class TableStatementReader(private val today: LocalDate) {
   internal fun parseAmount(raw: String): Long? {
     val s = raw.trim().replace(",", "").replace("원", "").replace("₩", "").replace(" ", "")
     if (s.isEmpty() || s == "-") return null
-    val negative = s.startsWith("-") || (s.startsWith("(") && s.endsWith(")"))
-    val digits = s.trim('(', ')', '-', '+').substringBefore('.')
+    // "△3,500": the minus sign many Korean statements use.
+    val negative = s.startsWith("-") || s.startsWith("△") || (s.startsWith("(") && s.endsWith(")"))
+    val digits = s.trim('(', ')', '-', '+', '△').substringBefore('.')
     if (digits.isEmpty() || !digits.all(Char::isDigit) || digits.length > 12) return null
     val v = digits.toLong()
     return if (negative) -v else v
