@@ -244,8 +244,11 @@ class AutoCaptureProcessor @Inject constructor(
         return@withTransaction CaptureOutcome.Skipped("같은 결제가 카드사 알림으로 이미 등록됨")
       }
       if (near.any { sameShop(it.memo, payment.merchant) }) return@withTransaction CaptureOutcome.Skipped("같은 결제가 다른 경로로 이미 등록됨")
-      // An installment purchase already split into monthly parts by the other channel.
-      if (payment.installmentMonths != null && splitPurchaseNear(payment.amount, timestamp) != null) {
+      // An installment purchase already split into monthly parts by the other channel. The app
+      // push often leaves out "3개월": then the same shop must match.
+      if (payment.type == TransactionType.EXPENSE &&
+        splitPurchaseNear(payment.amount, timestamp)?.takeIf { payment.installmentMonths != null || sameShop(it.memo, payment.merchant) } != null
+      ) {
         return@withTransaction CaptureOutcome.Skipped("같은 할부 결제가 다른 경로로 이미 등록됨")
       }
 

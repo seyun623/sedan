@@ -262,6 +262,7 @@ class PaymentMessageParser(private val zone: ZoneId) {
     var clean = " $text "
       .replace(BALANCE_SEGMENT, " ")
       .replace(REWARD_NOTE, " ")
+      .replace(REWARD_FIGURE, " ")
       .replace(FOREIGN, " ")
       .replace(DATE_TIME, " ")
       .replace(WON_AMOUNT, " ")
@@ -364,6 +365,8 @@ class PaymentMessageParser(private val zone: ZoneId) {
     private val PAY_STYLE = Regex("([^\\s\\[\\]]{2,30}?)에서\\s*[0-9,]+\\s*원")
     private val BALANCE_SEGMENT = Regex("(누적|잔액|잔고|잔여한도|사용가능금액|사용가능|이용가능)\\s*:?\\s*-?[0-9,]+\\s*원?")
     private val REWARD_NOTE = Regex("\\((캐시백|적립|할인)[^)]*\\)")
+    /** "포인트 1,000원 사용", "할인 5,000원", "0원할인": reward figures written without brackets. */
+    private val REWARD_FIGURE = Regex("(포인트|할인|적립|캐시백|마일리지)\\s*[0-9,]+\\s*원?(\\s*(사용|적립|차감|예정))?|[0-9,]+\\s*원\\s*(할인|적립|캐시백)")
     private val BARE_AMOUNT = Regex("(?<![0-9A-Za-z*])[0-9]{1,3}(?:,[0-9]{3})+(?![0-9])")
     private val PERSON_STYLE = Regex("([^\\s\\[\\]]{1,20})님(?:이|에게|께)\\s*[0-9,]+\\s*원")
     private val SENT_TO_ME = Regex("님이.{0,25}?[0-9,]+\\s*원을?\\s*(보냈|입금)")
