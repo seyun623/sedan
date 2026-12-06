@@ -100,6 +100,14 @@ class TransactionFormViewModel @Inject constructor(
     .flowOn(kotlinx.coroutines.Dispatchers.Default)
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+  /** Create mode: last hand-picked account / payment method per type (see [lastUsedByType]). Null until loaded. */
+  val lastUsed: StateFlow<Map<TransactionType, LastUsed>?> =
+    kotlinx.coroutines.flow.combine(ledger.transactions, ledger.accounts) { txs, accs ->
+      lastUsedByType(txs, accs.mapTo(HashSet()) { it.id })
+    }
+      .flowOn(kotlinx.coroutines.Dispatchers.Default)
+      .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
   /** Card statuses used for "이 결제는 ○○카드가 유리해요". */
   val cardStatuses: StateFlow<List<com.moneyflow.domain.card.CardStatus>> =
     cards.statuses.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -208,10 +216,17 @@ class TransactionFormViewModel @Inject constructor(
   private val _installmentParts = MutableStateFlow(0)
   val installmentParts: StateFlow<Int> = _installmentParts.asStateFlow()
 
-  fun loadInstallmentGroup() = viewModelScope.launch {
+  /**
+   * Delete button: a single transaction goes straight to the trash (the snackbar offers "실행 취소");
+   * part of a split installment purchase asks first whether to delete this month only or all parts.
+   */
+  fun requestDelete() = viewModelScope.launch {
     val tx = _editing.value ?: return@launch
-    _installmentParts.value = ledger.installmentGroup(tx).size.takeIf { it > 1 } ?: 0
+    val parts = ledger.installmentGroup(tx).size
+    if (parts > 1) _installmentParts.value = parts else delete()
   }
+
+  fun cancelDelete() { _installmentParts.value = 0 }
 
   fun deleteInstallmentGroup() = viewModelScope.launch {
     val tx = _editing.value ?: return@launch

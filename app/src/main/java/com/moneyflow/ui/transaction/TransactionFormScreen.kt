@@ -117,6 +117,7 @@ fun TransactionFormScreen(
   val recentTags by viewModel.recentTags.collectAsStateWithLifecycle()
   val householdMode by viewModel.householdMode.collectAsStateWithLifecycle()
   val recentPeople by viewModel.recentPeople.collectAsStateWithLifecycle()
+  val lastUsed by viewModel.lastUsed.collectAsStateWithLifecycle()
   val isEditMode = viewModel.isEditMode
   val zone = remember { com.moneyflow.domain.APP_ZONE }
 
@@ -135,7 +136,6 @@ fun TransactionFormScreen(
   var appliedSuggestionKey by rememberSaveable { mutableStateOf("") }
   var showDatePicker by rememberSaveable { mutableStateOf(false) }
   var showTimePicker by rememberSaveable { mutableStateOf(false) }
-  var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
   var installmentMonths by rememberSaveable { mutableStateOf(0) }
   val installmentParts by viewModel.installmentParts.collectAsStateWithLifecycle()
   var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
@@ -151,6 +151,11 @@ fun TransactionFormScreen(
   var receiptAmount by rememberSaveable { mutableStateOf(false) }
   var receiptMemo by rememberSaveable { mutableStateOf(false) }
   var saving by remember { mutableStateOf(false) }
+  /** Once the user picks an account / method themselves, last-used defaults no longer override it. */
+  var accountTouched by rememberSaveable { mutableStateOf(false) }
+  var methodTouched by rememberSaveable { mutableStateOf(false) }
+  val amountFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+  val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
   var closed by remember { mutableStateOf(false) }
 
   val snackbarHostState = remember { SnackbarHostState() }
@@ -193,6 +198,7 @@ fun TransactionFormScreen(
     p.category?.takeIf { it in FinanceCategories.categoriesFor(p.type) }?.let { category = it }
     p.accountId?.let { accountId = it }
     p.timestamp?.let { timestamp = it }
+    if (p.accountId != null) accountTouched = true
     prefilled = true
   }
 
@@ -200,6 +206,16 @@ fun TransactionFormScreen(
   LaunchedEffect(accounts) {
     val list = accounts ?: return@LaunchedEffect
     if (!isEditMode && list.none { it.id == accountId }) accountId = list.firstOrNull()?.id ?: 0L
+  }
+
+  // Create mode: start with the account and payment method last chosen for this type (not from a notification).
+  LaunchedEffect(lastUsed, type, accounts) {
+    val defaults = lastUsed ?: return@LaunchedEffect
+    val list = accounts ?: return@LaunchedEffect
+    if (isEditMode || viewModel.prefill != null) return@LaunchedEffect
+    val last = defaults[type] ?: return@LaunchedEffect
+    if (!accountTouched && list.any { it.id == last.accountId }) accountId = last.accountId
+    if (!methodTouched && type != TransactionType.TRANSFER && last.paymentMethod in PAYMENT_METHODS) paymentMethod = last.paymentMethod
   }
 
   // A transfer recorded without a receiving account (goal deposits, captured card-bill payments)
@@ -226,6 +242,8 @@ fun TransactionFormScreen(
           memo = ""
           amountError = false
           appliedSuggestionKey = ""
+          // Ready for the next one right away.
+          runCatching { amountFocus.requestFocus() }
         }
         is FormEvent.Error -> {
           saving = false
@@ -297,6 +315,16 @@ fun TransactionFormScreen(
   val isLoading = accountList == null || (isEditMode && !prefilled && !editingNotFound)
   val showForm = !isLoading && !(isEditMode && editingNotFound) && !accountList.isNullOrEmpty()
 
+  // New transaction by hand: put the cursor in the amount and open the number keyboard (one tap less).
+  // Not when values came from a notification, and not when editing.
+  var autoFocused by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(showForm) {
+    if (!showForm || autoFocused || isEditMode || viewModel.prefill != null) return@LaunchedEffect
+    autoFocused = true
+    kotlinx.coroutines.delay(150) // let the field attach first
+    if (runCatching { amountFocus.requestFocus() }.isSuccess) keyboard?.show()
+  }
+
   Scaffold(
     modifier = Modifier.testTag("transaction_form_screen"),
     containerColor = Gray100,
@@ -306,7 +334,7 @@ fun TransactionFormScreen(
       FormTopBar(
         title = if (isEditMode) "내역 수정" else "내역 추가",
         onBack = ::requestClose,
-        onDelete = if (isEditMode && editing != null) ({ showDeleteConfirm = true }) else null
+        onDelete = if (isEditMode && editing != null) ({ viewModel.requestDelete() }) else null
       )
     },
     bottomBar = {
@@ -383,6 +411,7 @@ fun TransactionFormScreen(
               category = tplCategory
               memo = tplMemo
               paymentMethod = tplMethod
+              methodTouched = true
             }
           }
 
@@ -415,7 +444,9 @@ fun TransactionFormScreen(
               value = amount,
               onValueChange = { amount = it; amountError = false; receiptAmount = false },
               isError = amountError,
-              autofilled = receiptAmount
+              autofilled = receiptAmount,
+              focusRequester = amountFocus,
+              onDone = { focusManager.clearFocus() }
             )
             Spacer(Modifier.height(10.dp))
             AmountIncrementRow { inc ->
@@ -488,7 +519,7 @@ fun TransactionFormScreen(
                 onPickCategory = { picked ->
                   if (picked in FinanceCategories.categoriesFor(type)) category = picked
                 },
-                onPickPaymentMethod = { if (it in PAYMENT_METHODS) paymentMethod = it },
+                onPickPaymentMethod = { if (it in PAYMENT_METHODS) { paymentMethod = it; methodTouched = true } },
                 onRetry = { viewModel.suggestCategoryFromKeyword(memo, type, 0L) }
               )
             }
@@ -553,8 +584,8 @@ fun TransactionFormScreen(
                   accounts = accountList.orEmpty(),
                   selectedId = accountId,
                   method = paymentMethod,
-                  onPickAccount = { accountId = it },
-                  onPickMethod = { paymentMethod = it },
+                  onPickAccount = { accountId = it; accountTouched = true },
+                  onPickMethod = { paymentMethod = it; methodTouched = true },
                   onDismiss = { showPaymentSheet = false }
                 )
               }
@@ -563,7 +594,7 @@ fun TransactionFormScreen(
                 label = if (isTransfer) "보내는 계좌" else "입금 계좌",
                 accounts = accountList.orEmpty(),
                 selectedId = accountId,
-                onSelect = { accountId = it }
+                onSelect = { accountId = it; accountTouched = true }
               )
             }
             if (isTransfer && keepWithoutReceiver) {
@@ -600,7 +631,7 @@ fun TransactionFormScreen(
                   picks = picks,
                   accounts = accountList.orEmpty(),
                   selectedId = accountId,
-                  onUse = { accountId = it }
+                  onUse = { accountId = it; accountTouched = true }
                 )
               }
               val isCard = paymentMethod == "신용카드" ||
@@ -693,30 +724,19 @@ fun TransactionFormScreen(
     )
   }
 
-  if (showDeleteConfirm) {
-    LaunchedEffect(Unit) { viewModel.loadInstallmentGroup() }
-    if (installmentParts > 1) {
-      AlertDialog(
-        onDismissRequest = { showDeleteConfirm = false },
-        title = { Text("할부 내역을 삭제할까요?", fontWeight = FontWeight.Bold) },
-        text = { Text("이 결제는 ${installmentParts}개월 할부로 나눠 기록돼 있어요. 이 달 것만 지우거나 모두 지울 수 있어요.") },
-        confirmButton = { TextButton(onClick = { showDeleteConfirm = false; viewModel.deleteInstallmentGroup() }) { Text("${installmentParts}건 모두 삭제", color = AccentRedText, fontWeight = FontWeight.Bold) } },
-        dismissButton = {
-          Row {
-            TextButton(onClick = { showDeleteConfirm = false }) { Text("취소") }
-            TextButton(onClick = { showDeleteConfirm = false; viewModel.delete() }) { Text("이것만 삭제") }
-          }
+  if (installmentParts > 1) {
+    AlertDialog(
+      onDismissRequest = viewModel::cancelDelete,
+      title = { Text("할부 내역을 삭제할까요?", fontWeight = FontWeight.Bold) },
+      text = { Text("이 결제는 ${installmentParts}개월 할부로 나눠 기록돼 있어요. 이 달 것만 지우거나 모두 지울 수 있어요.") },
+      confirmButton = { TextButton(onClick = { viewModel.cancelDelete(); viewModel.deleteInstallmentGroup() }) { Text("${installmentParts}건 모두 삭제", color = AccentRedText, fontWeight = FontWeight.Bold) } },
+      dismissButton = {
+        Row {
+          TextButton(onClick = viewModel::cancelDelete) { Text("취소") }
+          TextButton(onClick = { viewModel.cancelDelete(); viewModel.delete() }) { Text("이것만 삭제") }
         }
-      )
-    } else {
-      ConfirmDialog(
-        title = "내역을 삭제할까요?",
-        message = "삭제한 뒤 바로 실행 취소할 수 있어요.",
-        confirmLabel = "삭제",
-        onConfirm = { viewModel.delete() },
-        onDismiss = { showDeleteConfirm = false }
-      )
-    }
+      }
+    )
   }
 
   if (showDiscardConfirm) {

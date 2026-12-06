@@ -124,6 +124,7 @@ internal fun LedgerFilterBar(
       .eachCount()
   }
 
+  val searchFocus = androidx.compose.ui.platform.LocalFocusManager.current
   Surface(color = CardSurface, shape = RoundedCornerShape(20.dp), modifier = modifier.fillMaxWidth()) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
       // 1. Keyword search
@@ -164,6 +165,9 @@ internal fun LedgerFilterBar(
           }
         },
         singleLine = true,
+        // "검색" on the keyboard just closes it: results already update as you type.
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchFocus.clearFocus() }),
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
           focusedBorderColor = TossBlue,

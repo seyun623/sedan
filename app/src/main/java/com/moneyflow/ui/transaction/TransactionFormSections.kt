@@ -57,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -157,7 +158,9 @@ internal fun AmountInput(
   onValueChange: (String) -> Unit,
   isError: Boolean,
   autofilled: Boolean,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+  onDone: () -> Unit = {}
 ) {
   Column(modifier.fillMaxWidth()) {
     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
@@ -167,7 +170,11 @@ internal fun AmountInput(
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = Gray900),
         visualTransformation = com.moneyflow.ui.common.ThousandsSeparatorTransformation,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+          keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+          imeAction = androidx.compose.ui.text.input.ImeAction.Done
+        ),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(TossBlue),
         decorationBox = { inner ->
           Box {
@@ -178,6 +185,7 @@ internal fun AmountInput(
         modifier = Modifier
           .width(androidx.compose.foundation.layout.IntrinsicSize.Min)
           .widthIn(min = 24.dp, max = 260.dp)
+          .let { m -> if (focusRequester != null) m.focusRequester(focusRequester) else m }
           .semantics { contentDescription = "금액" }
           .testTag("form_amount_input")
       )
