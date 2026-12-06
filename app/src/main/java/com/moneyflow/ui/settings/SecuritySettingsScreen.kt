@@ -422,13 +422,8 @@ private fun RecoveryCodeShownDialog(code: String, onDone: () -> Unit) {
           modifier = Modifier.padding(vertical = 16.dp).testTag("recovery_code_text")
         )
         androidx.compose.material3.OutlinedButton(onClick = {
-          val cm = context.getSystemService(android.content.ClipboardManager::class.java)
           // Marked sensitive: keyboards don't keep it in their clipboard history or show it in previews.
-          cm.setPrimaryClip(android.content.ClipData.newPlainText("복구 코드", code).apply {
-            description.extras = android.os.PersistableBundle().apply {
-              putBoolean(if (android.os.Build.VERSION.SDK_INT >= 33) android.content.ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
-            }
-          })
+          com.moneyflow.util.SensitiveClip.copy(context, "복구 코드", code)
         }) { Text("복사하기") }
       }
     },

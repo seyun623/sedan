@@ -82,6 +82,10 @@ import javax.inject.Inject
 import com.moneyflow.ui.theme.AccentRedText
 import com.moneyflow.ui.theme.AccentGreenText
 
+/** 구성원을 내보냈는데 새 비밀번호로 다시 올리지 못했을 때 (예전 비밀번호 파일이 아직 드라이브에 남음). */
+internal const val REUPLOAD_PENDING =
+  "새 비밀번호로 내 파일을 아직 올리지 못했어요. 그때까지는 내보낸 사람도 드라이브의 예전 파일을 열 수 있어요. 인터넷을 확인하고 '지금 합산'을 눌러 주세요."
+
 @HiltViewModel
 class FamilyViewModel @Inject constructor(
   @ApplicationContext private val context: Context,
@@ -179,8 +183,10 @@ class FamilyViewModel @Inject constructor(
       )
       repo.delete(member)
       _newPassword.value = pw
-      // 새 비밀번호로 다시 올린다. 실패해도 다음 자동 합산 때 다시 올라간다.
-      runCatching { familySync.sync(forceUpload = true) }
+      // 새 비밀번호로 다시 올린다. 실패해도 다음 자동 합산 때 다시 올라가지만, 그때까지는 드라이브의
+      // 내 파일이 예전 비밀번호로 남아 있으므로 알려 준다.
+      val uploaded = runCatching { familySync.sync(forceUpload = true)?.uploaded == true }.getOrDefault(false)
+      if (!uploaded) _errors.send(REUPLOAD_PENDING)
     } catch (e: Exception) {
       _errors.send(com.moneyflow.util.UserErrors.message(e, "내보내지 못했어요."))
     } finally {

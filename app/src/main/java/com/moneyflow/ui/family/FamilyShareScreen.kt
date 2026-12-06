@@ -304,8 +304,7 @@ fun FamilyShareScreen(onBack: () -> Unit, onOpenDrive: () -> Unit, viewModel: Fa
       dismissButton = {
         Row {
           TextButton(onClick = {
-            val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("가족 비밀번호", pw))
+            com.moneyflow.util.SensitiveClip.copy(context, "가족 비밀번호", pw)
           }) { Text("복사") }
           TextButton(onClick = viewModel::dismissNewPassword) { Text("닫기") }
         }

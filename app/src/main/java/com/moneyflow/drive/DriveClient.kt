@@ -37,9 +37,12 @@ object UrlConnectionDriveTransport : DriveTransport {
   }
 }
 
-class DriveException(message: String, val code: Int = 0) : Exception(message) {
-  /** Busy / server error: worth trying again later. */
-  val transient: Boolean get() = code == 429 || code >= 500
+class DriveException(message: String, val code: Int = 0, val rateLimited: Boolean = false) : Exception(message) {
+  /**
+   * Busy / server error: worth trying again later. Drive also reports "too many requests" as
+   * 403 with reason rateLimitExceeded / userRateLimitExceeded ([rateLimited]).
+   */
+  val transient: Boolean get() = code == 429 || code >= 500 || rateLimited
 }
 
 data class DriveFile(val id: String, val name: String, val modifiedTime: String, val ownerName: String?, val isFolder: Boolean)
@@ -131,7 +134,7 @@ class DriveClient(
     try {
       call("GET", "$API/files/${enc(folderId)}?fields=id,trashed&supportsAllDrives=true", null, null)
     } catch (e: DriveException) {
-      if (e.code == 404 || e.code == 403) throw DriveException("'머니플로우 가족' 폴더에 접근할 수 없어요. 폴더 공유에서 봇 이메일이 '편집자'로 남아 있는지 확인해 주세요.", e.code)
+      if ((e.code == 404 || e.code == 403) && !e.rateLimited) throw DriveException("'머니플로우 가족' 폴더에 접근할 수 없어요. 폴더 공유에서 봇 이메일이 '편집자'로 남아 있는지 확인해 주세요.", e.code)
       throw e
     }
   }
@@ -143,10 +146,12 @@ class DriveClient(
     }
     val (code, bytes) = transport.execute(method, url, headers, body)
     if (code in 200..299) return bytes
+    val text = bytes.toString(Charsets.UTF_8)
+    val rateLimited = isRateLimit(code, text)
     // Expired / revoked token: get a fresh one once. Busy: wait a moment and try once more.
     if (attempt == 0 && code == 401) { synchronized(this) { token = null }; return call(method, url, body, contentType, 1) }
-    if (attempt == 0 && (code == 429 || code >= 500)) { Thread.sleep(retryDelayMs); return call(method, url, body, contentType, 1) }
-    throw DriveException(errorMessage(code, bytes.toString(Charsets.UTF_8)), code)
+    if (attempt == 0 && (code == 429 || code >= 500 || rateLimited)) { Thread.sleep(retryDelayMs); return call(method, url, body, contentType, 1) }
+    throw DriveException(errorMessage(code, text), code, rateLimited)
   }
 
   companion object {
@@ -155,11 +160,19 @@ class DriveClient(
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
+    /** Drive's "slow down" answer: 403 with a rate-limit reason (not a permission problem). */
+    internal fun isRateLimit(code: Int, body: String): Boolean {
+      if (code != 403 && code != 429) return false
+      val reason = runCatching { JSONObject(body).getJSONObject("error").optJSONArray("errors")?.optJSONObject(0)?.optString("reason") }.getOrNull().orEmpty()
+      return reason == "rateLimitExceeded" || reason == "userRateLimitExceeded"
+    }
+
     internal fun errorMessage(code: Int, body: String): String {
       val o = runCatching { JSONObject(body).getJSONObject("error") }.getOrNull()
       val reason = o?.optJSONArray("errors")?.optJSONObject(0)?.optString("reason").orEmpty()
       val message = o?.optString("message").orEmpty()
       return when {
+        reason == "rateLimitExceeded" || reason == "userRateLimitExceeded" -> "구글 드라이브가 바빠요. 잠시 후 다시 시도해 주세요."
         reason == "storageQuotaExceeded" -> "봇은 새 파일을 만들 수 없어요. 파일은 각자 앱에서 먼저 만들어 주세요."
         reason == "accessNotConfigured" || message.contains("has not been used", true) || message.contains("disabled", true) ->
           "구글 클라우드에서 Google Drive API가 꺼져 있어요. 안내서 2단계를 확인해 주세요."
