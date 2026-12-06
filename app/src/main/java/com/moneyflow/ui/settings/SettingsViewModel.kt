@@ -19,7 +19,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -156,6 +155,6 @@ class SettingsViewModel @Inject constructor(
     }
   }
 
-  /** All transactions for a full CSV export. */
-  suspend fun allTransactions(): List<TransactionEntity> = ledger.transactions.first()
+  /** All transactions for a full CSV export, read straight from the database so a record saved a moment ago is included. */
+  suspend fun allTransactions(): List<TransactionEntity> = ledger.allTransactionsNow()
 }

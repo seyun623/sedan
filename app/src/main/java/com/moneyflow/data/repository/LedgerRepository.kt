@@ -47,6 +47,9 @@ class LedgerRepository @Inject constructor(
    * The cache is dropped as soon as nobody listens, so a later one-shot `first()` reads fresh rows.
    */
   val transactions: Flow<List<TransactionEntity>> = com.moneyflow.data.local.SharedTransactions.of(db)
+
+  /** Every live record read now from the database (for exports: includes a record saved a moment ago). */
+  suspend fun allTransactionsNow(): List<TransactionEntity> = txDao.getAllLive()
   val goals: Flow<List<SavingGoalEntity>> = goalDao.observeAll()
 
   fun observeAccount(id: Long): Flow<AccountEntity?> = accountDao.observeById(id)
@@ -111,6 +114,8 @@ class LedgerRepository @Inject constructor(
   suspend fun restoreTransaction(tx: TransactionEntity): Long = db.withTransaction {
     val stored = txDao.getById(tx.id)
     if (stored != null && stored.isDeleted) {
+      // Same check as restoring from the trash: never bring a record back onto a missing account.
+      validate(stored)?.let { throw IllegalArgumentException(it) }
       undelete(stored)
       return@withTransaction stored.id
     }

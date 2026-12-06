@@ -42,7 +42,7 @@ class CaptureLog @Inject constructor(@ApplicationContext private val context: Co
   fun add(entry: CaptureLogEntry) {
     val list = (listOf(entry) + _entries.value).take(MAX)
     _entries.value = list
-    runCatching { file.writeText(encode(list)) }
+    runCatching { com.moneyflow.util.AtomicFiles.writeText(file, encode(list)) }
   }
 
   @Synchronized

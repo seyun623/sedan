@@ -76,7 +76,7 @@ object ProblemLog {
     if (f.exists() && f.length() > MAX_BYTES) {
       val keep = f.readText().takeLast(MAX_BYTES / 2)
       val start = keep.indexOf("\n[")
-      f.writeText(if (start >= 0) keep.substring(start + 1) else keep)
+      AtomicFiles.writeText(f, if (start >= 0) keep.substring(start + 1) else keep)
     }
     f.appendText(format(where, e, stamp(), version))
   }

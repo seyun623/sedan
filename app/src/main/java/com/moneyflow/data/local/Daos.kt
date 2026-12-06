@@ -66,6 +66,10 @@ interface TransactionDao {
   @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND (accountId = :accountId OR toAccountId = :accountId) ORDER BY timestamp DESC, id DESC")
   fun observeByAccount(accountId: Long): Flow<List<TransactionEntity>>
 
+  /** One-shot read of every live record (not the shared live list, which can lag a just-committed write). */
+  @Query("SELECT * FROM transactions WHERE deletedAt IS NULL ORDER BY timestamp DESC, id DESC")
+  suspend fun getAllLive(): List<TransactionEntity>
+
   @Query("SELECT * FROM transactions WHERE deletedAt IS NULL AND timestamp BETWEEN :start AND :end ORDER BY timestamp DESC, id DESC")
   suspend fun getBetween(start: Long, end: Long): List<TransactionEntity>
 

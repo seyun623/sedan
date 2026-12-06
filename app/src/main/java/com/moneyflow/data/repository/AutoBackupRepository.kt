@@ -110,7 +110,8 @@ class AutoBackupRepository @Inject constructor(
   suspend fun saveBeforeRestore() {
     val password = java.util.UUID.randomUUID().toString() + java.util.UUID.randomUUID().toString()
     val bytes = backups.createBackup(password.toCharArray(), BuildConfig.VERSION_NAME, recordAsBackup = false)
-    withContext(Dispatchers.IO) { safetyFile().writeBytes(bytes) }
+    // Write-then-rename: a full disk mid-write must not damage the previous copy.
+    withContext(Dispatchers.IO) { com.moneyflow.util.AtomicFiles.writeBytes(safetyFile(), bytes) }
     settings.setPreRestore(clock.nowMillis(), secrets.encrypt(password))
   }
 

@@ -7,7 +7,6 @@ import androidx.core.content.FileProvider
 import com.moneyflow.data.model.TransactionEntity
 import com.moneyflow.data.model.TransactionType
 import java.io.File
-import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
 import java.text.SimpleDateFormat
@@ -48,8 +47,10 @@ object CsvExportHelper {
       val file = File(cacheDir, fileName)
 
       // Write UTF-8 with BOM (\uFEFF) so Excel on Windows and macOS automatically parses Korean characters correctly
-      FileOutputStream(file).use { fos ->
-        OutputStreamWriter(fos, StandardCharsets.UTF_8).use { writer ->
+      // No half-written CSV is left behind (or shared) if the phone runs out of space mid-way.
+      AtomicFiles.write(file) { fos ->
+        // Not closed here: AtomicFiles syncs and closes the stream after the last flush.
+        OutputStreamWriter(fos, StandardCharsets.UTF_8).let { writer ->
           // Write UTF-8 BOM
           writer.write("\uFEFF")
 
