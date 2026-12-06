@@ -241,10 +241,11 @@ internal fun PickerRow(label: String, value: String, onClick: () -> Unit, modifi
       fontSize = 16.sp,
       fontWeight = FontWeight.SemiBold,
       color = Gray900,
-      maxLines = 1,
+      // Large text: wrap instead of cutting the card name (1 line at normal size).
+      maxLines = com.moneyflow.ui.common.mfMaxLines(),
       overflow = TextOverflow.Ellipsis,
       textAlign = androidx.compose.ui.text.style.TextAlign.End,
-      modifier = Modifier.weight(1f)
+      modifier = Modifier.weight(1f).padding(vertical = 8.dp)
     )
     com.moneyflow.ui.common.MfChevron()
   }

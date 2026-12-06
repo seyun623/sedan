@@ -243,4 +243,14 @@ class LargeFontTest {
   @Test fun widgetConfig200() = check("widget_config", 2.0f) {
     com.moneyflow.widget.WidgetConfigScreen(com.moneyflow.widget.WidgetConfig.DEFAULT, forWidget = true, onSave = {}, onCancel = {})
   }
+
+  @Test fun quickAdd130() {
+    val vm = com.moneyflow.ui.transaction.QuickAddViewModel(ledger, bus)
+    check("quickadd", 1.3f) { com.moneyflow.ui.transaction.QuickAddSheet(com.moneyflow.data.model.TransactionType.EXPENSE, {}, {}, viewModel = vm, asSheet = false) }
+  }
+
+  @Test fun quickAdd200() {
+    val vm = com.moneyflow.ui.transaction.QuickAddViewModel(ledger, bus)
+    check("quickadd", 2.0f) { com.moneyflow.ui.transaction.QuickAddSheet(com.moneyflow.data.model.TransactionType.EXPENSE, {}, {}, viewModel = vm, asSheet = false) }
+  }
 }

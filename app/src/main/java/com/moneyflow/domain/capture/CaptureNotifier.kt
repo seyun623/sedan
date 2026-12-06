@@ -9,7 +9,9 @@ data class FormPrefill(
   val memo: String = "",
   val category: String? = null,
   val accountId: Long? = null,
-  val timestamp: Long? = null
+  val timestamp: Long? = null,
+  /** In-app only (빠른 추가 → 자세히 입력); not carried in notification intents. */
+  val paymentMethod: String? = null
 )
 
 /** A foreign-currency card payment whose KRW amount the user should enter. */

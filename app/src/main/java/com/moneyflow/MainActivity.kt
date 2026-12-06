@@ -33,6 +33,9 @@ class MainActivity : FragmentActivity() {
     // Hide content in the recents screen until settings say otherwise.
     applySecureScreen(true)
     com.moneyflow.work.PrefillIntents.take(this, intent)?.let(appViewModel.prefill::request)
+    // App-icon shortcut "지출 추가"/"수입 추가". Not again when the activity is recreated (rotation,
+    // process death): the system hands back the original intent then.
+    if (savedInstanceState == null) com.moneyflow.ui.transaction.QuickAddShortcuts.take(intent)?.let(appViewModel.quickAdd::request)
     setContent {
       val settings by appViewModel.settings.collectAsStateWithLifecycle()
       val locked by appViewModel.locked.collectAsStateWithLifecycle()
@@ -63,7 +66,7 @@ class MainActivity : FragmentActivity() {
               // 간단 모드: everything a little bigger.
               val scaled = if (s.simpleMode) androidx.compose.ui.unit.Density(density.density, (density.fontScale * 1.15f).coerceAtMost(2f)) else density
               androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides scaled) {
-                MoneyFlowNavHost(messages = appViewModel.messages, navController = navController, prefill = appViewModel.prefill, simpleMode = s.simpleMode)
+                MoneyFlowNavHost(messages = appViewModel.messages, navController = navController, prefill = appViewModel.prefill, quickAdd = appViewModel.quickAdd, simpleMode = s.simpleMode)
               }
             }
             val whatsNew by appViewModel.whatsNew.collectAsStateWithLifecycle()
@@ -77,6 +80,7 @@ class MainActivity : FragmentActivity() {
   override fun onNewIntent(intent: android.content.Intent) {
     super.onNewIntent(intent)
     com.moneyflow.work.PrefillIntents.take(this, intent)?.let(appViewModel.prefill::request)
+    com.moneyflow.ui.transaction.QuickAddShortcuts.take(intent)?.let(appViewModel.quickAdd::request)
   }
 
   private fun applySecureScreen(secure: Boolean, hideRecents: Boolean = secure) {

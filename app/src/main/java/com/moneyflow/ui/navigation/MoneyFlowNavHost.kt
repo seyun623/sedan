@@ -62,6 +62,7 @@ fun MoneyFlowNavHost(
   messages: UserMessageBus,
   navController: NavHostController = rememberNavController(),
   prefill: com.moneyflow.ui.common.PrefillStore? = null,
+  quickAdd: com.moneyflow.ui.common.QuickAddStore? = null,
   simpleMode: Boolean = false
 ) {
   val snackbarHostState = remember { SnackbarHostState() }
@@ -137,7 +138,8 @@ fun MoneyFlowNavHost(
     floatingActionButton = {
       if (!simpleMode && (currentTab == TopLevelTab.HOME || currentTab == TopLevelTab.LEDGER || currentTab == TopLevelTab.FAMILY)) {
         FloatingActionButton(
-          onClick = { openTransaction(null) },
+          // 빠른 추가 first; its "자세히 입력" opens the full form.
+          onClick = { quickAdd?.request(com.moneyflow.data.model.TransactionType.EXPENSE) ?: openTransaction(null) },
           containerColor = TossBlue,
           contentColor = OnBrand,
           shape = CircleShape,
@@ -332,4 +334,9 @@ fun MoneyFlowNavHost(
       }
     }
   }
+  // 빠른 추가 sheet (FAB on the main tabs, app-icon shortcuts).
+  if (quickAdd != null) com.moneyflow.ui.transaction.QuickAddHost(
+    store = quickAdd,
+    onOpenFullForm = { p -> if (prefill != null) prefill.request(p) else openTransaction(null) }
+  )
 }

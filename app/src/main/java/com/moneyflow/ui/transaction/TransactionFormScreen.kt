@@ -154,6 +154,7 @@ fun TransactionFormScreen(
   /** Once the user picks an account / method themselves, last-used defaults no longer override it. */
   var accountTouched by rememberSaveable { mutableStateOf(false) }
   var methodTouched by rememberSaveable { mutableStateOf(false) }
+  var categoryTouched by rememberSaveable { mutableStateOf(false) }
   val amountFocus = remember { androidx.compose.ui.focus.FocusRequester() }
   val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
   var closed by remember { mutableStateOf(false) }
@@ -198,6 +199,7 @@ fun TransactionFormScreen(
     p.category?.takeIf { it in FinanceCategories.categoriesFor(p.type) }?.let { category = it }
     p.accountId?.let { accountId = it }
     p.timestamp?.let { timestamp = it }
+    p.paymentMethod?.takeIf { it in PAYMENT_METHODS }?.let { paymentMethod = it; methodTouched = true }
     if (p.accountId != null) accountTouched = true
     prefilled = true
   }
@@ -216,6 +218,8 @@ fun TransactionFormScreen(
     val last = defaults[type] ?: return@LaunchedEffect
     if (!accountTouched && list.any { it.id == last.accountId }) accountId = last.accountId
     if (!methodTouched && type != TransactionType.TRANSFER && last.paymentMethod in PAYMENT_METHODS) paymentMethod = last.paymentMethod
+    // The category last picked by hand for this type, unless the user (or a template / AI pick) chose one already.
+    if (!categoryTouched) last.category?.takeIf { it in FinanceCategories.categoriesFor(type) }?.let { category = it }
   }
 
   // A transfer recorded without a receiving account (goal deposits, captured card-bill payments)
@@ -261,7 +265,7 @@ fun TransactionFormScreen(
       val key = "${rec.keyword}|${rec.recommendedCategory}|${rec.suggestedPaymentMethod}"
       if (key == appliedSuggestionKey) return@LaunchedEffect
       appliedSuggestionKey = key
-      if (rec.recommendedCategory in FinanceCategories.categoriesFor(type)) category = rec.recommendedCategory
+      if (rec.recommendedCategory in FinanceCategories.categoriesFor(type)) { category = rec.recommendedCategory; categoryTouched = true }
       if (type != TransactionType.TRANSFER && rec.suggestedPaymentMethod in PAYMENT_METHODS) {
         paymentMethod = rec.suggestedPaymentMethod
       }
@@ -409,6 +413,7 @@ fun TransactionFormScreen(
               amount = tplAmount.toString()
               amountError = false
               category = tplCategory
+              categoryTouched = true
               memo = tplMemo
               paymentMethod = tplMethod
               methodTouched = true
@@ -517,7 +522,7 @@ fun TransactionFormScreen(
               AiSuggestionPanel(
                 state = suggestion,
                 onPickCategory = { picked ->
-                  if (picked in FinanceCategories.categoriesFor(type)) category = picked
+                  if (picked in FinanceCategories.categoriesFor(type)) { category = picked; categoryTouched = true }
                 },
                 onPickPaymentMethod = { if (it in PAYMENT_METHODS) { paymentMethod = it; methodTouched = true } },
                 onRetry = { viewModel.suggestCategoryFromKeyword(memo, type, 0L) }
@@ -563,7 +568,7 @@ fun TransactionFormScreen(
               )
             }
           } else {
-            CategoryCard(categories = categories, selected = category, onSelect = { category = it }, title = categoryTitle)
+            CategoryCard(categories = categories, selected = category, onSelect = { category = it; categoryTouched = true }, title = categoryTitle)
           }
 
           // Account(s), payment method, budget exclusion

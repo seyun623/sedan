@@ -332,4 +332,13 @@ class ScreenshotTest {
       runCatching { compose.onNodeWithText("다른 질문 보기", substring = true).performClick() }
     }) { AnalyticsScreen({}, viewModel = vm) }
   }
+
+  @Test fun quickAddLight() {
+    val vm = com.moneyflow.ui.transaction.QuickAddViewModel(ledger, bus)
+    shot("13_quickadd", false) { com.moneyflow.ui.transaction.QuickAddSheet(com.moneyflow.data.model.TransactionType.EXPENSE, {}, {}, viewModel = vm, asSheet = false) }
+  }
+  @Test fun quickAddDark() {
+    val vm = com.moneyflow.ui.transaction.QuickAddViewModel(ledger, bus)
+    shot("13_quickadd", true) { com.moneyflow.ui.transaction.QuickAddSheet(com.moneyflow.data.model.TransactionType.EXPENSE, {}, {}, viewModel = vm, asSheet = false) }
+  }
 }

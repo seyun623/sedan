@@ -22,8 +22,8 @@ class FormDefaultsTest {
       ),
       setOf(10, 11, 12)
     )
-    assertEquals(LastUsed(11, "신용카드"), m[TransactionType.EXPENSE])
-    assertEquals(LastUsed(12, "계좌이체"), m[TransactionType.INCOME])
+    assertEquals(LastUsed(11, "신용카드", "식비"), m[TransactionType.EXPENSE])
+    assertEquals(LastUsed(12, "계좌이체", null), m[TransactionType.INCOME]) // "식비" is not an income category
     assertNull(m[TransactionType.TRANSFER])
   }
 
@@ -46,6 +46,6 @@ class FormDefaultsTest {
       ),
       setOf(10, 11, 12)
     )
-    assertEquals(LastUsed(10, "체크카드"), m[TransactionType.EXPENSE])
+    assertEquals(LastUsed(10, "체크카드", "식비"), m[TransactionType.EXPENSE])
   }
 }

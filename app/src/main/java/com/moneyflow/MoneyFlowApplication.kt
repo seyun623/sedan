@@ -71,6 +71,8 @@ class MoneyFlowApplication : Application(), Configuration.Provider {
       }
     }
     watchWidgetPrivacy()
+    // App-icon shortcuts "지출 추가" / "수입 추가" (빠른 추가).
+    appScope.launch { com.moneyflow.ui.transaction.QuickAddShortcuts.publish(this@MoneyFlowApplication) }
     // Budgets, accounts and 고정 거래 change what the widget shows (남은 예산, 다가오는 결제) but
     // are not records: refresh only the widget, without the family / reminder work below.
     appScope.launch {
