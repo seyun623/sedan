@@ -306,6 +306,8 @@ fun FamilyScreen(
         Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = AccentRedText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
       }
     }
+    // 가족 탭은 ＋ 버튼이 떠 있어서, 마지막 줄이 가려지지 않게 아래 여백을 둬요.
+    Spacer(Modifier.height(96.dp))
   }
 
   if (editBudget) {
@@ -476,24 +478,24 @@ private fun MergedDuplicates(merged: List<com.moneyflow.domain.family.SharedDupl
   ) {
     Text(
       "같은 지출 ${merged.size}건은 한 번만 셌어요 ${if (open) "▲" else "▼"}",
-      color = Gray900, fontSize = 15.sp, modifier = Modifier.weight(1f)
+      color = Gray900, fontSize = 16.sp, modifier = Modifier.weight(1f)
     )
   }
   if (open) {
     Text(
       "둘이 각자 기록한 같은 지출(같은 금액·가게, 하루 안)이에요. 각자의 가계부에는 그대로 있어요.",
-      color = Gray600, fontSize = 13.sp
+      color = Gray600, fontSize = 14.sp
     )
     merged.forEach { d ->
       Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("family_merged_${d.pairKey}"), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
           Text(
             "${d.kept.memo.ifBlank { "지출" }} ${Formatters.formatCurrency(d.kept.amount)}",
-            color = Gray900, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+            color = Gray900, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
           )
           Text(
             "${Formatters.formatDateTime(d.kept.timestamp)} · ${d.kept.person}·${d.dropped.person} 둘 다 기록",
-            color = Gray600, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+            color = Gray600, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
           )
         }
         TextButton(onClick = { onUnmerge(d.pairKey) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("서로 다른 지출이에요") }

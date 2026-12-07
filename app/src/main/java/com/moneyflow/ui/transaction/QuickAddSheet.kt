@@ -281,8 +281,8 @@ fun QuickAddSheet(
       }
       Text(
         "날짜는 지금으로 저장돼요. 날짜·할부·메모 태그는 자세히 입력에서 바꿀 수 있어요.",
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
         color = Gray600
       )
     }

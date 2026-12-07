@@ -182,7 +182,7 @@ fun MonthSwitcher(
     IconButton(onClick = onPrevious) {
       Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "이전 달", tint = Gray900)
     }
-    Text(label, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Gray900, maxLines = 1)
+    Text(label, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Gray900, maxLines = 1)
     IconButton(onClick = onNext) {
       Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "다음 달", tint = Gray900)
     }
