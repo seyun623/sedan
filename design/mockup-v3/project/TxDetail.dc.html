@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>내역 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>@font-face{font-family:Pretendard;font-weight:400;src:url(/_blob/610ca6bc97b9df857c60f6a0f9802d27) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:500;src:url(/_blob/132b4f04178628abb3d3e0baf716a43b) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:600;src:url(/_blob/cdec9e42034817031014dacdd7d81563) format('woff2');font-display:swap}@font-face{font-family:Pretendard;font-weight:700;src:url(/_blob/ed9bab4b15cdb08281636e467b3a0674) format('woff2');font-display:swap}
+:root{--chipLine:#8B95A1;--segBg:#E5E8EB;--warnT:#FFF4DB;--warn:#8A5300;--brand:#0064FF;--brandT:#0050CC;--tint:#E8F3FF;--t1:#191F28;--t2:#333D4B;--t3:#4E5968;--dis:#B0B8C1;
+--bg:#FFFFFF;--sunk:#F2F4F6;--surf:#FFFFFF;--line:#E5E8EB;--line2:#F2F4F6;--ok:#0A7A4B;--okT:#E6F7EF;--neg:#D6334F;--onBrand:#FFFFFF;--chev:#8B95A1}
+.dark{--brand:#6FA8FF;--brandT:#8DBBFF;--tint:#16294A;--t1:#F2F4F6;--t2:#C4CBD4;--t3:#A3ACB8;--dis:#4E5968;
+--bg:#0E1116;--sunk:#0E1116;--surf:#1F242D;--line:#3A414D;--line2:#2A303A;--chipLine:#5B6572;--segBg:#2A303A;--ok:#4FD18F;--okT:#12352A;--neg:#FF7A8C;--onBrand:#0B1B33;--chev:#4E5968}
+body{margin:0}
+*{box-sizing:border-box}
+.scr{width:390px;height:844px;background:var(--sunk);font-family:Pretendard,'Noto Sans KR',sans-serif;color:var(--t1);position:relative;overflow:hidden;font-size:16px;line-height:24px;letter-spacing:0;word-break:keep-all;-webkit-font-smoothing:antialiased}
+.scr.white{background:var(--bg)}
+a{text-decoration:none;color:inherit}
+button{font-family:inherit;letter-spacing:inherit}
+.num{font-variant-numeric:tabular-nums}
+.body{position:absolute;top:0;left:0;right:0;bottom:72px;overflow:auto;padding:0 16px 24px;display:flex;flex-direction:column;gap:12px}
+.body.full{bottom:0}
+.h1{margin:0;font-size:22px;line-height:30px;font-weight:700}
+.h2{margin:0;font-size:18px;line-height:26px;font-weight:700}
+.cap{font-size:14px;line-height:20px;color:var(--t3)}
+.card{background:var(--surf);border-radius:20px;padding:20px}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:4px 4px 0}
+.ib{width:48px;height:48px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;position:relative;color:var(--t1)}
+.press{transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+.press:active{transform:scale(.97)}
+.row{display:flex;align-items:center;gap:12px;min-height:56px}
+.row .tx{flex:1;min-width:0}
+.t{display:block;font-size:16px;line-height:24px;font-weight:500}
+.s{display:block;font-size:14px;line-height:20px;color:var(--t3)}
+.av{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border:0;border-radius:16px;background:var(--brand);color:var(--onBrand);font-size:17px;font-weight:600;cursor:pointer}
+.btn2{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--tint);color:var(--brandT);font-size:15px;font-weight:600;cursor:pointer}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--chipLine);background:var(--surf);font-size:15px;font-weight:500;color:var(--t1);cursor:pointer;position:relative}
+.chip:after{content:"";position:absolute;inset:-4px 0}
+.chip.on{background:var(--t1);border-color:var(--t1);color:var(--bg)}
+.segw{display:flex;flex:none;background:var(--segBg);border-radius:14px;padding:4px;height:56px}
+.white .segw,.card .segw{background:var(--segBg)}
+.seg{flex:1;border:0;border-radius:10px;background:transparent;font-size:16px;font-weight:600;color:var(--t2);cursor:pointer;transition:background .25s,color .25s}
+.seg.on{background:var(--surf);color:var(--t1);font-weight:700;box-shadow:inset 0 0 0 1.5px #6B7684}
+.bar{height:6px;border-radius:3px;background:var(--line)}
+.bar>i{display:block;height:6px;border-radius:3px;background:var(--brand)}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--surf);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:8px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;line-height:18px;font-weight:600;color:#4E5968}
+.dark .tab{color:var(--t3)}
+.tab.on{color:var(--t1);font-weight:600}
+.fab{position:absolute;right:16px;bottom:88px;width:56px;height:56px;border-radius:28px;background:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,100,255,.24)}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surf);border-radius:24px 24px 0 0;padding:12px 20px 24px;box-shadow:0 8px 24px rgba(0,0,0,.12);animation:rise .3s cubic-bezier(.05,.7,.1,1) both}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 16px}
+@keyframes rise{from{transform:translateY(100%)}}
+@keyframes up{from{transform:translateY(12px);opacity:0}}
+.up{animation:up .4s cubic-bezier(.05,.7,.1,1) both}
+.devbar{position:absolute;top:-1px;left:0;right:0;z-index:5;display:flex;gap:4px;padding:6px 8px;background:repeating-linear-gradient(45deg,#FFF8D6,#FFF8D6 6px,#FFF1B0 6px,#FFF1B0 12px);font-size:11px;align-items:center;color:#5C4A00}
+.devbar button{border:1px solid #C9A800;background:#FFF;border-radius:6px;font-size:11px;padding:3px 6px;cursor:pointer;color:#5C4A00}
+.devbar button.on{background:#5C4A00;color:#FFF}
+:focus-visible{outline:3px solid #0064FF;outline-offset:2px}.dark :focus-visible{outline-color:#FFFFFF}.pick{min-height:52px;border-radius:12px;border:1px solid var(--chipLine);background:var(--surf);font-family:inherit;font-size:16px;font-weight:500;color:var(--t1);cursor:pointer}.pick.on{background:var(--t1);border-color:var(--t1);color:var(--bg);font-weight:700}
+/* phase2 global */ /* devbar-collapse2 */
+.devbar:not(:hover):not(:focus-within){font-size:0!important;color:transparent}.devbar:not(:hover):not(:focus-within)>*{display:none!important}
+.btn{font-size:16px}
+.scr:has(.fab) .body{padding-bottom:96px}
+[role="switch"]{position:relative}[role="switch"]::before{content:"";position:absolute;inset:-10px -4px}
+.bar,.bar>i{height:8px;border-radius:4px}
+.btn2,.chip{font-size:16px}
+.devbar{top:0!important;bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);max-width:96px;height:18px;padding:0 8px!important;overflow:hidden;flex-wrap:nowrap;border-radius:0 0 8px 8px;opacity:.85}
+.devbar::before{content:"미리보기 ▾";flex:none;font-weight:700;font-size:11px;line-height:18px}
+.devbar:hover,.devbar:focus-within{left:0!important;right:0!important;transform:none;max-width:none;height:auto;padding:6px 8px!important;flex-wrap:wrap;opacity:1;border-radius:0}
+</style>
+</helmet>
+<div class="scr "><div class="body full" style="padding:0 16px 32px"><div style="display:flex;align-items:center;min-height:56px;padding:4px 4px 0;gap:4px"><a href="{{ back }}" class="ib" aria-label="뒤로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 class="h2" style="flex:1">내역</h1><button class="ib" aria-label="삭제" onClick="{{ delAsk }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--neg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div><section class="card" style="text-align:center;padding:24px 20px"><span class="av" style="margin:0 auto;background:{{ bg }};color:{{ fg }};width:56px;height:56px;border-radius:28px;font-size:20px;font-weight:700">{{ ab }}</span><div style="margin-top:12px;font-size:16px;line-height:24px;color:var(--t2)">{{ name }}</div><div><span class="num" style="font-size:32px;line-height:1.25;font-weight:700;letter-spacing:-.5px;color:{{ amtColor }}">{{ amt }}<span style="font-size:20px;font-weight:600;color:var(--t2);margin-left:4px">원</span></span></div><div class="s">{{ meta }}</div></section><section class="card" style="padding:4px 20px"><a class="row press" href="#" onClick="{{ catOpen }}"><span class="tx" style="font-size:16px;color:var(--t3)">카테고리</span><span style="font-size:16px;font-weight:500;color:var(--t1);margin-right:4px">{{ cat }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><sc-if value="{{ showWho }}" hint-placeholder-val="{{ true }}"><a class="row press" href="#"><span class="tx" style="font-size:16px;color:var(--t3)">누구 돈</span><span style="font-size:16px;font-weight:500;color:var(--t1);margin-right:4px">{{ who }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></sc-if><a class="row press" href="#"><span class="tx" style="font-size:16px;color:var(--t3)">결제 수단</span><span style="font-size:16px;font-weight:500;color:var(--t1);margin-right:4px">{{ method }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="row press" href="#"><span class="tx" style="font-size:16px;color:var(--t3)">날짜</span><span style="font-size:16px;font-weight:500;color:var(--t1);margin-right:4px">{{ when }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="row press" href="#"><span class="tx" style="font-size:16px;color:var(--t3)">태그</span><span style="font-size:16px;font-weight:500;color:var(--t1);margin-right:4px">{{ tag }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="row press" href="#"><span class="tx" style="font-size:16px;color:var(--t3)">메모</span><span style="font-size:16px;font-weight:500;color:var(--t1);margin-right:4px">{{ memo }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></section><sc-if value="{{ hasGoods }}" hint-placeholder-val="{{ true }}"><section class="card" style="padding:4px 20px"><h2 style="margin:16px 0 2px;font-size:14px;line-height:20px;font-weight:600;color:var(--t2)">상품</h2><div class="row" style="min-height:44px"><span class="tx t">서울우유 1L</span><span class="num s">2,980원</span></div><div class="row" style="min-height:44px"><span class="tx t">계란 15구</span><span class="num s">5,480원</span></div><div class="row" style="min-height:44px"><span class="tx t">대파</span><span class="num s">1,000원</span></div><p class="cap" style="margin:4px 0 12px">영수증 사진에서 읽었어요 · 사진 보기</p></section></sc-if><sc-if value="{{ isDutch }}" hint-placeholder-val="{{ false }}"><section class="card" style="padding:16px 20px"><h2 style="margin:0 0 4px;font-size:14px;line-height:20px;font-weight:600;color:var(--t2)">더치페이</h2><div style="font-size:16px;line-height:24px">4명이 52,000원 · 내 몫 13,000원</div><div class="s">받을 돈 39,000원 중 13,000원 받았어요</div></section></sc-if><sc-if value="{{ isExp }}" hint-placeholder-val="{{ true }}"><section class="card" style="padding:4px 20px"><h2 style="margin:16px 0 2px;font-size:14px;line-height:20px;font-weight:600;color:var(--t2)">더 하기</h2><a class="row press" href="#"><span class="tx"><span class="t">할부로 나눠 기록</span><span class="s">{{ inst }}</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="row press" href="#"><span class="tx"><span class="t">환불 받았어요</span><span class="s">환불 금액만큼 줄여요</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="row press" href="#"><span class="tx"><span class="t">외화 결제</span><span class="s">환율 적용해서 원화로 기록</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a><a class="row press" href="#"><span class="tx"><span class="t">더치페이로 바꾸기</span><span class="s">받을 돈을 따로 적어요</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--chev)" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></section></sc-if></div><div style="position:absolute;left:16px;right:16px;bottom:24px;background:#191F28;color:#FFF;border-radius:12px;min-height:48px;display:{{ toastShow }};align-items:center;padding:0 8px 0 16px;box-shadow:0 8px 24px rgba(0,0,0,.12)" class="up" role="status"><span style="flex:1;font-size:14px;line-height:20px">{{ toast }}</span><button onClick="{{ undo }}" style="border:0;background:transparent;color:#8DBBFF;font-size:14px;font-weight:600;min-height:48px;padding:0 12px;cursor:pointer">되돌리기</button></div><sc-if value="{{ catSheet }}" hint-placeholder-val="{{ false }}"><button class="sheetbg" aria-label="닫기" onClick="{{ catClose }}" style="border:0"></button><div class="sheet" role="dialog" aria-modal="true" aria-label="카테고리 바꾸기"><div class="grab"></div><div style="display:flex;align-items:center;justify-content:space-between"><h2 class="h2">카테고리 바꾸기</h2><button class="ib" aria-label="닫기" onClick="{{ catClose }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p class="s" style="margin:0 0 12px">{{ name }} · {{ amt }}원 한 건만 바꿔요</p><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="9"><button class="{{ c.cls }}" onClick="{{ c.pick }}" aria-pressed="{{ c.on }}">{{ c.t }}</button></sc-for></div><button class="press" onClick="{{ ruleT }}" role="switch" aria-checked="{{ rule }}" style="display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:12px;border:0;background:transparent;padding:0;text-align:left;font-family:inherit;cursor:pointer"><span style="flex:1"><span class="t" style="font-size:16px">이 가게는 앞으로도 이렇게</span><span class="s">{{ name }} 결제를 다음부터 같은 카테고리로</span></span><span style="width:48px;height:28px;border-radius:14px;background:{{ ruleBg }};position:relative;flex:none;transition:background .2s"><i style="position:absolute;top:3px;left:{{ ruleX }};width:22px;height:22px;border-radius:11px;background:#FFF;transition:left .2s"></i></span></button><button class="btn press" onClick="{{ catSave }}" style="margin-top:12px">바꾸기</button></div></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  mfB = this.mfBoot('TxDetail.dc.html', 'Ledger.dc.html', false);
+  mfGet(k) { try { const t = window.top.__mf; if (t && t[k] != null) return t[k]; } catch (e) {} try { const s = sessionStorage.getItem('mf_' + k); if (s != null) return s; } catch (e) {} try { const o = JSON.parse(window.name || '{}'); if (o[k] != null) return o[k]; } catch (e) {} return null; }
+  mfSet(k, v) { try { (window.top.__mf = window.top.__mf || {})[k] = v; } catch (e) {} try { sessionStorage.setItem('mf_' + k, v); } catch (e) {} try { const o = JSON.parse(window.name || '{}'); o[k] = v; window.name = JSON.stringify(o); } catch (e) {} }
+  mfGo(to, v) { this.mfSet('intent', JSON.stringify({ to: to, v: v })); }
+  mfBoot(me, def, tab) { let s = []; try { s = JSON.parse(this.mfGet('stack') || '[]') || []; } catch (e) { s = []; } if (tab) s = [me]; else if (s.length > 1 && s[s.length - 2] === me) s.pop(); else if (s[s.length - 1] !== me) s.push(me); this.mfSet('stack', JSON.stringify(s.slice(-12))); this.mfBack = s.length > 1 ? s[s.length - 2] : def; let it = null; try { const r = JSON.parse(this.mfGet('intent') || 'null'); if (r && r.to === me) it = r.v; else if (r) this.mfSet('intent', 'null'); } catch (e) {} this.mfIntent = it; return true; }
+
+  PAL = { '장보기': ['장', '#FFF0E6', '#B8500A'], '외식': ['외', '#FFE9EE', '#C42D48'], '카페·간식': ['카', '#F0EAFF', '#5B34C9'], '생활': ['생', '#E6F7EF', '#0A7A4B'], '구독': ['구', '#E8F3FF', '#0050CC'], '공과금·통신': ['공', '#F2F4F6', '#4E5968'], '보험': ['보', '#F2F4F6', '#4E5968'], '여행': ['여', '#E3F6F8', '#0B6E7A'], '급여': ['급', '#E8F3FF', '#0050CC'], '교통': ['교', '#F2F4F6', '#4E5968'], '의료': ['의', '#F2F4F6', '#4E5968'], '기타': ['기', '#F2F4F6', '#4E5968'] };
+  TX = (() => { const items = {"1": [["헬스장", "오전 9:00 · 우리카드 · 구독", "−69,000원"], ["메가커피", "오후 2:10 · 신한카드 · 카페·간식", "−3,500원"]], "3": [["티빙", "오전 9:00 · 우리카드 · 구독", "−9,500원"], ["GS25 성수역점", "저녁 8:20 · 우리카드 · 카페·간식", "−4,200원"]], "5": [["관리비", "오전 9:00 · 자동이체 · 공과금·통신", "−238,000원"], ["이마트 성수점", "오후 4:30 · 신한카드 · 장보기", "−31,400원"]], "6": [["스타벅스 성수", "오전 8:40 · 우리카드 · 카페·간식", "−5,800원"], ["배달의민족", "저녁 7:50 · 신한카드 · 외식 (배달)", "−27,000원"]], "7": [["제주 항공권·숙소", "오전 7:10 · 신한카드 · #제주여행", "−226,000원"], ["쿠팡 와우", "오전 9:00 · 신한카드 · 구독", "−7,890원"]], "8": [["제주 렌트·식비", "오후 1:20 · 신한카드 · #제주여행", "−134,000원"]], "10": [["11월 급여", "오전 9:00 · 카카오뱅크", "+3,450,000원"], ["통신비 (SKT)", "오전 9:00 · 자동이체 · 공과금·통신", "−55,000원"], ["다이소 성수", "오후 6:40 · KB국민 체크카드 · 생활", "−12,000원"]], "12": [["올리브영 성수", "오후 1:10 · 우리카드 · 생활", "−24,000원"], ["스타벅스 서울숲", "오후 3:30 · 우리카드 · 카페·간식", "−6,200원"]], "13": [["배달의민족", "저녁 7:30 · 신한카드 · 외식 (배달)", "−28,000원"]], "14": [["코스트코 양재", "오전 11:30 · 신한카드 · 장보기", "−96,000원"]], "16": [["이마트 성수점", "오후 5:10 · 신한카드 · #주말장보기", "−48,000원"]], "17": [["종신보험", "오전 9:00 · 자동이체 · 보험", "−120,000원"], ["GS25 성수역점", "밤 10:15 · 우리카드 · 카페·간식", "−3,000원"]], "18": [["한우마을 성수", "저녁 7:42 · 우리카드 · 내 몫 (받을 돈 39,000원)", "−13,000원"], ["GS25 성수역점", "밤 10:15 · 우리카드 · 카페·간식", "−6,300원"]], "19": [["넷플릭스", "오전 9:00 · 신한카드 · 구독", "−13,500원"]], "20": [["이마트 성수점", "오전 11:20 · 신한카드 · #주말장보기", "−9,460원"], ["스타벅스 성수", "오후 3:05 · 신한카드 · 카페·간식 · 자동 기록", "−5,600원"]], "2": [["쿠팡", "오전 10:20 · 신한카드 · 생활", "−41,950원"], ["김밥천국 성수", "오후 12:30 · 우리카드 · 외식", "−18,000원"]], "9": [["쿠팡", "오후 9:40 · 신한카드 · 생활", "−28,000원"]]}; const W = ['일', '월', '화', '수', '목', '금', '토'], o = {};
+    const catOf = d => /장보기/.test(d) ? '장보기' : /카페/.test(d) ? '카페·간식' : /외식|내 몫/.test(d) ? '외식' : /구독/.test(d) ? '구독' : /공과금/.test(d) ? '공과금·통신' : /보험/.test(d) ? '보험' : /여행/.test(d) ? '여행' : /생활/.test(d) ? '생활' : /카카오뱅크/.test(d) ? '급여' : '기타';
+    const hm = p => { const m = p.match(/(오전|오후|저녁|밤) (\d+):(\d+)/); if (!m) return ''; let h = +m[2]; if (m[1] !== '오전' && h < 12) h += 12; return String(h).padStart(2, '0') + ':' + m[3]; };
+    Object.keys(items).forEach(d => items[d].forEach((x, i) => { const p = x[1].split(' · '), inc = x[2][0] === '+', tag = (x[1].match(/#\S+/) || [''])[0], c = catOf(x[1]);
+      o[d + '-' + i] = { name: x[0], amt: x[2].replace('원', ''), n: parseInt(x[2].replace(/[^0-9]/g, ''), 10), inc: inc, cat: c, tag: tag || (d === '20' ? '#주말장보기' : '없음'), memo: '없음',
+        method: p[1] || '', when: '11월 ' + d + '일 (' + W[(+d - 1) % 7] + ') ' + hm(p[0]),
+        who: /장보기|공과금|보험/.test(c) ? '생활비' : '내 돈',
+        meta: '11월 ' + d + '일 ' + hm(p[0]) + ' · ' + (p[1] || '') + (/자동 기록/.test(x[1]) ? ' · 자동 기록' : '') }; }));
+    return o; })();
+  state = { id: this.mfIntent || '20-0', cat: '', sheet: false, pick: '', rule: false, toast: '', prevCat: '' };
+  renderVals() { return Object.assign({ back: this.mfBack || 'Ledger.dc.html' }, this._rv()); }
+
+  _rv() {
+    const s = this.state, t = this.TX[s.id] || this.TX['20-0'];
+    const cat = s.cat || t.cat, CATS = ['장보기', '외식', '카페·간식', '생활', '구독', '공과금·통신', '보험', '교통', '여행', '의료', '급여', '기타'];
+    const pal = this.PAL[cat] || ['기', '#F2F4F6', '#4E5968'];
+    return { name: t.name, amt: t.amt, amtColor: t.inc ? 'var(--brandT)' : 'var(--t1)', meta: t.meta, ab: pal[0], bg: pal[1], fg: pal[2],
+      cat: cat, who: t.who, showWho: !t.inc, method: t.method, when: t.when, tag: t.tag, memo: t.memo, hasGoods: s.id === '20-0', isDutch: s.id === '18-0', isExp: !t.inc,
+      inst: '3개월이면 매달 ' + Math.ceil(t.n / 3).toLocaleString('ko-KR') + '원',
+      catSheet: s.sheet, catOpen: () => this.setState({ sheet: true, pick: cat }), catClose: () => this.setState({ sheet: false }),
+      cats: CATS.map(c => ({ t: c, on: String(c === s.pick), cls: 'pick press' + (c === s.pick ? ' on' : ''), pick: () => this.setState({ pick: c }) })),
+      rule: String(s.rule), ruleBg: s.rule ? 'var(--brand)' : '#8B95A1', ruleX: s.rule ? '23px' : '3px', ruleT: () => this.setState({ rule: !s.rule }),
+      catSave: () => this.setState({ sheet: false, prevCat: cat, cat: s.pick, toast: '카테고리를 바꿨어요 · ' + s.pick }),
+      toastShow: s.toast ? 'flex' : 'none', toast: s.toast,
+      undo: () => this.setState(s.toast && s.toast.indexOf('지웠어요') === 0 ? { toast: '' } : { cat: s.prevCat, toast: '' }),
+      delAsk: () => this.setState({ toast: '지웠어요 · 30일 동안 휴지통에 보관해요' }) };
+  }
+}
+</script>
+</body>
+</html>
