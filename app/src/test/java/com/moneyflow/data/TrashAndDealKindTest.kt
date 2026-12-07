@@ -52,7 +52,7 @@ class TrashAndDealKindTest {
 
     val dao = db.transactionDao()
     val start = clock.nowMillis() - day; val end = clock.nowMillis() + day
-    assertEquals(listOf(keep), ledger.transactions.first().map { it.id })
+    assertEquals(listOf(keep), ledger.allTransactionsNow().map { it.id })
     assertEquals(listOf(keep), dao.observeBetween(start, end).first().map { it.id })
     assertEquals(listOf(keep), dao.getBetween(start, end).map { it.id })
     assertEquals(listOf(keep), dao.observeRecent(10).first().map { it.id })

@@ -48,12 +48,13 @@ class LedgerRepository @Inject constructor(
   /**
    * All live records, newest first. Shared: the home, titles, ledger, analysis… screens collect this at
    * the same time, and each separate collector would otherwise read every row again on every change.
-   * The cache is dropped as soon as nobody listens, so a later one-shot `first()` reads fresh rows.
+   * Only for collecting: the shared list can be one change behind a write that just finished. For a
+   * one-shot read (after saving, in workers, exports, checks) use [allTransactionsNow].
    */
   val transactions: Flow<List<TransactionEntity>> = com.moneyflow.data.local.SharedTransactions.of(db)
 
-  /** Every live record read now from the database (for exports: includes a record saved a moment ago). */
-  suspend fun allTransactionsNow(): List<TransactionEntity> = txDao.getAllLive()
+  /** Every live record read now from the database: includes a record saved a moment ago. */
+  suspend fun allTransactionsNow(): List<TransactionEntity> = com.moneyflow.data.local.SharedTransactions.now(db)
   val goals: Flow<List<SavingGoalEntity>> = goalDao.observeAll()
 
   fun observeAccount(id: Long): Flow<AccountEntity?> = accountDao.observeById(id)

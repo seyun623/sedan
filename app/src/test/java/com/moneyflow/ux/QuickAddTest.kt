@@ -135,7 +135,7 @@ class QuickAddTest {
     val m: UserMessage = msg.await()
     assertEquals("지출 12,000원을 저장했어요.", m.text)
     assertEquals("실행 취소", m.actionLabel)
-    val row = ledger.transactions.first().single()
+    val row = ledger.allTransactionsNow().single()
     assertEquals(12_000L, row.amount)
     assertEquals("식비", row.memo) // blank memo → category, like the full form
     assertEquals(TransactionSource.MANUAL, row.source)
@@ -148,7 +148,7 @@ class QuickAddTest {
     val ev = async(start = CoroutineStart.UNDISPATCHED) { withTimeout(5_000) { vm.events.first() } }
     vm.save(TransactionType.EXPENSE, 0, "식비", "", cardId, "신용카드")
     assertEquals(QuickAddEvent.Error("금액을 입력해 주세요."), ev.await())
-    assertTrue(ledger.transactions.first().isEmpty())
+    assertTrue(ledger.allTransactionsNow().isEmpty())
   }
 
   @Test fun sheetStartsWithLastCategoryFocusesAmountAndSaves() {
@@ -189,7 +189,7 @@ class QuickAddTest {
     assertEquals("상여금", p.category)
     assertNotNull(p.accountId)
     assertNotNull(p.paymentMethod)
-    assertTrue(runBlocking { ledger.transactions.first() }.isEmpty()) // nothing saved yet
+    assertTrue(runBlocking { ledger.allTransactionsNow() }.isEmpty()) // nothing saved yet
   }
 
   // ---- B3: app-icon shortcuts ----

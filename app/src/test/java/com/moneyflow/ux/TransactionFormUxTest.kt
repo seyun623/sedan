@@ -110,7 +110,7 @@ class TransactionFormUxTest {
     withTimeout(5_000) { vm.editing.filterNotNull().first() }
     vm.requestDelete()
     withTimeout(5_000) { vm.installmentParts.first { it == 3 } }
-    assertEquals(3, ledger.transactions.first().count { !it.isDeleted })
+    assertEquals(3, ledger.allTransactionsNow().count { !it.isDeleted })
     vm.cancelDelete()
     assertEquals(0, vm.installmentParts.value)
   }

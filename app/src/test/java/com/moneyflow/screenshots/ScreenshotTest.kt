@@ -273,7 +273,7 @@ class ScreenshotTest {
         )
       ledger.addTransaction(t(52_000, com.moneyflow.data.model.DealKind.DUTCH, "지수, 민준, 서연", "한우마을 회식", 3))
       ledger.addTransaction(t(30_000, com.moneyflow.data.model.DealKind.RECEIVABLE, "지수", "빌려준 돈", 10))
-      val dutch = ledger.transactions.first().first { it.memo == "한우마을 회식" }
+      val dutch = ledger.allTransactionsNow().first { it.memo == "한우마을 회식" }
       settings.setDebtReceived(com.moneyflow.domain.DealLedgers.key(dutch, "민준"), true)
     }
     val ledgerVm = com.moneyflow.ui.family.DealLedgerViewModel(ledger, settings, clock, com.moneyflow.data.repository.FamilyRepository(db, com.moneyflow.data.repository.BackupRepository(db, settings, clock), settings, clock))
@@ -309,7 +309,7 @@ class ScreenshotTest {
           timestamp = clock.nowMillis() - (i + 1) * 86_400_000L, memo = memo
         ))
       }
-      ledger.transactions.first().filter { it.memo in setOf("쿠팡 세탁세제", "스타벅스", "주유") }.forEach { ledger.deleteTransaction(it) }
+      ledger.allTransactionsNow().filter { it.memo in setOf("쿠팡 세탁세제", "스타벅스", "주유") }.forEach { ledger.deleteTransaction(it) }
     }
     val vm = com.moneyflow.ui.settings.TrashViewModel(ledger, bus, clock)
     shot("26_trash", dark) { com.moneyflow.ui.settings.TrashScreen({}, viewModel = vm) }

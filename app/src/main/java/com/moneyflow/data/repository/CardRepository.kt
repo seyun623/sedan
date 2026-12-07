@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,10 +44,18 @@ class CardRepository @Inject constructor(
    * A card with benefits only gets a profile without a 실적 target (target = 0).
    */
   private val computedStatuses: Flow<List<CardStatus>> = combine(dao.observeProfiles(), dao.observeBenefits(), transactions) { profiles, benefits, txs ->
+    computeStatuses(profiles, benefits, txs)
+  }
+
+  private fun computeStatuses(
+    profiles: List<CardProfileEntity>,
+    benefits: List<CardBenefitEntity>,
+    txs: List<com.moneyflow.data.model.TransactionEntity>
+  ): List<CardStatus> {
     val today = clock.today()
     val withProfile = profiles.map { it.accountId }.toSet()
     val benefitOnly = benefits.map { it.accountId }.distinct().filter { it !in withProfile }.map { CardProfileEntity(it, 0) }
-    (profiles + benefitOnly).map { calc.status(it, benefits, txs, today) }
+    return (profiles + benefitOnly).map { calc.status(it, benefits, txs, today) }
   }
 
   val statuses: Flow<List<CardStatus>> = computedStatuses.shareIn(shareScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), replay = 1)
@@ -66,10 +73,12 @@ class CardRepository @Inject constructor(
   }
 
   /**
-   * Freshly computed for today. Not the shared [statuses]: a screen that kept listening across
-   * midnight would hand back statuses for an old 'today' (old 실적 period) since no data changed.
+   * Freshly computed for today, from rows read now. Not the shared [statuses]: a screen that kept
+   * listening across midnight would hand back statuses for an old 'today' (old 실적 period), and the
+   * shared record list can still be one change behind a record saved a moment ago.
    */
-  suspend fun currentStatuses(): List<CardStatus> = computedStatuses.first()
+  suspend fun currentStatuses(): List<CardStatus> =
+    computeStatuses(dao.getProfiles(), dao.getBenefits(), db.transactionDao().getAllLive())
 
   fun recommend(statuses: List<CardStatus>, category: String, memo: String, amount: Long): List<CardPick> =
     recommender.recommend(statuses, category, memo, amount)

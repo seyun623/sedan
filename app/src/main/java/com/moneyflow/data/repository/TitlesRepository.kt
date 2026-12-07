@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 
 /** 칭호 상태: 지금 데이터로 계산하고, 조건을 채운 칭호는 저장해서 다시는 빼지 않는다. */
 data class TitlesState(
@@ -26,16 +27,21 @@ data class TitlesState(
 
 @Singleton
 class TitlesRepository @Inject constructor(
-  db: AppDatabase,
-  ledger: LedgerRepository,
+  private val db: AppDatabase,
+  private val ledger: LedgerRepository,
   private val settings: SettingsRepository,
-  recurring: RecurringRepository,
+  private val recurring: RecurringRepository,
   private val clock: AppClock
 ) {
   private val familyDao = db.familyDao()
 
-  val state: Flow<TitlesState> = combine(
-    ledger.transactions,
+  val state: Flow<TitlesState> = stateFrom(ledger.transactions)
+
+  /** Titles computed now, from records read now (not the shared list, which can lag a just-saved record). */
+  suspend fun current(): TitlesState = stateFrom(flow { emit(ledger.allTransactionsNow()) }).first()
+
+  private fun stateFrom(transactions: Flow<List<com.moneyflow.data.model.TransactionEntity>>): Flow<TitlesState> = combine(
+    transactions,
     ledger.accounts,
     db.budgetDao().observeAllBudgets(),
     recurring.items,
@@ -70,6 +76,4 @@ class TitlesRepository @Inject constructor(
    * so home does not announce a dozen at once (they are listed in 칭호 도감).
    */
   suspend fun markSeen(ids: Collection<Int>) = settings.markTitlesSeen(ids)
-
-  suspend fun current(): TitlesState = state.first()
 }

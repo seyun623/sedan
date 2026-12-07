@@ -292,9 +292,9 @@ class Screens35DeviceTest {
     val id = runBlocking {
       val acc = ledger.addAccount(bankAccount("생활비 통장", 500_000))
       val txId = ledger.addTransaction(TransactionEntity(type = TransactionType.EXPENSE, amount = 12_800, category = "생활/마트", accountId = acc, timestamp = nov21.instant.toEpochMilli(), memo = "쿠팡 세탁세제"))
-      val tx = ledger.transactions.first().first { it.memo == "쿠팡 세탁세제" }
+      val tx = ledger.allTransactionsNow().first { it.memo == "쿠팡 세탁세제" }
       ledger.deleteTransaction(tx)
-      assertTrue(ledger.transactions.first().none { it.memo == "쿠팡 세탁세제" })
+      assertTrue(ledger.allTransactionsNow().none { it.memo == "쿠팡 세탁세제" })
       txId
     }
     val more = settingsVm()
@@ -311,7 +311,7 @@ class Screens35DeviceTest {
     rule.onNode(hasText("휴지통") and androidx.compose.ui.test.hasClickAction()).performScrollTo().performClick()
     rule.waitTag("trash_row_$id")
     rule.onNodeWithTag("trash_restore_$id").performClick()
-    val back = eventually(read = { ledger.transactions.first() }) { list -> list.any { it.memo == "쿠팡 세탁세제" } }
+    val back = eventually(read = { ledger.allTransactionsNow() }) { list -> list.any { it.memo == "쿠팡 세탁세제" } }
     assertTrue("restored", back.any { it.memo == "쿠팡 세탁세제" })
     rule.waitSafely(20_000) { rule.onAllNodes(hasTestTag("trash_row_$id")).fetchSemanticsNodes().isEmpty() }
   }
