@@ -12,6 +12,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
@@ -40,30 +41,63 @@ class TitlesRepository @Inject constructor(
   /** Titles computed now, from records read now (not the shared list, which can lag a just-saved record). */
   suspend fun current(): TitlesState = stateFrom(flow { emit(ledger.allTransactionsNow()) }).first()
 
-  private fun stateFrom(transactions: Flow<List<com.moneyflow.data.model.TransactionEntity>>): Flow<TitlesState> = combine(
-    transactions,
-    ledger.accounts,
-    db.budgetDao().observeAllBudgets(),
-    recurring.items,
-    combine(settings.settings, familyDao.observeMembers(), familyDao.observeBetween(0L, Long.MAX_VALUE)) { s, m, f -> Triple(s, m, f) }
-  ) { txs, accounts, budgets, rec, (s, members, family) ->
-    val zone = clock.zone
-    val familyMonths = family.groupBy { it.memberId }
-      .mapValues { (_, l) -> l.map { YearMonth.from(Instant.ofEpochMilli(it.timestamp).atZone(zone)) }.toSet() }
-    val input = TitleInput(
-      today = clock.today(),
-      zone = zone,
-      transactions = txs,
-      accounts = accounts,
-      budgets = budgets,
-      recurring = rec,
-      emergencyAccountIds = s.emergencyAccountIds,
-      mode = s.householdModeWith(hasFamilyMembers = members.isNotEmpty()),
-      familyMemberCount = members.size,
-      familyRecordMonths = familyMonths
-    )
-    TitlesState(Titles.evaluate(input, s.titlesUnlocked), s)
-  }.distinctUntilChanged()
+  /**
+   * Inputs of one evaluation. Lists are compared by identity: combine() hands back the same list object until
+   * its source emits again, so a settings-only change (sync time, widget, theme…) reuses the last statuses
+   * instead of re-scoring every record. Same inputs → same statuses, so results are unchanged.
+   */
+  private class EvalKey(
+    val txs: Any, val accounts: Any, val budgets: Any, val rec: Any, val family: Any,
+    val today: java.time.LocalDate, val emergency: Set<Long>,
+    val mode: com.moneyflow.data.repository.HouseholdMode, val memberCount: Int,
+    val unlocked: Map<Int, java.time.LocalDate>
+  ) {
+    fun sameAs(o: EvalKey?): Boolean = o != null && txs === o.txs && accounts === o.accounts &&
+      budgets === o.budgets && rec === o.rec && family === o.family && today == o.today &&
+      emergency == o.emergency && mode == o.mode && memberCount == o.memberCount && unlocked == o.unlocked
+  }
+
+  private fun stateFrom(transactions: Flow<List<com.moneyflow.data.model.TransactionEntity>>): Flow<TitlesState> = flow {
+    // Inside flow { }: each collector (home, 칭호 도감) keeps its own last result, so nothing is shared across threads.
+    var lastKey: EvalKey? = null
+    var lastStatuses: List<TitleStatus> = emptyList()
+    var lastFamily: Any? = null
+    var lastFamilyMonths: Map<Long, Set<YearMonth>> = emptyMap()
+    emitAll(combine(
+      transactions,
+      ledger.accounts,
+      db.budgetDao().observeAllBudgets(),
+      recurring.items,
+      combine(settings.settings, familyDao.observeMembers(), familyDao.observeBetween(0L, Long.MAX_VALUE)) { s, m, f -> Triple(s, m, f) }
+    ) { txs, accounts, budgets, rec, (s, members, family) ->
+      val zone = clock.zone
+      val today = clock.today()
+      val mode = s.householdModeWith(hasFamilyMembers = members.isNotEmpty())
+      val key = EvalKey(txs, accounts, budgets, rec, family, today, s.emergencyAccountIds, mode, members.size, s.titlesUnlocked)
+      if (!key.sameAs(lastKey)) {
+        if (family !== lastFamily) {
+          lastFamilyMonths = family.groupBy { it.memberId }
+            .mapValues { (_, l) -> l.map { YearMonth.from(Instant.ofEpochMilli(it.timestamp).atZone(zone)) }.toSet() }
+          lastFamily = family
+        }
+        val input = TitleInput(
+          today = today,
+          zone = zone,
+          transactions = txs,
+          accounts = accounts,
+          budgets = budgets,
+          recurring = rec,
+          emergencyAccountIds = s.emergencyAccountIds,
+          mode = mode,
+          familyMemberCount = members.size,
+          familyRecordMonths = lastFamilyMonths
+        )
+        lastStatuses = Titles.evaluate(input, s.titlesUnlocked)
+        lastKey = key
+      }
+      TitlesState(lastStatuses, s)
+    }.distinctUntilChanged())
+  }
 
   /** Saves titles that are met now. Call whenever [state] changes. */
   suspend fun persistNew(state: TitlesState) {

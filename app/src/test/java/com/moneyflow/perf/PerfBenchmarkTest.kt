@@ -97,6 +97,11 @@ class PerfBenchmarkTest {
     val home = HomeViewModel(ledger, budgets, settings, CardRepository(db, clock), SampleDataSeeder(ledger, budgets, recurring, clock), stats, bus, clock, recurring, titles, db)
     time("홈 첫 화면 (요약·점수)") { await(home.uiState) { !it.isLoading && it.score != null } }
     time("홈 칭호 계산") { await(home.titleState) { it != null } }
+    time("설정 1건 변경 → 칭호 갱신 (대기 300ms 포함)") {
+      runBlocking { settings.setThemeMode(com.moneyflow.data.repository.ThemeMode.DARK) }
+      await(home.titleState) { it?.settings?.themeMode == com.moneyflow.data.repository.ThemeMode.DARK }
+    }
+    runBlocking { settings.setThemeMode(com.moneyflow.data.repository.ThemeMode.SYSTEM) }
     close(home)
 
     runBlocking { settings.setHouseholdMode(HouseholdMode.COUPLE); settings.setCoupleHomeCombined(true) }
