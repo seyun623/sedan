@@ -202,8 +202,11 @@ object BillReminders {
       if (r.startMonth.isNotEmpty() && r.startMonth > dateMonth) return@forEach
       val days = ChronoUnit.DAYS.between(today, date)
       val key = "bill|rec|${r.id}|$dateMonth"
-      if (days in 1..RECURRING_DAYS_BEFORE && key !in sent) {
-        out += Reminder(key, ReminderChannel.BILL, "내일 '${r.title}' ${Formatters.formatCurrency(r.amount)}이 나가요",
+      // Day 0 is a catch-up for a phone that skipped the day before (battery saver kept the
+      // background check from running): the same key, so it is never sent twice.
+      if (days in 0..RECURRING_DAYS_BEFORE && key !in sent) {
+        val whenText = if (days == 0L) "오늘" else "내일"
+        out += Reminder(key, ReminderChannel.BILL, "$whenText '${r.title}' ${Formatters.formatCurrency(r.amount)}이 나가요",
           "${r.accountName}에서 ${date.monthValue}/${date.dayOfMonth}에 빠져나가요. 잔액을 확인해 주세요.")
       }
     }
@@ -237,5 +240,26 @@ object BackupReminders {
       if (lastBackup == null) "아직 백업한 적이 없어요" else "백업한 지 ${days}일 지났어요",
       "백업해 두면 휴대폰을 바꾸거나 잃어버려도 기록을 그대로 옮길 수 있어요. 설정 → 백업 및 복원에서 자동 백업을 켜 두면 편해요."
     )
+  }
+}
+
+/** Keeps the store of sent-alert keys bounded by age instead of a plain count (pure, testable). */
+object SentAlertKeys {
+  const val KEEP_DAYS = 120L
+  const val MAX_KEYS = 2000
+  private val DATE = Regex("""\b(\d{4})-(\d{2})(?:-(\d{2}))?\b""")
+
+  /** The latest day a key is about: its date, or the last day of its month; null if it has none. */
+  fun dateOf(key: String): LocalDate? = DATE.find(key)?.let { m ->
+    val ym = runCatching { YearMonth.of(m.groupValues[1].toInt(), m.groupValues[2].toInt()) }.getOrNull() ?: return null
+    val d = m.groupValues[3].toIntOrNull()
+    if (d != null) runCatching { ym.atDay(d) }.getOrNull() else ym.atEndOfMonth()
+  }
+
+  /** Drops keys about days more than [KEEP_DAYS] ago; keys without a date are kept (newest last). */
+  fun prune(keys: Collection<String>, today: LocalDate): Set<String> {
+    val cutoff = today.minusDays(KEEP_DAYS)
+    val kept = keys.filter { k -> dateOf(k)?.let { !it.isBefore(cutoff) } ?: true }
+    return kept.takeLast(MAX_KEYS).toCollection(LinkedHashSet())
   }
 }

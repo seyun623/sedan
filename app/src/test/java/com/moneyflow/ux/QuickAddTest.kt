@@ -164,8 +164,9 @@ class QuickAddTest {
     compose.onNodeWithTag("form_amount_input").performTextInput("4500")
     compose.onNodeWithTag("quick_add_save").performScrollTo().performClick()
     compose.waitUntil(5_000) { dismissed }
-    val rows = runBlocking { ledger.transactions.first() }
-    val added = rows.first { it.amount == 4_500L }
+    // The shared list can lag a moment behind the write; wait for the saved row instead of reading once.
+    val added = runBlocking { withTimeout(5_000) { ledger.transactions.first { r -> r.any { it.amount == 4_500L } } } }
+      .first { it.amount == 4_500L }
     assertEquals("카페/간식", added.category)
     assertEquals(cardId, added.accountId)
     assertEquals("체크카드", added.paymentMethod)

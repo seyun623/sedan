@@ -475,9 +475,11 @@ class SettingsRepository @Inject constructor(private val store: DataStore<Prefer
 
   suspend fun setCardAlertsEnabled(enabled: Boolean) = store.edit { it[Keys.CARD_ALERTS] = enabled }
 
-  /** Records sent alerts; keeps only the most recent ones. */
+  /** Records sent alerts; keys about days more than ~4 months ago are dropped (not a plain count). */
   suspend fun markCardAlertsSent(keys: Collection<String>) = store.edit {
-    it[Keys.SENT_CARD_ALERTS] = ((it[Keys.SENT_CARD_ALERTS] ?: emptySet()) + keys).toList().takeLast(200).toSet()
+    it[Keys.SENT_CARD_ALERTS] = com.moneyflow.domain.alerts.SentAlertKeys.prune(
+      (it[Keys.SENT_CARD_ALERTS] ?: emptySet()) + keys, java.time.LocalDate.now()
+    )
   }
 
   suspend fun setCardPerformance(accountId: Long, value: CardPerformance) = store.edit {
